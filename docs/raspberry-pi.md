@@ -43,6 +43,16 @@ FPP's image is "headless" out of the box: no screen or keyboard is needed. SSH i
 * On the first boot the Pi takes an address from the router by DHCP. Find it at `http://fpp.local`, or in the router's client list (a Raspberry Pi device named FPP).
 * If the Pi finds no network at all it starts its own Wi-Fi hotspot "FPP"; join it and open `http://192.168.8.1`.
 
+## What is configured (12 December 2026)
+
+Set up from the MacBook through FPP's web UI and API:
+
+* Initial setup: time zone Europe/Brussels, location 50.85 N 4.35 E (approximate, Brussels; only used for sunrise/sunset), holiday list Global, Wi-Fi regulatory domain Netherlands (Belgium isn't listed; Wi-Fi is off anyway), legal jurisdiction EU, host description "Winterlight show controller", usage statistics and crash reports denied.
+* Network: eth0 static `192.168.1.200/24`, gateway `192.168.1.1`, DNS `192.168.1.1` then `1.1.1.1`. Clock checked correct after reboot.
+* Channel outputs: `outputs/fpp/co-universes.json` posted, output enabled (facade `.201`, garden `.202`, DDP one-based).
+* Files: `show.fseq` (Sequences) and `show.mp3` (Music) uploaded; playlist `Winterlight` with one Sequence+Media entry.
+* Not yet set: the Scheduler (show dates and hours), UI and OS passwords.
+
 ## Access
 
 | What | Where |
