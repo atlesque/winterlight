@@ -1,5 +1,7 @@
 # Playing the show on Falcon Player
 
+The Pi itself (OS image, network addresses, access, PostgreSQL notes) is described in [raspberry-pi.md](raspberry-pi.md).
+
 The show file is ready in `outputs/fpp/`:
 
 | File | What it is |
