@@ -32,13 +32,13 @@ FPP's image is "headless" out of the box: no screen or keyboard is needed. SSH i
 
 | Device | Address | How it gets it |
 | --- | --- | --- |
-| Pi (FPP) | `192.168.1.200` | Static, set in FPP: Status/Control → Network → eth0 |
+| Pi (FPP) | `192.168.1.24` | DHCP in FPP, with a fixed-IP reservation for its MAC in UniFi (client "Winterlight FPP (Pi 4)") |
 | Facade Baldrick 8 | `192.168.1.201` | Static, on the controller's own page |
 | Garden Baldrick 8 | `192.168.1.202` | Static, on the controller's own page |
 
 * Netmask `255.255.255.0`; gateway and DNS: the router's address.
 * These are the addresses `outputs/fpp/co-universes.json` and the site's setup page (`src/software/setup.js`, `IPS`) were made with. If the router uses another subnet, change `IPS`, re-run the export (see falcon-player.md) and use the new addresses here.
-* Reserve `.200`–`.202` in the router (or keep them out of its DHCP range) so nothing else gets them.
+* `.200` was already reserved in UniFi for another device, so the Pi uses `.24`. Once the Baldricks are on the network, reserve `.201` and `.202` for their MACs in UniFi too, so DHCP never hands those addresses to something else.
 * Hostname: FPP's default, `FPP`, so the Pi answers at `http://fpp.local` on the same network (mDNS). The IP always works too.
 * On the first boot the Pi takes an address from the router by DHCP. Find it at `http://fpp.local`, or in the router's client list (a Raspberry Pi device named FPP).
 * If the Pi finds no network at all it starts its own Wi-Fi hotspot "FPP"; join it and open `http://192.168.8.1`.
@@ -48,7 +48,7 @@ FPP's image is "headless" out of the box: no screen or keyboard is needed. SSH i
 Set up from the MacBook through FPP's web UI and API:
 
 * Initial setup: time zone Europe/Brussels, location 50.85 N 4.35 E (approximate, Brussels; only used for sunrise/sunset), holiday list Global, Wi-Fi regulatory domain Netherlands (Belgium isn't listed; Wi-Fi is off anyway), legal jurisdiction EU, host description "Winterlight show controller", usage statistics and crash reports denied.
-* Network: eth0 static `192.168.1.200/24`, gateway `192.168.1.1`, DNS `192.168.1.1` then `1.1.1.1`. Clock checked correct after reboot.
+* Network: eth0 on DHCP (gateway and DNS from DHCP too); UniFi always gives it `192.168.1.24`. Clock checked correct after reboot.
 * Channel outputs: `outputs/fpp/co-universes.json` posted, output enabled (facade `.201`, garden `.202`, DDP one-based).
 * Files: `show.fseq` (Sequences) and `show.mp3` (Music) uploaded; playlist `Winterlight` with one Sequence+Media entry.
 * Not yet set: the Scheduler (show dates and hours), UI and OS passwords.
@@ -57,12 +57,12 @@ Set up from the MacBook through FPP's web UI and API:
 
 | What | Where |
 | --- | --- |
-| Web UI | `http://192.168.1.200` (or `http://fpp.local`) |
-| SSH | `ssh fpp@192.168.1.200` |
+| Web UI | `http://192.168.1.24` (or `http://fpp.local`) |
+| SSH | `ssh fpp@192.168.1.24` |
 | Files | FPP's File Manager in the web UI, or `scp` to `/home/fpp/media/` |
 
 * The login user is `fpp`. It starts with FPP's published default password (see the FPP manual). Change it on the first login (`passwd` over SSH), and set a UI password under Status/Control → Settings → UI if anyone else can reach the network. Keep both in the password manager, not here.
-* Better than a password for SSH: copy the MacBook's public key with `ssh-copy-id fpp@192.168.1.200`.
+* Better than a password for SSH: copy the MacBook's public key with `ssh-copy-id fpp@192.168.1.24`.
 * Shut down from FPP's menu (or `sudo poweroff`), never by pulling the plug: a power cut while writing can corrupt the card.
 
 ## PostgreSQL (personal use)
@@ -81,7 +81,7 @@ Things to know before relying on it:
 * **FPP's OS-level upgrades wipe it.** An "OS Level" upgrade (the `.fppos` files) copies a fresh `/etc`, `/usr` and `/var` over the card and deletes what isn't in the image, which removes the PostgreSQL package, its config and its data in `/var/lib/postgresql`. `/home` is kept. Before any OS-level upgrade, run `pg_dumpall` to a file in `/home/fpp` (or off the Pi), then reinstall and restore after. Normal FPP updates (the Git ones, e.g. 10.5 → 10.6) leave it alone.
 * **Keep the data off the SD card if it matters.** SD cards wear out under constant small writes and are the usual way a Pi dies. For anything you'd miss, put the data directory on a USB SSD (also survives OS upgrades and card swaps), and back it up either way.
 * **Keep it out of the show's way.** During show hours FPP needs steady CPU and disk to send 40 frames a second. Keep `shared_buffers` small (128–256 MB is plenty), don't run heavy queries or vacuums during the show (17:00–22:00), and consider `sudo systemctl disable postgresql` for the season if it isn't needed then.
-* **Don't expose it.** It listens on localhost only by default; leave it that way and use an SSH tunnel from the laptop (`ssh -L 5432:localhost:5432 fpp@192.168.1.200`). If it must listen on the LAN, allow only the laptop's address in `pg_hba.conf` with `scram-sha-256`, and never forward port 5432 on the router.
+* **Don't expose it.** It listens on localhost only by default; leave it that way and use an SSH tunnel from the laptop (`ssh -L 5432:localhost:5432 fpp@192.168.1.24`). If it must listen on the LAN, allow only the laptop's address in `pg_hba.conf` with `scram-sha-256`, and never forward port 5432 on the router.
 * **Spare card.** The cloned spare card (see the setup page) contains the database as of the clone. Re-clone after changes you care about, or restore from a dump.
 
 ## Rebuilding the card
