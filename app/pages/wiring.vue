@@ -90,7 +90,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
               <rect :x="HUB.x" :y="HUB.y" :width="HUB.w" :height="HUB.h" rx="14" class="card" />
               <text :x="HUB.x+16" :y="HUB.y+28" class="t-title">Show computer</text>
               <text :x="HUB.x+16" :y="HUB.y+44" class="t-dim">on a shelf next to the facade box</text>
-              <text :x="HUB.x+16" :y="HUB.y+70" class="t-body">Raspberry Pi 5 · Falcon Player</text>
+              <text :x="HUB.x+16" :y="HUB.y+70" class="t-body">Raspberry Pi 4 · Falcon Player</text>
               <text :x="HUB.x+16" :y="HUB.y+90" class="t-body">5-port switch</text>
               <text :x="HUB.x+16" :y="HUB.y+116" class="t-body">Power strip on a plug-in 30 mA RCD</text>
               <text :x="HUB.x+16" :y="HUB.y+136" class="t-dim">FM transmitter on 12 V</text>
