@@ -21,7 +21,7 @@ const coro=kind=>CORO_PROPS.find(p=>p.kind===kind);
 // (src/costs/estimate.js), so the shopping list follows any change there.
 // Prices are euro incl. VAT; each purchase has a default expense (private or
 // business) that the page lets you switch.
-export const SHOW_DATE='2026-12-12';
+export const SHOW_DATE='2026-12-31';
 export {CHECKED};
 const WAVE1='2026-11-06',WAVE2='2026-11-13',ORDERED='2026-11-06';
 
@@ -251,13 +251,13 @@ export const CHAPTERS=[
   ...deliveries,
   {id:'count-pixels',text:'Count the pixel strings and look for damaged plugs'},
  ]},
- {id:'bench',title:'Bench test',icon:'i-lucide-cpu',due:'2026-11-17',steps:[
+ {id:'bench',title:'Bench test',icon:'i-lucide-cpu',due:'2026-12-20',steps:[
   {id:'flash-fpp',text:'Flash Falcon Player onto the Pi\'s card',link:{href:'/setup.html',label:'Pi and controller setup'}},
   {id:'bench-wire',text:'Wire one power supply and one controller on the table',tip:'Mains on the power supply terminals only with the plug out. Fuse each output.'},
   {id:'bench-ip',text:'Give both controllers their static IP',link:{href:BALDRICK,label:'Baldrick 8 manual'}},
   {id:'bench-strings',text:'Light every pixel string with the controller\'s test pattern',tip:`Mark and set aside strings with dead or wrong-coloured pixels. Note the colour order (RGB or GRB). All the AliExpress strings are regulated, so they hold their brightness on the facade\'s data leads before the first injection. Cut the 100-pixel strings at pixel 50 only where two props aren\'t side by side, and fit a pigtail pair. Where one string serves two props, cut out the pixels left between them.`},
  ]},
- {id:'build',title:'Build the props',icon:'i-lucide-hammer',due:'2026-12-05',steps:[
+ {id:'build',title:'Build the props',icon:'i-lucide-hammer',due:'2026-12-26',steps:[
   {id:'build-boxes',text:'Build the facade board for the garage wall and the garden box: a controller, two power supplies and fuses in each',tip:'Fuse every power supply output and keep the mains side covered. In the garden box, mount the parts on its plate with room round the supplies, bring every cable in from below through a gland, and the data and injection leads in as pigtail tails.'},
   {id:'build-fm',text:'Wire the FM transmitter\'s 12 V socket lead to a power supply',tip:'Fused, off the facade board. The transmitter goes on the street side of the garage, out of any metal box, with the USB sound card\'s output in its 3.5 mm input.'},
   {id:'build-print',text:`Print the ${PRINT_COUNT} PETG parts on the A1: mini-tree frames, the tree's hub, ring and star holder, cane bases and ground strip posts`,link:{href:'/print.html',label:'3D prints'},tip:'Print one mini-tree base and one post foot first to check the mounting strip and a brick fit; the sizes can be changed before the rest.'},
@@ -277,7 +277,7 @@ export const CHAPTERS=[
   {id:'build-labels',text:'Label every prop with its name and the end the data goes in'},
   {id:'build-test',text:'Light each finished prop at full white for 10 minutes',tip:'The last pixel should still be white, not yellowish. If not, inject power closer to it.'},
  ]},
- {id:'place',title:'Hang and place',icon:'i-lucide-map-pin',due:'2026-12-08',steps:[
+ {id:'place',title:'Hang and place',icon:'i-lucide-map-pin',due:'2026-12-28',steps:[
   {id:'place-boxes',text:'Mount the facade board in the garage and set the garden box on two bricks behind the front-left bush',tip:'Drill the two 25 mm holes in the jamb first. Run the garden box\'s mains and network cables over the front door and down beside it; the mains plugs into the power strip only once the box is closed.'},
   {id:'place-strips',text:'Hang the upper floor strip and the strip under the garage eave',tip:'From the rented ladder or tower: a stainless screw eye every 50 cm in the mortar joint about 27 cm above the upstairs windows, never in the PVC frames or the shutter boxes. Let the shutters down once afterwards: the icicles must hang clear of them. Under the garage eave, small screw hooks into the fascia.'},
   {id:'place-windows',text:'Fix the outlines round the small window, door, kitchen window and garage door'},
@@ -288,7 +288,7 @@ export const CHAPTERS=[
   {id:'place-cables',text:'Run the extension cables from the boxes and connect the props',tip:'Keep the drive and the path to the door clear of cables. In the garden, tie the cables along the ground strip\'s posts, off the paving. A dab of dielectric grease in every plug, a drip loop before it, every joint lifted off the ground, and the open end of each chain capped. Seal each facade injection joint in a gel box; the garden\'s injections plug straight into their T-splitters.'},
   {id:'place-network',text:'Patch the facade controller and the Pi into the switch, run the outdoor cable to the garden controller, and plug both into the power strip behind the RCD'},
  ]},
- {id:'software',title:'Configure the software',icon:'i-lucide-monitor-cog',due:'2026-12-09',steps:[
+ {id:'software',title:'Configure the software',icon:'i-lucide-monitor-cog',due:'2026-12-29',steps:[
   {id:'sw-fpp',text:'Set up Falcon Player: static IP, time zone, the USB sound card as audio out',link:{href:'/setup.html',label:'Pi and controller setup'}},
   {id:'sw-controllers',text:'Set each controller port\'s pixel count, start channel and colour order, with DDP as input',link:{href:BALDRICK,label:'Baldrick 8 manual'},tip:'From outputs/fpp/controller-ports.csv. Full brightness, gamma 1.0, and no port reversed: the show file is already in the order the strings are wired. The setup page has the port tables.'},
   {id:'sw-outputs',text:'Add Falcon Player\'s two DDP outputs, one per controller',tip:`Channel Outputs, E1.31 / ArtNet / DDP: ${CONTROLLERS.map(c=>`${c.id} from channel ${c.start}, ${c.channels} channels`).join('; ')}; both "DDP - One Based", or post outputs/fpp/co-universes.json. Re-run the export with the controllers\' real IPs first.`},
@@ -297,7 +297,7 @@ export const CHAPTERS=[
   {id:'sw-schedule',text:'Schedule the playlist for the evenings'},
   {id:'sw-fm',text:'Tune the FM transmitter to a free frequency'},
  ]},
- {id:'test',title:'Test run',icon:'i-lucide-play',due:'2026-12-11',steps:[
+ {id:'test',title:'Test run',icon:'i-lucide-play',due:'2026-12-30',steps:[
   {id:'test-pattern',text:'Run Falcon Player\'s test pattern across every prop',tip:'Each prop lights on its own channel in the right colour.'},
   {id:'test-show',text:'Play the full show after dark and watch from the street'},
   {id:'test-sync',text:'Check the music in the car is in time with the lights'},
