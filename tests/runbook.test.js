@@ -171,7 +171,7 @@ test('the LEDshows and Elektramat parcels arrived on 9 Nov, the Bambu Lab PETG a
  const {PRESET}=await import('../src/runbook/runbook.js');
  const steps=CHAPTERS.find(c=>c.id==='deliveries').steps;
  const arrived=steps.filter(s=>s.arrived).map(s=>[s.id,s.arrived]);
- assert.deepEqual(arrived.sort(),[['arrive-aliexpress-1','2026-11-16'],['arrive-aliexpress-2','2026-11-21'],['arrive-audiophonics-1','2026-11-13'],['arrive-bambu-1','2026-11-12'],['arrive-bol-1','2026-11-12'],['arrive-elektramat-1','2026-11-09'],['arrive-elektramat-2','2026-11-23'],['arrive-elektramat-reorder','2026-11-13'],['arrive-kiwi-2','2026-11-17'],['arrive-kunststofshop-1','2026-11-19'],['arrive-ledshows-1','2026-11-09'],['arrive-ledshows-2','2026-11-17'],['arrive-propixeler-1','2026-11-13'],['arrive-zelektro-2','2026-11-24']]);
+ assert.deepEqual(arrived.sort(),[['arrive-aliexpress-1','2026-11-16'],['arrive-aliexpress-2','2026-11-21'],['arrive-aliexpress-pixels','2026-12-18'],['arrive-audiophonics-1','2026-11-13'],['arrive-bambu-1','2026-11-12'],['arrive-bol-1','2026-11-12'],['arrive-elektramat-1','2026-11-09'],['arrive-elektramat-2','2026-11-23'],['arrive-elektramat-reorder','2026-11-13'],['arrive-kiwi-2','2026-11-17'],['arrive-kunststofshop-1','2026-11-19'],['arrive-ledshows-1','2026-11-09'],['arrive-ledshows-2','2026-11-17'],['arrive-propixeler-1','2026-11-13'],['arrive-zelektro-2','2026-11-24']]);
  for(const [id] of arrived)assert.ok(PRESET.includes(id),id);
  assert.ok(!PRESET.includes('arrive-pixelimperium-1'),'the pixels are still on their way');
  const pixels=steps.find(s=>s.id==='arrive-pixelimperium-1');
