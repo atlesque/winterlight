@@ -65,7 +65,7 @@ export const STEPS=[
   {id:'upload',html:'Content Setup, File Manager: upload <code>show.fseq</code> on the Sequences tab and <code>show.mp3</code> on the Audio tab.',note:'Both are in the files list above this guide.'},
   {id:'playlist',html:'Content Setup, Playlists: a new playlist "Winterlight" with one "Sequence and Media" entry, show.fseq with show.mp3.'},
   {id:'play',html:'Play it once from the Status page.'},
-  {id:'schedule',html:'Content Setup, Scheduler: the Winterlight playlist on the show evenings, repeating, for example 17:00 to 22:00 from Sat 12 Dec.',note:'Check the Status page shows the next run.'},
+  {id:'schedule',html:'Content Setup, Scheduler: the Winterlight playlist on the show evenings, repeating, for example 17:00 to 22:00 from Thu 31 Dec.',note:'Check the Status page shows the next run.'},
   {id:'fm',html:'Tune the FM transmitter to a free frequency and listen from a parked car.',note:'The music and the lights should match.'},
   {id:'backup',html:'Shut the Pi down from FPP\'s menu and clone its card to the second 64 GB card.',note:'If the first card dies on a show night, swap and reboot. Always shut down from the menu, never by pulling the plug.'},
  ]},
