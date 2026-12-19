@@ -31,6 +31,8 @@ The file is already in the order the strings are wired, as `src/props.js` models
 
 ## 1. The controllers (Baldrick 8 web page)
 
+Read [baldrick.md](baldrick.md) first: power, wiring, IPs and the test-mode "target" setting that otherwise leaves every string dark.
+
 For each controller:
 
 1. Fixed IP (the ones the export was made with, or re-run the export with yours).
