@@ -7,7 +7,7 @@ import {CONTROLLERS,portRows,propRows} from './plan.js';
 
 // The addresses the committed outputs/fpp/co-universes.json was written with.
 // tools/fseq/export.mjs uses them as its defaults.
-export const IPS={pi:'192.168.1.200',facade:'192.168.1.201',garden:'192.168.1.202'};
+export const IPS={pi:'192.168.1.24',facade:'192.168.1.201',garden:'192.168.1.202'};
 
 export const FPP_RELEASES='https://github.com/FalconChristmas/fpp/releases';
 export const BALDRICK_MANUAL='https://www.baldrickboard.com/en/boards/baldrick8/manual';
@@ -44,7 +44,7 @@ export const STEPS=[
   {id:'wizard',html:'Work through the first-run wizard if it appears.',note:'It asks for the same things as the next step.'},
  ]},
  {id:'pi',title:'Pi settings',intro:'Under Status/Control, then Settings or Network. Menu names shift a little between FPP versions.',tasks:[
-  {id:'network',html:`<b>Network (eth0):</b> static, IP ${ip(IPS.pi)}, netmask 255.255.255.0, gateway and DNS the router's address.`,note:'Save, reboot, and reconnect at the new address.'},
+  {id:'network',html:`<b>Network (eth0):</b> leave it on DHCP and reserve ${ip(IPS.pi)} for the Pi in the router (UniFi: the client's settings, Fixed IP Address).`,note:'Reboot the Pi once so it picks up the reserved address, then reconnect there.'},
   {id:'time',html:'<b>Time:</b> time zone Europe/Brussels, NTP on.',note:'The Pi has no clock battery: without internet time the schedule starts at the wrong time. Check the Status page shows the right local time.'},
   {id:'audio',html:'<b>Audio:</b> plug the USB sound card in before booting, then choose it as the audio output device.',note:'Volume about 80%; fine-tune it at the FM transmitter.'},
   {id:'mode',html:'<b>Mode:</b> leave FPP in Player mode, the default.'},
