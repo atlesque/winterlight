@@ -27,7 +27,7 @@ The home network's DHCP pool covers the whole `.6`–`.254` range, so a static a
 Ray Wu's store, AliExpress ([listing](https://nl.aliexpress.com/item/32968306780.html)): 12 V **regulated WS2811** 12 mm bullets, 34 strings of 50 and 9 of 100, xConnect plugs. Standard 800 kHz WS2811: the Baldrick drives them with no special setting.
 
 * Seller's wire colours on the string pigtails: **brown = +12 V, yellow = data, blue = ground**. Our controller leads have labelled wires instead (−, data, +); match the labels to G, D, + on the Phoenix plug.
-* Data enters a pixel on the side of its circuit board **without** the chip. The moulded arrows on xConnect plugs are alignment marks for mating the plugs, not data direction.
+* **Data runs from the male plug to the female plug**: plug the string's **male** end into the controller lead, and chain the next string's male end into this string's female end. (Confirmed on the bench.) Inside each pixel, data enters on the side of its circuit board **without** the chip. The moulded arrows on xConnect plugs are alignment marks for mating the plugs, not data direction.
 * A string's spare end can stay unplugged; keep its contacts off metal, they carry 12 V.
 
 ## Port settings
