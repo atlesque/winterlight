@@ -53,7 +53,7 @@ export const STEPS=[
   {id:'facade-ip',html:`<b>Facade controller:</b> open its web page and give it the static IP ${ip(IPS.facade)}.`,note:'A new board starts on DHCP as http://baldrickboard.local. Update its firmware first (we run v3.8.17), then set the IP on the board and reserve it in the router too, since the DHCP pool covers the whole range. Label the board with its IP.'},
   {id:'facade-ports',html:'<b>Facade controller:</b> input DDP, and set ports 1 to 6 from the table below.',note:'Every port: WS2811, colour order RGB (found at the bench test), reverse off, null pixels 0, gamma 1.0, brightness 100%. Leave ports 7 and 8 off.'},
   {id:'garden-ip',html:`<b>Garden controller:</b> the same, with the static IP ${ip(IPS.garden)}.`},
-  {id:'garden-ports',html:'<b>Garden controller:</b> input DDP, and set ports 1 to 4 from the table below.',note:'Same port settings as the facade. Leave ports 5 to 8 off.'},
+  {id:'garden-ports',html:'<b>Garden controller:</b> input DDP, and set ports 1, 3, 4 and 5 from the table below.',note:'Same port settings as the facade. Leave ports 2, 6, 7 and 8 off: the mini trees are on port 5 so they share the right-hand supply with their power injections.'},
   {id:'test',html:'Save, reboot each controller, and light every string with its own test pattern.',note:'Test Mode\'s target must be "configured", or the board sends black. Each string should light to its end.'},
  ]},
  {id:'outputs',title:'Falcon Player\'s DDP outputs',intro:'Input/Output Setup, then Channel Outputs, then the E1.31 / ArtNet / DDP / KiNet tab.',tasks:[

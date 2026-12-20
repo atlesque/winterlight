@@ -16,7 +16,7 @@ test('every wired pixel is in the sequence once, in the wiring plan\'s order',()
  assert.equal(PIXELS.length*3,TOTAL_CHANNELS);
  // Each port's block holds exactly its props' bulbs, in order.
  let i=0;
- for(const z of WIRING.zones)for(const p of z.ports)for(const prop of p.props){
+ for(const z of WIRING.zones)for(const p of z.channelOrder)for(const prop of p.props){
   const c=OWN_CHANNELS.findIndex(x=>x.id===prop.id);
   for(let k=0;k<prop.pixels;k++,i++)assert.equal(PIXELS[i].channel,c,`${prop.id} pixel ${k}`);
  }
@@ -83,7 +83,7 @@ test('Falcon Player sends each controller its own block over DDP',()=>{
 
 test('port and prop tables start each controller at its channel 1',()=>{
  const ports=portRows();
- for(const c of CONTROLLERS){const rows=ports.filter(r=>r.controller===c.name);
+ for(const c of CONTROLLERS){const rows=ports.filter(r=>r.controller===c.name).sort((a,b)=>a.localStart-b.localStart);
   assert.equal(rows[0].localStart,1);assert.equal(rows.at(-1).localEnd,c.channels);
   rows.forEach((r,i)=>{if(i)assert.equal(r.localStart,rows[i-1].localEnd+1);assert.equal(r.localEnd-r.localStart+1,r.pixels*3);});}
  const props=propRows();

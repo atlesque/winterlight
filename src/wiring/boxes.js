@@ -19,7 +19,7 @@ export const BOXES=[
    {part:'Power strip and RCD',size:'',where:'Below the board'},
   ],
   fuses:'F1 20 A to the Baldrick input for ports 1–4, F2 5 A injection upper strip, F3 5 A injection windows, F4 5 A FM transmitter lead. F5 10 A to the Baldrick input for ports 5–8, F6 7.5 A injection letter P, F7 7.5 A injection letter L, F8 5 A injection letter S.',
-  regroup:'PSU A: port 1 upper strip, 2 lower strip, 3 windows, 4 peace sign (port 6 in the tables above). PSU B: port 5 letters (now port 4), 6 circles (now port 5). Start channels 1, 541, 985, 3379, 1651 and 3115.',
+  regroup:'PSU A: port 1 upper strip, 2 lower strip, 3 windows, 4 peace sign. PSU B: port 5 letters, 6 circles. Start channels 1, 541, 985, 3379, 1651 and 3115.',
   copper:'About 2.5 m of red and 1.8 m of black 4 mm², on top of the injection runs.',
   wires:[
    w('M1, M2','PSU A and PSU B L, N, ⏚ → power strip','H07RN-F 3G1.5 with a Keraf plug: brown L, blue N, green/yellow ⏚','230 V AC','1.5 m each'),
@@ -57,7 +57,7 @@ export const BOXES=[
    {part:'WAGO gel box with 3 Wagos (L, N, ⏚)',size:'about 60 × 30',where:'Bottom-left corner, just above the mains gland'},
   ],
   fuses:'F1 10 A, F2–F4 7.5 A, F5 20 A, F6 7.5 A, F7 5 A (tree strip 15 feeds only 66 pixels). Seven Wago 221-413: three in the gel box (L, N, ⏚), plus W+A, W−A, W−A2 and W−B.',
-  regroup:'The mini trees move from port 2 to port 5 (594 pixels, start channel 385), on PSU A with their injections. PSU B feeds ports 1, 3 and 4.',
+  regroup:'PSU A: port 5 mini trees (594 pixels, start channel 385), with their injections. PSU B: ports 1 canes, 3 ground strip and 4 tree. Port 2 stays free.',
   glands:'13 × M20 in two rows. Back row, left to right: mains, injection mini tree 3, data ports 1, 3, 4 and 5, injection tree strip 8. Front row: injection mini trees 6 and 9, two spares, network, injection tree strip 15.',
   copper:'2 m of red and 1.6 m of black 4 mm² and 60 cm of 3G1.5, measured along the drawn routes plus 8 cm of slack each. Cut, offer each wire up, then trim and fit the ferrule or spade.',
   wires:[
