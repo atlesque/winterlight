@@ -17,6 +17,9 @@ test('ports, power supplies and injections match the cost model',()=>{
   assert.equal(z.psus.length,m.psus,z.id);
   for(const p of z.ports){assert.ok(p.pixels<=PORT_PIXELS,p.name);assert.ok(z.psus.some(s=>s.n===p.psu));}
   for(const s of z.psus)assert.ok(s.watts<=PSU_WATTS*PSU_LOAD,`${z.id} PSU ${s.n}`);
+  // Each supply feeds one of the Baldrick's two banks of ports (1–4 or 5–8), so a chain shares a supply with its injections.
+  for(const s of z.psus)assert.equal(new Set(s.ports.map(n=>n<=4)).size,1,`${z.id} PSU ${s.n} spans both banks`);
+  assert.deepEqual(z.ports.map(p=>p.n),[...new Set(z.ports.map(p=>p.n))].sort((a,b)=>a-b));
   const inj=z.ports.reduce((s,p)=>s+p.injections.length,0),splitters=e.groups.filter(g=>g.zone===z.id).flatMap(g=>g.extras).filter(l=>l.item==='tSplitter').reduce((s,l)=>s+l.qty,0);
   assert.equal(inj,splitters,z.id);
  }

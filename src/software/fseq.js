@@ -14,7 +14,7 @@ import {prepareOriginalCues} from '../original/cues.js';
 // wires them. So pixel i owns channels 3i+1..3i+3, as on the software page.
 const byId=Object.fromEntries(OWN_CHANNELS.map((c,i)=>[c.id,{...c,index:i}]));
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-export const PIXELS=WIRING.zones.flatMap(z=>z.ports.flatMap(p=>p.props.flatMap(prop=>{
+export const PIXELS=WIRING.zones.flatMap(z=>z.channelOrder.flatMap(p=>p.props.flatMap(prop=>{
  const c=byId[prop.id];
  return c.bulbs.map(b=>({channel:c.index,rgb:hex(b.color),tone:b.tone}));
 })));

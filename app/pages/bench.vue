@@ -1,9 +1,11 @@
 <script setup>
+import {benchDrawing} from '~~/src/wiring/drawings/bench.js';
 import {BAGS,STRING_FACTS,BOARD,WIRING,ROUNDS,EACH_ROUND,CHECKS,LISTING,LOG_FILE} from '~~/src/bench/bench.js';
 
 // The bench test: every pixel string through one Baldrick 8 on the table
 // before anything goes on the house. Content lives in src/bench/bench.js;
 // the long-form notes are docs/baldrick.md.
+const BENCH_DRAWING=benchDrawing();
 definePageMeta({alias:['/bench.html']});
 const n=v=>typeof v==='number'?v.toLocaleString('en'):v;
 const totals={strings:BAGS.reduce((s,b)=>s+b.strings,0),pixels:BAGS.reduce((s,b)=>s+b.pixels,0)};
@@ -46,11 +48,8 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
         <h2 id="h-wiring">Wiring the bench</h2>
         <p class="lead">One Mean Well LRS-350-12 feeds both of the Baldrick's power inputs through two 20 A fuses, so all eight ports work. Keep the plug out of the strip until every screw terminal is done and covered.</p>
         <figure class="diagram-fig">
-          <div class="fig-scroll" tabindex="0" role="group" aria-label="Bench wiring diagram, scrolls sideways on small screens">
-            <img src="/media/diagrams/bench-wiring.svg" width="1600" height="1060" loading="lazy" decoding="async"
-              alt="Bench wiring: garage socket, plug-in RCD and power strip feed a Mean Well LRS-350-12. Its +V outputs go through fuses F1 and F2 (20 A) in an ESKA SD-6 holder to the Baldrick 8's left and right power inputs, and its −V outputs straight to both inputs. Ports P1 to P8 each have a test lead with a chain of strings. The Baldrick's LAN socket goes to the network switch, which also connects the Pi 4 with Falcon Player and the home router." aria-describedby="bench-steps">
-          </div>
-          <figcaption>The bench, with the test rotation on the right. On a phone, scroll the drawing sideways or <a href="/media/diagrams/bench-wiring.svg" target="_blank" rel="noopener">open it full size<UIcon name="i-lucide-external-link" class="ext" /></a></figcaption>
+          <WiringDrawing :drawing="BENCH_DRAWING" label="Bench wiring: garage socket, plug-in RCD and power strip feed a Mean Well LRS-350-12. Its +V outputs go through fuses F1 and F2 (20 A) to the Baldrick 8's left and right power inputs, and its −V outputs straight to both inputs. Ports P1 to P8 each have a test lead with a chain of strings. The Baldrick's LAN socket goes to the network switch, with the Pi 4 and the home router." aria-describedby="bench-steps" />
+          <figcaption>The bench, with the test rotation on the right. Point at or tap any wire, fuse or port to follow it; on a phone, scroll the drawing sideways.</figcaption>
         </figure>
         <ol id="bench-steps" class="bench-steps">
           <li v-for="s in WIRING" :key="s.title"><b>{{ s.title }}.</b> <span v-html="s.html" /></li>
@@ -119,7 +118,6 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
 .diagram-fig{margin:4px 0 16px}
 .fig-scroll{overflow-x:auto;border-radius:12px;scrollbar-width:thin}
 .fig-scroll:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.fig-scroll img{display:block;width:100%;min-width:760px;height:auto;border-radius:12px;background:#fff}
 .diagram-fig figcaption{font-size:12px;color:#8397a9;margin-top:8px;line-height:1.6}
 .ext{width:13px;height:13px;margin-left:3px;vertical-align:-2px}
 .bench-steps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:13px;line-height:1.7;color:#a3b3c3;max-width:860px}

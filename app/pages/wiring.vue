@@ -1,12 +1,20 @@
 <script setup>
 import {WIRING,WIRE_COLORS,LONGEST_RUN} from '~~/src/wiring/plan.js';
 import {BOXES,RUN,RUN_SLACK,ENDS} from '~~/src/wiring/boxes.js';
+import {DRAWINGS,rowNets} from '~~/src/wiring/drawings/index.js';
 
 // The wiring plan: one diagram of how the full show is connected, from the
 // garage, where the facade box and the show computer sit, and the garden box
 // outdoors, to every prop, and a table per controller. Everything comes
 // from src/wiring/plan.js, which reads the cost model.
 definePageMeta({alias:['/wiring.html']});
+// The interactive box drawings; a hovered or focused wire-table row lights its traces.
+const DRAWN=Object.fromEntries(BOXES.map(b=>[b.id,DRAWINGS[b.id]()]));
+// Hover wins over keyboard focus, so scrolling away from a hovered row does
+// not drop the row that has focus.
+const rowHover=reactive({}),rowFocused=reactive({});
+const rowFocusId=computed(()=>Object.fromEntries(BOXES.map(b=>[b.id,rowHover[b.id]||rowFocused[b.id]||null])));
+const rowFocus=computed(()=>Object.fromEntries(BOXES.map(b=>[b.id,rowFocusId.value[b.id]?rowNets(DRAWN[b.id],rowFocusId.value[b.id]):null])));
 const {hub,zones,parts}=WIRING;
 const pct=v=>`${Math.round(v*100)}%`;
 const W=1180,RH=58,TOP=50,GAP=28,HEAD=56;
@@ -174,15 +182,13 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
       <section id="boxes" class="boxes" aria-labelledby="h-boxes">
         <h2 id="h-boxes">Inside the boxes</h2>
         <p class="intro-text">Both boxes drawn to scale with the parts on hand, every wire numbered with its cable, colour, voltage and cut length. The bench test that comes first is on the <a href="/bench.html">bench test</a> page.</p>
-        <p class="callout" role="note"><UIcon name="i-lucide-split" class="callout-icon" /><span><b>The drawings group the ports by supply.</b> The Baldrick's left input feeds ports 1–4 and the right one ports 5–8, and a chain must share a supply with its power injections, or the two supplies push current into each other through the string. So the drawings move some chains to other ports. The show file stays the same; only the start channels on the Baldrick's port page change. The tables above and on the setup page still show the current port order.</span></p>
+        <p class="callout" role="note"><UIcon name="i-lucide-split" class="callout-icon" /><span><b>The ports are grouped by supply.</b> The Baldrick's left input feeds ports 1–4 and the right one ports 5–8, and a chain must share a supply with its power injections, or the two supplies push current into each other through the string. So the peace sign is on facade port 4, ahead of the letters and circles, and the mini trees are on garden port 5. The show file follows the same port order, since the Baldrick hands its channels to its ports one after another.</span></p>
         <article v-for="b in BOXES" :id="`box-${b.id}`" :key="b.id" class="glass box-card" :aria-labelledby="`h-box-${b.id}`">
           <h3 :id="`h-box-${b.id}`">{{ b.name }}</h3>
           <p class="led">{{ b.lead }}</p>
           <figure class="diagram-fig">
-            <div class="fig-scroll" tabindex="0" role="group" :aria-label="`${b.name}, drawn to scale; scrolls sideways on small screens`">
-              <img :src="b.img" :width="b.width" :height="b.height" loading="lazy" decoding="async" :alt="b.alt">
-            </div>
-            <figcaption>Grid 50 mm. On a phone, scroll the drawing sideways or <a :href="b.img" target="_blank" rel="noopener">open it full size<UIcon name="i-lucide-external-link" class="ext" /></a></figcaption>
+            <WiringDrawing :drawing="DRAWN[b.id]" :focus="rowFocus[b.id]" :label="b.alt" />
+            <figcaption>Grid 50 mm. Point at or tap a wire, fuse, port or gland to follow its trace, or point at a row in the wire table below. On a phone, scroll the drawing sideways.</figcaption>
           </figure>
           <div class="table-scroll"><table class="parts-table">
             <caption>Parts and where they go</caption>
@@ -200,7 +206,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
             <div class="table-scroll"><table class="wire-table">
               <caption class="sr-only">{{ b.name }}: wires, routes, cable, voltage and cut length</caption>
               <thead><tr><th scope="col">Wire</th><th scope="col">From → to</th><th scope="col">Cable and colour</th><th scope="col">Voltage</th><th scope="col">Cut</th></tr></thead>
-              <tbody><tr v-for="x in b.wires" :key="x.id"><th scope="row">{{ x.id }}</th><td>{{ x.route }}</td><td>{{ x.cable }}</td><td>{{ x.volts }}</td><td>{{ x.cut }}</td></tr></tbody>
+              <tbody><tr v-for="x in b.wires" :key="x.id" tabindex="0" :class="{lit:rowFocusId[b.id]===x.id}" @mouseenter="rowHover[b.id]=x.id" @mouseleave="rowHover[b.id]=null" @focus="rowFocused[b.id]=x.id" @blur="rowFocused[b.id]=null"><th scope="row">{{ x.id }}</th><td>{{ x.route }}</td><td>{{ x.cable }}</td><td>{{ x.volts }}</td><td>{{ x.cut }}</td></tr></tbody>
             </table></div>
           </details>
         </article>
@@ -287,12 +293,14 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
 .diagram-fig{margin:4px 0 14px}
 .fig-scroll{overflow-x:auto;border-radius:12px;scrollbar-width:thin}
 .fig-scroll:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.fig-scroll img{display:block;width:100%;min-width:760px;height:auto;border-radius:12px;background:#fff}
 .diagram-fig figcaption{font-size:12px;color:#8397a9;margin-top:8px}
 .ext{width:13px;height:13px;margin-left:3px;vertical-align:-2px}
 .box-card table.parts-table,.box-card table.run-table{min-width:480px}
 .box-card table.wire-table{min-width:760px}
 .box-card caption{text-align:left;font-size:12px;color:#d6dfe6;padding:6px 0 4px}
+.wire-table tbody tr{cursor:default}
+.wire-table tbody tr.lit td,.wire-table tbody tr.lit th{background:rgb(239 193 151 / .1)}
+.wire-table tbody tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 .wire-table th[scope=row]{white-space:nowrap;text-align:left;color:#e3e9ee;font-weight:600}
 .run-table tr.sum td,.run-table tr.sum th{color:#e3e9ee;font-weight:600;text-align:left}
 .run-table tr.sum td.num{text-align:right}
