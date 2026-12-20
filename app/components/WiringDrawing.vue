@@ -1,0 +1,177 @@
+<script setup>
+// An interactive wiring drawing (src/wiring/drawings). Point at, tap or tab to
+// a wire, port, fuse or part to light up its whole trace and dim the rest; tap
+// again or press Escape to let go. `focus` lights traces from outside, for
+// example from a hovered row in a wire table.
+import {computed,ref} from 'vue';
+
+const props=defineProps({
+ drawing:{type:Object,required:true},
+ focus:{type:Array,default:null},
+ label:{type:String,default:''},
+});
+const items=props.drawing.items;
+const hover=ref(-1),pinned=ref(-1);
+const netsOf=i=>i<0?null:(items[i].hl||items[i].nets);
+const active=computed(()=>{
+ const n=netsOf(pinned.value)||netsOf(hover.value)||(props.focus?.length?props.focus:null);
+ return n?new Set(n):null;
+});
+const lit=it=>it.nets?.some(n=>active.value.has(n));
+const cls=it=>{
+ const c=[it.cls];
+ if(it.nets)c.push('hot');
+ if(active.value&&it.nets)c.push(lit(it)?'on':'off');
+ else if(active.value)c.push('rest');
+ return c;
+};
+const indexOf=e=>{const el=e.target.closest?.('[data-i]');return el?Number(el.dataset.i):-1;};
+const onOver=e=>{hover.value=indexOf(e);};
+const onLeave=()=>{hover.value=-1;};
+const onClick=e=>{const i=indexOf(e);pinned.value=i<0||i===pinned.value?-1:i;};
+const onKey=(e,i)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pinned.value=pinned.value===i?-1:i;}};
+const clear=()=>{pinned.value=-1;hover.value=-1;};
+// The info line: what is pointed at, and the traces it lights.
+const info=computed(()=>{
+ const i=pinned.value>=0?pinned.value:hover.value;
+ if(i<0&&!props.focus?.length)return null;
+ const nets=i>=0?netsOf(i):props.focus;
+ const label=i>=0?(items[i].label||''):'';
+ const traces=nets.map(n=>props.drawing.traces[n]).filter(Boolean);
+ return {label,traces:label&&traces.length===1&&label===traces[0]?[]:traces};
+});
+</script>
+
+<template>
+  <div class="wd" :class="{pinned:pinned>=0}" @keydown.esc="clear">
+    <div class="wd-info" aria-live="polite">
+      <template v-if="info">
+        <b v-if="info.label">{{ info.label }}</b>
+        <span v-for="t in info.traces" :key="t" class="wd-trace">{{ t }}</span>
+        <button v-if="pinned>=0" type="button" class="wd-clear" @click="clear">Clear</button>
+      </template>
+      <span v-else class="wd-hint">Point at or tap a wire, port, fuse or part to follow its trace.</span>
+    </div>
+    <div class="wd-scroll" tabindex="-1">
+      <svg :viewBox="`0 0 ${drawing.width} ${drawing.height}`" :width="drawing.width" :height="drawing.height"
+        role="group" :aria-label="label||drawing.title" font-family="DM Sans Variable, ui-sans-serif, system-ui, sans-serif"
+        @pointerover="onOver" @pointerleave="onLeave" @click="onClick">
+        <component :is="it.tag" v-for="(it,i) in items" :key="i" v-bind="it.attrs" :class="cls(it)"
+          :data-i="it.nets?i:undefined" :tabindex="it.nets&&it.label?0:undefined" :role="it.nets&&it.label?'button':undefined"
+          :aria-label="it.nets&&it.label?it.label:undefined" :aria-pressed="it.nets&&it.label?pinned===i:undefined"
+          @focus="it.nets?hover=i:null" @blur="it.nets?hover=-1:null" @keydown="it.nets?onKey($event,i):null">{{ it.text }}</component>
+      </svg>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.wd{
+ --d-text:#e6edf3;--d-muted:#8ea0b4;--d-warn:#ff8a8f;
+ --d-panel:#101a2b;--d-panel-line:rgb(255 255 255 / .12);
+ --d-psu:#2b3a4f;--d-psu-line:#5b7088;--d-vent:#38495f;
+ --d-plate:#1b2838;--d-plate-line:#3a4d63;--d-grid:#24344a;
+ --d-shell:#0b0f16;--d-shell-in:#141c28;
+ --d-wood:#3a2e1d;--d-wood-line:#6b5532;--d-wood-grid:#4a3b25;
+ --d-holder:#3a3118;--d-holder-line:#c9a227;--d-fuse:#f2c94c;--d-fuse-empty:#2a3242;
+ --d-board:#1f6f43;--d-board-line:#0d3d24;--d-jack:#2e7d32;
+ --d-ac:#5a3f22;--d-pe:#24502b;--d-neg:#323b48;--d-pos:#5a2427;
+ --w-mains:#b07a43;--w-brown:#a0703f;--w-blue:#3b82f6;--w-pe:#4ade80;
+ --w-pos:#f04438;--w-neg:#0a0d12;--w-neg-halo:#c9d4df;--w-net:#4a9dff;--w-data:#b48cff;--w-audio:#9aa5b1;
+ --d-carried:#1f4d33;--d-new:#1b2433;
+ margin:4px 0 14px;
+}
+:root:not(.dark) .wd{
+ --d-text:#111827;--d-muted:#556170;--d-warn:#b42318;--d-panel:#f6f7f9;--d-panel-line:#d9dee4;
+ --d-psu:#c3c9cf;--d-psu-line:#555;--d-vent:#adb4bb;--d-plate:#dfe3e7;--d-plate-line:#9aa3ab;--d-grid:#cdd3d8;
+ --d-shell:#2b2b2b;--d-shell-in:#3a3a3a;--d-wood:#e9d8b4;--d-wood-line:#a88a55;--d-wood-grid:#dcc79c;
+ --d-holder:#fffbe6;--d-fuse-empty:#eee;--d-ac:#fde7c8;--d-pe:#e3f3dc;--d-neg:#e5e7eb;--d-pos:#fde2e0;
+ --w-neg:#111;--w-neg-halo:transparent;--d-carried:#c7f0d0;--d-new:#fff;
+}
+.wd-info{min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 12px;margin-bottom:8px;border-radius:10px;background:var(--d-panel);border:1px solid var(--d-panel-line);font-size:13px;line-height:1.45;color:var(--d-text)}
+.wd-info b{font-weight:650}
+.wd-trace{color:var(--d-muted)}
+.wd-trace::before{content:'·';margin-right:8px;color:var(--d-muted)}
+.wd-info b+.wd-trace::before,.wd-info>.wd-trace:first-child::before{content:none}
+.wd-hint{color:var(--d-muted)}
+.wd-clear{margin-left:auto;font-size:12px;padding:4px 10px;min-height:30px;border-radius:8px;border:1px solid var(--d-panel-line);background:transparent;color:var(--d-text)}
+.wd-clear:focus-visible{outline:2px solid var(--gold,#efc197);outline-offset:2px}
+.wd-scroll{overflow-x:auto;border-radius:12px;scrollbar-width:thin;background:var(--d-panel);border:1px solid var(--d-panel-line)}
+svg{display:block;width:100%;min-width:760px;height:auto}
+svg :deep(*){transition:opacity .15s ease}
+.hot{cursor:pointer}
+.hot:focus{outline:none}
+.hot:focus-visible{outline:2px solid var(--gold,#efc197);outline-offset:2px}
+.off{opacity:.12}
+.rest{opacity:.45}
+.on.wire{filter:drop-shadow(0 0 3px rgb(255 255 255 / .45))}
+text.on{font-weight:700}
+
+/* text */
+.tx{fill:var(--d-text)}
+.muted{fill:var(--d-muted)}
+.warn{fill:var(--d-warn)}
+.on-board{fill:#fff}
+.on-board-muted{fill:#d7f5e3}
+.on-fuse,.on-port,.on-wago,.on-chain{fill:#111}
+.tag-tx{fill:var(--d-text)}
+.edge-tx{fill:var(--d-wood-line)}
+/* parts */
+.blk{fill:var(--d-panel);stroke-width:2}
+.mains-blk{stroke:#ff9a2e}
+.net-blk{stroke:var(--w-net)}
+.legend{fill:transparent;stroke:var(--d-panel-line)}
+.psu{fill:var(--d-psu);stroke:var(--d-psu-line);stroke-width:2}
+.vent{stroke:var(--d-vent);stroke-width:5;stroke-linecap:round}
+.term{stroke:var(--d-psu-line)}
+.term-ac{fill:var(--d-ac)}.term-pe{fill:var(--d-pe)}.term-neg{fill:var(--d-neg)}.term-pos{fill:var(--d-pos)}
+.holder{fill:var(--d-holder);stroke:var(--d-holder-line);stroke-width:2}
+.fuse{fill:var(--d-fuse);stroke:#333}
+.fuse-empty{fill:var(--d-fuse-empty);stroke:var(--d-psu-line)}
+.baldrick{fill:var(--d-board);stroke:var(--d-board-line);stroke-width:2}
+.jack{fill:var(--d-jack);stroke:#fff}
+.lan-sock{fill:#cfe3ff;stroke:#fff}
+.port{fill:var(--d-panel);stroke:var(--d-text)}
+.port-used{stroke:#fff}
+.port-free{fill:#3d8b5f;stroke:#fff}
+.plug{fill:var(--w-data)}
+.chain{stroke:var(--d-muted)}
+.chain.carried{fill:var(--d-carried)}
+.chain.new{fill:var(--d-new)}
+.chain + text,.on-chain{fill:var(--d-text)}
+.bracket{fill:none;stroke:#5ec8f0;stroke-width:2}
+.shell{fill:var(--d-shell);stroke:#000;stroke-width:3}
+.shell-in{fill:var(--d-shell-in)}
+.plate{fill:var(--d-plate);stroke:var(--d-plate-line);stroke-width:2}
+.grid{stroke:var(--d-grid)}
+.dim{stroke:var(--d-muted)}
+.wood{fill:var(--d-wood);stroke:var(--d-wood-line);stroke-width:3}
+.grid-wood{stroke:var(--d-wood-grid)}
+.edge{fill:var(--d-wood-line)}
+.gelbox{fill:#8f969c;stroke:#444;stroke-width:2}
+.wago{fill:#f4f4f4;stroke-width:3}
+.wago.w-brown{stroke:var(--w-brown)}.wago.w-blue{stroke:var(--w-blue)}.wago.w-pe{stroke:var(--w-pe)}
+.wago-tag{fill:#fff;stroke-width:2}
+.wago-tag.pos{stroke:var(--w-pos)}.wago-tag.neg{stroke:#111}
+.gland{fill:#555}
+.pi{fill:#333;stroke:#111;stroke-width:2}
+.sound{fill:#777;stroke:#333}
+.socket{fill:var(--d-panel);stroke:var(--d-muted)}
+.swatch{stroke:none}
+.tag{fill:var(--d-panel);stroke-width:1.5;stroke:var(--d-muted)}
+.tag.w-pos{stroke:var(--w-pos)}.tag.w-mains{stroke:var(--w-mains)}.tag.w-neg{stroke:var(--w-neg-halo)}
+/* wires */
+.wire{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.w-mains{stroke:var(--w-mains)}
+.w-brown{stroke:var(--w-brown)}
+.w-blue{stroke:var(--w-blue)}
+.w-pe{stroke:var(--w-pe);stroke-dasharray:10 6}
+.w-pos{stroke:var(--w-pos)}
+.w-neg{stroke:var(--w-neg);paint-order:stroke;filter:drop-shadow(0 0 1.2px var(--w-neg-halo)) drop-shadow(0 0 .6px var(--w-neg-halo))}
+.w-net{stroke:var(--w-net)}
+.w-data:not([stroke]){stroke:var(--w-data)}
+.w-inj{stroke:var(--w-pos);stroke-dasharray:7 3}
+.w-audio{stroke:var(--w-audio)}
+.w-thin{stroke:var(--d-muted)}
+.w-arrow{stroke:var(--d-muted);stroke-width:2}
+</style>

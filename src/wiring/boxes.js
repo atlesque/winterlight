@@ -1,5 +1,5 @@
 // The wiring page's "Inside the boxes" section: the facade board in the garage
-// and the garden box, drawn to scale (public/media/diagrams), with their parts,
+// and the garden box, drawn to scale (src/wiring/drawings), with their parts,
 // fuses and cut list, and the cable run between them. Drawn on 18 Dec 2026
 // from the parts on hand; sizes marked "about" are estimates to check.
 
@@ -7,7 +7,7 @@ const R='red 4 mm²',B='black 4 mm²',P12='+12 V',Z='0 V';
 const w=(id,route,cable,volts,cut)=>({id,route,cable,volts,cut});
 
 export const BOXES=[
- {id:'facade',name:'Facade board in the garage',img:'/media/diagrams/facade-board.svg',width:1720,height:980,
+ {id:'facade',name:'Facade board in the garage',
   alt:'Facade board drawn to scale: a 600 by 400 mm plywood board with two LRS-350-12 supplies side by side at the top left, an SD-6 fuse holder under each, the Baldrick 8 to their right, and the switch and Pi 4 at the top right. The power strip and RCD sit below the board, and every lead leaves on the right toward the jamb holes.',
   lead:'A 600 × 400 mm plywood board on the garage wall, about 1 m left of the jamb holes, with the facade controller (192.168.1.201), its two supplies, the Pi 4 and the switch. Everything leaves on the right toward the holes. The power strip sits below the board behind the plug-in RCD and takes five plugs: both supplies, the garden box feed, the Pi and the switch.',
   parts:[
@@ -45,7 +45,7 @@ export const BOXES=[
    w('FM lead','F4 and W−A2 → 12 V socket lead to the transmitter','the socket lead\'s own cable','+12 V, fused 5 A','as it comes'),
    w('Network','Pi and Baldrick → switch; switch → home router; switch → Cat6 to the garden box','patch cables, Cat6 burial cable','network','patch cables at hand'),
   ]},
- {id:'garden',name:'Garden box',img:'/media/diagrams/garden-box.svg',width:1720,height:1460,
+ {id:'garden',name:'Garden box',
   alt:'Garden box drawn to scale with its door open: two LRS-350-12 supplies lying flat across the top, an SD-6 fuse holder upright under each, the Baldrick 8 at the bottom with its ports facing the cable glands, and a WAGO gel box for the mains joint in the bottom-left corner. Below it, the box bottom seen from underneath with 13 M20 glands in two rows.',
   lead:'A Boxexpert Fleet, 300 × 400 × 170 mm outside, behind the front-left bush, with the garden controller (192.168.1.202). The supplies lie flat across the top, a fuse holder upright under each, and the Baldrick sits at the bottom facing the glands so the 50 cm pigtail tails reach it. The plate is drawn as 250 × 350 mm: measure the real one and lay the parts out before drilling.',
   parts:[
