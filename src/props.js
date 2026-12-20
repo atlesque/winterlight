@@ -15,17 +15,23 @@ export function along(points,step,closed=false){
 }
 const circle=(cx,cy,z,r,n)=>Array.from({length:n},(_,k)=>{const a=Math.PI/2+2*Math.PI*k/n;return [cx+Math.cos(a)*r,cy+Math.sin(a)*r,z];});
 
-// Stroke font in a unit box (x right, y up) for the letters of HAPPY HOLIDAYS.
+// Stroke font in a unit box (x right, y up) for the letters of HAPPY HOLIDAYS,
+// in wiring order: each letter's pixels follow its strokes in this order and
+// direction, so pixel 1 sits at the first point and the last pixel at the end
+// of the last stroke. Most letters start at the bottom left and end at the
+// bottom right, so the lead to the next letter stays short. Strokes stop short
+// of the stroke they meet, so no two pixels share a hole; between strokes the
+// string runs behind the coro (the pixel order page shows where).
 export const GLYPHS={
-  H:[[[0,0],[0,1]],[[1,0],[1,1]],[[0,.5],[1,.5]]],
-  A:[[[0,0],[.5,1],[1,0]],[[.25,.5],[.75,.5]]],
-  P:[[[0,0],[0,1],[.75,1],[1,.85],[1,.65],[.75,.5],[0,.5]]],
-  Y:[[[0,1],[.5,.5],[1,1]],[[.5,.5],[.5,0]]],
-  O:[[[.3,0],[.7,0],[1,.3],[1,.7],[.7,1],[.3,1],[0,.7],[0,.3],[.3,0]]],
+  H:[[[0,0],[0,1]],[[.12,.5],[.88,.5]],[[1,1],[1,0]]],
+  A:[[[0,0],[.5,1],[.73,.54]],[[.66,.5],[.34,.5]],[[.77,.46],[1,0]]],
+  P:[[[0,0],[0,1],[.75,1],[1,.85],[1,.65],[.75,.5],[.1,.5]]],
+  Y:[[[0,1],[.5,.5],[1,1]],[[.5,.4],[.5,0]]],
+  O:[[[.42,0],[.3,0],[0,.3],[0,.7],[.3,1],[.7,1],[1,.7],[1,.3],[.7,0],[.58,0]]],
   L:[[[0,1],[0,0],[1,0]]],
-  I:[[[.5,0],[.5,1]],[[.2,1],[.8,1]],[[.2,0],[.8,0]]],
-  D:[[[0,0],[0,1],[.6,1],[1,.7],[1,.3],[.6,0],[0,0]]],
-  S:[[[1,.85],[.8,1],[.2,1],[0,.85],[0,.62],[.2,.5],[.8,.5],[1,.38],[1,.15],[.8,0],[.2,0],[0,.15]]],
+  I:[[[.2,1],[.8,1]],[[.5,.88],[.5,.12]],[[.2,0],[.8,0]]],
+  D:[[[0,0],[0,1],[.6,1],[1,.7],[1,.3],[.6,0],[.1,0]]],
+  S:[[[0,.15],[.2,0],[.8,0],[1,.15],[1,.38],[.8,.5],[.2,.5],[0,.62],[0,.85],[.2,1],[.8,1],[1,.85]]],
 };
 
 // Pixels per letter on ProPixeler's 30 cm coro letters, which our letters are.

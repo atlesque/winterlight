@@ -1,0 +1,169 @@
+<script setup>
+import {PIXEL_ORDER,STRING_PITCH} from '~~/src/wiring/order.js';
+
+// The pixel order page: for every prop, where its string starts (the IN
+// pigtail, pixel 1), the path it takes and where it ends (the OUT pigtail),
+// with the chain from prop to prop on each port. Everything comes from
+// src/wiring/order.js, which reads the model's bulbs in data order.
+definePageMeta({alias:['/pixels.html']});
+const IN='#5fe08a',OUT='#ff6b6b',JUMP='#ff9a2e';
+const fmt=v=>Math.round(v*10)/10;
+
+// Lay a card out in pixels: small props in a fixed box, long strips across the page.
+function layout(card){
+ const {box}=card,aspect=box.w/box.h,wide=aspect>2.6,big=!wide&&(Math.max(box.w,box.h)>1.2||card.top);
+ const size=big?480:250,s=wide?Math.min(1100/box.w,150/box.h):Math.min(size/box.w,size/box.h);
+ const px=([x,y])=>[fmt((x-box.x)*s),fmt((y-box.y)*s)];
+ const many=card.parts.length>1,total=card.parts.reduce((n,p)=>n+p.pixels,0);
+ const parts=card.parts.map((p,k)=>{
+  const pts=p.points.map(px),runs=p.runs.map(r=>r.map(px).join(' '));
+  // Arrows along the string, so its direction reads without the numbers.
+  const every=Math.max(4,Math.round(p.pixels/(wide?14:6))),arrows=[];
+  for(const r of p.runs)for(let i=Math.floor(every/2);i<r.length-1;i+=every){
+   const a=px(r[i]),b=px(r[i+1]),ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+   arrows.push({x:fmt((a[0]+b[0])/2),y:fmt((a[1]+b[1])/2),ang:fmt(ang)});
+  }
+  // Pixel numbers every tenth pixel on a single prop; on the tree, the strand numbers.
+  const cx=box.x+box.w/2,cy=box.y+box.h/2,outer=[p.points[0],p.points.at(-1)].sort((a,b)=>Math.hypot(b[0]-cx,b[1]-cy)-Math.hypot(a[0]-cx,a[1]-cy))[0],o=px(outer),oc=px([cx,cy]),len=Math.hypot(o[0]-oc[0],o[1]-oc[1])||1;
+  const labels=many?[{x:fmt(o[0]+(o[0]-oc[0])/len*12),y:fmt(o[1]+(o[1]-oc[1])/len*12-10),text:String(k+1),strand:true}]
+   :pts.map((q,i)=>({x:q[0],y:q[1],text:String(i+1)})).filter((q,i)=>i&&i<pts.length-1&&(i+1)%10===0);
+  return {...p,pts,drops:p.drops.map(px),runs,arrows,labels,jumps:p.jumps.map(j=>{const a=px(j.from),b=px(j.to);return {...j,a,b,mid:[fmt((a[0]+b[0])/2),fmt((a[1]+b[1])/2)]};}),
+   frames:p.frames.map(f=>f.map(px).join(' '))};
+ });
+ const first=parts[0],last=parts.at(-1);
+ return {wide,big,w:fmt(box.w*s),h:fmt(box.h*s),parts,total,dot:many?2:total>100?2:2.6,band:!card.flat||wide?2:Math.max(4,.045*s),
+  start:first.pts[0],end:last.pts.at(-1),endLabel:card.last&&card.props.length===1?'END':'OUT',many};
+}
+const ZONES=PIXEL_ORDER.map(z=>({...z,ports:z.ports.map(p=>({...p,cards:p.cards.map(c=>({...c,view:layout(c)}))}))}));
+const props=PIXEL_ORDER.reduce((n,z)=>n+z.ports.reduce((m,p)=>m+p.chain.length,0),0);
+const longJumps=c=>c.parts.reduce((n,x)=>n+x.jumps.filter(j=>j.long).length,0);
+const lead=p=>p.from==='box'?`from the box, ${p.run} m extension`:`from ${p.from}, ${p.run} m extension`;
+
+const SITE='https://winterlight.alexander-df0.workers.dev';
+const TITLE='Winterlight · Pixel order';
+const DESCRIPTION='Where every prop\'s pixel string starts and ends: the first pixel and IN pigtail, the path through the holes, the last pixel and OUT pigtail, and the chain from prop to prop on each controller port.';
+useHead({title:TITLE,link:[{rel:'canonical',href:`${SITE}/pixels.html`}],bodyAttrs:{class:'pixels-page'}});
+useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',ogLocale:'en_GB',ogTitle:TITLE,ogDescription:DESCRIPTION,ogUrl:`${SITE}/pixels.html`,
+ ogImage:`${SITE}/og-image.jpg`,ogImageType:'image/jpeg',ogImageWidth:1200,ogImageHeight:630,ogImageAlt:'3D model of a house with a wireframe Christmas tree, a peace sign, Christmas circles and HAPPY HOLIDAYS letters lit up',
+ twitterCard:'summary_large_image',twitterTitle:TITLE,twitterDescription:DESCRIPTION,twitterImage:`${SITE}/og-image.jpg`});
+</script>
+
+<template>
+  <div class="costs-shell">
+    <FestiveSky />
+    <AppHeader />
+    <main class="costs pixels">
+      <section class="intro">
+        <h1>Pixel order</h1>
+        <p>Where each of the {{ props }} props starts and ends: pixel 1 with its IN pigtail, the path the string takes through the holes, and the last pixel with its OUT pigtail, which leads on to the next prop on the same port.
+          Every prop is drawn as seen from the street; the mini trees and the ground strip from slightly above, and the big tree's strands from straight above. <a href="/?wiring=1">See the same order in the 3D model</a>, or the boxes and ports on the <a href="/wiring.html">wiring plan</a>.</p>
+      </section>
+
+      <section class="rules glass" aria-label="How to read the drawings">
+        <div class="legend">
+          <span><i class="dot" :style="{background:IN}" /> IN: pixel 1, the pigtail from the box or the previous prop</span>
+          <span><i class="dot" :style="{background:OUT}" /> OUT: the last pixel, the pigtail on to the next prop</span>
+          <span><i class="line" /> The string, with arrows the way the data runs</span>
+          <span><i class="line dashed" style="color:#8fa3b5" /> The string runs behind the prop to the next hole</span>
+          <span><i class="line dashed" :style="{color:JUMP}" /> A jump longer than the string reaches: add an extension</span>
+        </div>
+        <ul>
+          <li><b>Data runs one way.</b> The arrows on the pixel string's wire point from IN to OUT. Hold the string so they point the same way as on the drawing, with the box end at pixel 1.</li>
+          <li><b>Count exactly.</b> Every prop must carry exactly its pixel count. One pixel too many or too few and every prop after it on the port lights the wrong pixels.</li>
+          <li><b>Jumps go behind.</b> Where the drawing jumps, the string runs behind the coro to the next hole. Up to {{ STRING_PITCH*100 }} cm the wire between two pixels reaches; a longer jump needs a short xConnect extension or a soldered piece of 3-core wire.</li>
+          <li><b>Letters and canes each light as one colour,</b> so a different path through a letter's holes still works in the show, as long as the count and the IN and OUT ends stay as drawn.</li>
+        </ul>
+      </section>
+
+      <template v-for="z in ZONES" :key="z.id">
+        <h2 :id="z.id" class="zone-head">{{ z.name }}</h2>
+        <section v-for="p in z.ports" :id="`${z.id}-${p.n}`" :key="p.n" class="glass port-card" :aria-labelledby="`h-${z.id}-${p.n}`">
+          <h3 :id="`h-${z.id}-${p.n}`"><i class="port-dot" :style="{background:p.color}" /> Port {{ p.n }} · {{ p.name }} <span class="dim">{{ p.pixels }} pixels</span></h3>
+          <ol class="chain" :aria-label="`${p.name}, in data order`">
+            <li class="box">Box</li>
+            <template v-for="c in p.chain" :key="c.id">
+              <li class="hop">{{ c.run }} m</li>
+              <li :title="`${c.name}: pixels ${c.range[0]}–${c.range[1]} on port ${p.n}`">{{ c.short }}</li>
+            </template>
+          </ol>
+          <div class="cards">
+            <figure v-for="(c,ci) in p.cards" :key="ci" class="pcard" :class="{wide:c.view.wide,big:c.view.big}">
+              <div class="svg-scroll">
+                <svg :viewBox="`-14 -14 ${c.view.w+28} ${c.view.h+28}`" :width="c.view.w+28" :height="c.view.h+28" role="img" :aria-label="`${c.title}: pixel order from IN to ${c.view.endLabel}`">
+                  <defs><marker :id="`a-${z.id}-${p.n}-${ci}`" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" :fill="p.color" /></marker></defs>
+                  <g v-for="(part,k) in c.view.parts" :key="k">
+                    <polyline v-for="(f,i) in part.frames" :key="`f${i}`" :points="f" class="frame" :stroke-width="c.view.band" />
+                    <polyline v-for="(r,i) in part.runs" :key="`r${i}`" :points="r" fill="none" :stroke="p.color" stroke-width="1.6" stroke-linejoin="round" />
+                    <g v-for="(j,i) in part.jumps" :key="`j${i}`">
+                      <line :x1="j.a[0]" :y1="j.a[1]" :x2="j.b[0]" :y2="j.b[1]" :stroke="j.long?JUMP:'#8fa3b5'" stroke-width="1.4" stroke-dasharray="3 3" />
+                      <text v-if="j.long" :x="j.mid[0]+4" :y="j.mid[1]-3" class="t-jump" :fill="JUMP">{{ j.cm }} cm</text>
+                    </g>
+                    <circle v-for="(q,i) in part.drops" :key="`d${i}`" :cx="q[0]" :cy="q[1]" r="1.3" class="drop" />
+                    <circle v-for="(q,i) in part.pts" :key="`b${i}`" :cx="q[0]" :cy="q[1]" :r="c.view.dot" class="bulb" />
+                    <path v-for="(a,i) in part.arrows" :key="`a${i}`" d="M-4,-3.2 L4,0 L-4,3.2 z" :fill="p.color" :transform="`translate(${a.x} ${a.y}) rotate(${a.ang})`" />
+                    <text v-for="(l,i) in part.labels" :key="`l${i}`" :x="l.x+(l.strand?0:5)" :y="l.y+(l.strand?14:-4)" :class="l.strand?'t-strand':'t-num'" :text-anchor="l.strand?'middle':'start'">{{ l.text }}</text>
+                  </g>
+                  <circle :cx="c.view.start[0]" :cy="c.view.start[1]" r="6" :fill="IN" class="end-dot" />
+                  <text :x="c.view.start[0]" :y="c.view.start[1]-10" class="t-end" :fill="IN" text-anchor="middle">IN · 1</text>
+                  <circle :cx="c.view.end[0]" :cy="c.view.end[1]" r="6" :fill="OUT" class="end-dot" />
+                  <text :x="c.view.end[0]" :y="c.view.end[1]+18" class="t-end" :fill="OUT" text-anchor="middle">{{ c.view.endLabel }} · {{ c.view.many?c.view.total:c.parts[0].pixels }}</text>
+                </svg>
+              </div>
+              <figcaption>
+                <strong>{{ c.title }}</strong>
+                <span class="dim">{{ c.view.many?`${c.parts[0].pixels} pixels a strand, ${c.view.total} in all`:`${c.parts[0].pixels} pixels${c.props.length>1?' each':''}` }}<template v-if="longJumps(c)"> · {{ longJumps(c) }} {{ longJumps(c)===1?'jump needs':'jumps need' }} an extension</template></span>
+                <ul v-if="c.props.length<=4&&!c.view.many" class="ends">
+                  <li v-for="x in c.props" :key="x.id"><template v-if="c.props.length>1">{{ x.name.split('·')[0].trim() }}: </template>IN {{ lead(x) }}; OUT {{ x.to?`to ${x.to}`:'is the end of the port, cap it' }}. Port pixels {{ x.range[0] }}–{{ x.range[1] }}.</li>
+                </ul>
+                <p v-else-if="!c.view.many" class="ends">All {{ c.props.length }} are wired the same way, one after the other in the order of the chain above, with the extension lengths shown there. The first takes its IN from the box; the last one's OUT {{ c.last?'is the end of the port, cap it':`goes on to ${c.props.at(-1).to}` }}.</p>
+                <p v-else class="ends">Strand 1's IN comes from the box on a {{ c.props[0].run }} m extension. The odd strands run up from the base ring to the hub and the even strands back down, so each 1 m extension to the next strand stays at the ring or the hub. Strand {{ c.props.length }}'s OUT goes on to the star.</p>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+      </template>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.rules{padding:18px 22px;margin:26px 0 8px}
+.rules ul{margin:10px 0 0;padding-left:18px;color:#a3b3c3;font-size:13px;line-height:1.65}
+.rules b{color:#dbe3ea;font-weight:500}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12px;color:#a3b3c3}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend .dot{display:inline-block;width:11px;height:11px;border-radius:50%}
+.legend .line{display:inline-block;width:22px;height:2px;background:#f6c75a}
+.legend .line.dashed{height:0;background:none;border-top:2px dashed currentColor}
+.zone-head{margin:34px 0 12px}
+.port-card{padding:18px 20px;margin-bottom:14px}
+.port-card h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.port-dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+.dim{color:#8397a9;font-weight:400;font-size:12px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:4px;list-style:none;padding:0;margin:4px 0 14px;font-size:12px}
+.chain li{padding:3px 8px;border-radius:6px;background:#ffffff0d;color:#dbe3ea}
+.chain li.box{background:#efc19722;color:var(--gold-soft)}
+.chain li.hop{background:none;color:#6f8597;padding:0 2px;font-size:10px}
+.chain li.hop::before{content:'→ '}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.pcard{margin:0;padding:12px;border-radius:12px;background:#0b132466;border:1px solid #ffffff0d;display:flex;flex-direction:column;gap:8px}
+.pcard.wide{grid-column:1/-1}
+.pcard.big{grid-column:span 2}
+.svg-scroll{overflow-x:auto;display:flex;justify-content:center}
+.pcard.wide .svg-scroll{justify-content:flex-start}
+svg{display:block;max-width:none}
+.pcard:not(.wide) svg{max-width:100%;height:auto}
+.frame{fill:none;stroke:#ffffff1c;stroke-linecap:round;stroke-linejoin:round}
+.bulb{fill:#f6efe2}
+.drop{fill:#f6efe288}
+.end-dot{stroke:#0b1324;stroke-width:2}
+.t-end{font-size:11px;font-weight:700;paint-order:stroke;stroke:#0b1324;stroke-width:3px}
+.t-num{font-size:8px;fill:#8fa3b5;paint-order:stroke;stroke:#0b1324;stroke-width:2px}
+.t-strand{font-size:9px;font-weight:600;fill:#dbe3ea;paint-order:stroke;stroke:#0b1324;stroke-width:2.5px}
+.t-jump{font-size:9px;paint-order:stroke;stroke:#0b1324;stroke-width:2px}
+figcaption{font-size:12px;color:#cbd6df;display:flex;flex-direction:column;gap:4px}
+figcaption strong{font-weight:600;color:#f1f4f7;font-size:13px}
+.ends{margin:2px 0 0;padding:0;list-style:none;color:#a3b3c3;line-height:1.55}
+.ends li+li{margin-top:3px}
+@media (max-width:720px){.cards{grid-template-columns:1fr}.pcard.big{grid-column:auto}.rules{padding:16px}}
+</style>
