@@ -253,7 +253,7 @@ export const CHAPTERS=[
  ]},
  {id:'bench',title:'Bench test',icon:'i-lucide-cpu',due:'2026-12-20',steps:[
   {id:'flash-fpp',text:'Flash Falcon Player onto the Pi\'s card',link:{href:'/setup.html',label:'Pi and controller setup'}},
-  {id:'bench-wire',text:'Wire one power supply and one controller on the table',tip:'Mains on the power supply terminals only with the plug out. Fuse each output.'},
+  {id:'bench-wire',text:'Wire one power supply and one controller on the table',tip:'Mains on the power supply terminals only with the plug out. Fuse each output.',link:{href:'/bench.html',label:'Bench test'}},
   {id:'bench-ip',text:'Give both controllers their static IP',link:{href:BALDRICK,label:'Baldrick 8 manual'}},
   {id:'bench-strings',text:'Light every pixel string with the controller\'s test pattern',tip:`Mark and set aside strings with dead or wrong-coloured pixels. Note the colour order (RGB or GRB). All the AliExpress strings are regulated, so they hold their brightness on the facade\'s data leads before the first injection. Cut the 100-pixel strings at pixel 50 only where two props aren\'t side by side, and fit a pigtail pair. Where one string serves two props, cut out the pixels left between them.`},
  ]},

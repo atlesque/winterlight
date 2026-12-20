@@ -58,7 +58,7 @@ const ROUTE=[
  'Only one place describes the props: the export reads the same layout and wiring the site and the cost page use, so a prop that changes there changes in the sequence.',
  'What plays on the house is what plays on the site. A test can check sample frames of the sequence against the site\'s player.',
  'The file follows the model\'s wiring order, the eave strip from its right end and the tree strands and mini-tree spokes up one and down the next, so no port is reversed on the controllers.',
- 'Colour order (RGB or GRB, found at the bench test) is set per port on the controllers, so the file stays plain RGB.',
+ 'Colour order (RGB, found at the bench test) is set per port on the controllers, so the file stays plain RGB.',
 ];
 
 const SITE='https://winterlight.alexander-df0.workers.dev';

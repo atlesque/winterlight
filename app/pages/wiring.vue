@@ -1,5 +1,6 @@
 <script setup>
 import {WIRING,WIRE_COLORS,LONGEST_RUN} from '~~/src/wiring/plan.js';
+import {BOXES,RUN,RUN_SLACK,ENDS} from '~~/src/wiring/boxes.js';
 
 // The wiring plan: one diagram of how the full show is connected, from the
 // garage, where the facade box and the show computer sit, and the garden box
@@ -29,6 +30,7 @@ const blocks=zones.map(z=>{
  return {z,top,h,rows,psus,ctrl:{y:top+HEAD-6,h:z.ports.length*RH+2}};
 });
 const H=y-GAP+20;
+const routeM=Math.round(RUN.reduce((s,r)=>s+r.m,0)*10)/10,cutRun=Math.ceil(routeM+RUN_SLACK);
 // The garage holds the show computer and the indoor boxes; an outdoor box gets its own outline.
 const inside=blocks.filter(b=>!b.z.outdoor),outside=blocks.filter(b=>b.z.outdoor);
 const garageBottom=inside.length?inside.at(-1).top+inside.at(-1).h+12:H-8;
@@ -169,6 +171,56 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
         </div>
       </section>
 
+      <section id="boxes" class="boxes" aria-labelledby="h-boxes">
+        <h2 id="h-boxes">Inside the boxes</h2>
+        <p class="intro-text">Both boxes drawn to scale with the parts on hand, every wire numbered with its cable, colour, voltage and cut length. The bench test that comes first is on the <a href="/bench.html">bench test</a> page.</p>
+        <p class="callout" role="note"><UIcon name="i-lucide-split" class="callout-icon" /><span><b>The drawings group the ports by supply.</b> The Baldrick's left input feeds ports 1–4 and the right one ports 5–8, and a chain must share a supply with its power injections, or the two supplies push current into each other through the string. So the drawings move some chains to other ports. The show file stays the same; only the start channels on the Baldrick's port page change. The tables above and on the setup page still show the current port order.</span></p>
+        <article v-for="b in BOXES" :id="`box-${b.id}`" :key="b.id" class="glass box-card" :aria-labelledby="`h-box-${b.id}`">
+          <h3 :id="`h-box-${b.id}`">{{ b.name }}</h3>
+          <p class="led">{{ b.lead }}</p>
+          <figure class="diagram-fig">
+            <div class="fig-scroll" tabindex="0" role="group" :aria-label="`${b.name}, drawn to scale; scrolls sideways on small screens`">
+              <img :src="b.img" :width="b.width" :height="b.height" loading="lazy" decoding="async" :alt="b.alt">
+            </div>
+            <figcaption>Grid 50 mm. On a phone, scroll the drawing sideways or <a :href="b.img" target="_blank" rel="noopener">open it full size<UIcon name="i-lucide-external-link" class="ext" /></a></figcaption>
+          </figure>
+          <div class="table-scroll"><table class="parts-table">
+            <caption>Parts and where they go</caption>
+            <thead><tr><th scope="col">Part</th><th scope="col">Size (mm)</th><th scope="col">Where</th></tr></thead>
+            <tbody><tr v-for="p in b.parts" :key="p.part"><td>{{ p.part }}</td><td>{{ p.size||'–' }}</td><td>{{ p.where }}</td></tr></tbody>
+          </table></div>
+          <dl class="box-facts">
+            <dt>Ports by supply</dt><dd>{{ b.regroup }}</dd>
+            <dt>Fuses</dt><dd>{{ b.fuses }}</dd>
+            <template v-if="b.glands"><dt>Glands</dt><dd>{{ b.glands }}</dd></template>
+            <dt>Wire to cut</dt><dd>{{ b.copper }}</dd>
+          </dl>
+          <details class="wires">
+            <summary>Every wire, with its cut length <span class="dim">({{ b.wires.length }} rows)</span></summary>
+            <div class="table-scroll"><table class="wire-table">
+              <caption class="sr-only">{{ b.name }}: wires, routes, cable, voltage and cut length</caption>
+              <thead><tr><th scope="col">Wire</th><th scope="col">From → to</th><th scope="col">Cable and colour</th><th scope="col">Voltage</th><th scope="col">Cut</th></tr></thead>
+              <tbody><tr v-for="x in b.wires" :key="x.id"><th scope="row">{{ x.id }}</th><td>{{ x.route }}</td><td>{{ x.cable }}</td><td>{{ x.volts }}</td><td>{{ x.cut }}</td></tr></tbody>
+            </table></div>
+          </details>
+        </article>
+        <p class="ends">{{ ENDS }}</p>
+        <article id="run" class="glass box-card" aria-labelledby="h-run">
+          <h3 id="h-run">The cables from the garage to the garden box</h3>
+          <p class="led">The mains cable and the Cat6 take the same route, about {{ cutRun }} m each, so the 15 m of 3G2.5 and the 20 m of Cat6 leave room to spare. Measure the route with a string before cutting, fit the mains plug only once the cable is through the gland and the jamb hole, and thread the Cat6 bare and fit its field plugs after.</p>
+          <div class="table-scroll"><table class="run-table">
+            <caption class="sr-only">Cable route from the garage to the garden box, from the 3D model</caption>
+            <thead><tr><th scope="col">Stretch</th><th scope="col" class="num">Length</th></tr></thead>
+            <tbody>
+              <tr v-for="r in RUN" :key="r.stretch"><td>{{ r.stretch }}</td><td class="num">{{ r.m.toFixed(1) }} m</td></tr>
+              <tr class="sum"><td>Route</td><td class="num">{{ routeM.toFixed(1) }} m</td></tr>
+              <tr><td>Drip loops at the hole and under the box, and the tail inside the box</td><td class="num">about {{ RUN_SLACK }} m</td></tr>
+              <tr class="sum"><th scope="row">Cut each cable to</th><td class="num">about {{ cutRun }} m</td></tr>
+            </tbody>
+          </table></div>
+        </article>
+      </section>
+
       <section class="wiring-notes">
         <div class="glass"><UIcon name="i-lucide-cable" class="card-icon" /><h3>Data</h3><p>Each prop group is one chain on one port: out of its box to the first prop, then from where one prop's data ends to where the next starts, on xConnect 18 AWG extensions with a pigtail pair per prop. Facade chains leave the garage through the jamb and go up the wall; garden chains run along the ground strip from the box behind the bush. The longest lead is about {{ LONGEST_RUN }} m, well under the 15 m where a null pixel is needed. The tree strands and mini-tree spokes are wired up one and down the next, the outlines start at the garage door, and the eave strip at its right end.</p></div>
         <div class="glass"><UIcon name="i-lucide-zap" class="card-icon" /><h3>Power</h3><p>12 V, two Mean Well supplies per controller, each kept under {{ pct(parts.psuLoad) }} load at full white. Every {{ parts.injectEvery }} pixels a T-splitter takes a run from the chain's supply. On the facade that is red and black 4 mm² for the near points and 2 × 4 mm² outdoor cable for the upper strip and the S, joined with Wagos in a gel box; in the garden a short xConnect extension plugs straight in. The regulated strings go on the facade's strips, outlines and letters, which hold full brightness on their leads.</p></div>
@@ -224,6 +276,36 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
 .wiring-notes>div{padding:18px 20px}
 .wiring-notes p{font-size:13px;line-height:1.7;color:#a3b3c3;margin:0}
 .wiring-notes .card-icon{color:var(--gold);width:20px;height:20px;margin-bottom:8px}
+.boxes{margin-top:30px}
+.boxes>h2{margin-bottom:6px}
+.boxes a{color:var(--gold-soft);text-decoration:underline;text-underline-offset:3px}
+.intro-text{color:#a3b3c3;font-size:14px;line-height:1.75;max-width:780px;margin:0 0 12px}
+.callout{display:flex;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#efc19712;border:1px solid #efc19733;font-size:13px;line-height:1.65;color:#cbd6df;max-width:860px}
+.callout b{color:#fbf4e8}
+.callout-icon{flex-shrink:0;width:18px;height:18px;color:var(--gold);margin-top:2px}
+.box-card h3{font-size:18px;color:#fbf4e8;margin:0 0 8px}
+.diagram-fig{margin:4px 0 14px}
+.fig-scroll{overflow-x:auto;border-radius:12px;scrollbar-width:thin}
+.fig-scroll:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.fig-scroll img{display:block;width:100%;min-width:760px;height:auto;border-radius:12px;background:#fff}
+.diagram-fig figcaption{font-size:12px;color:#8397a9;margin-top:8px}
+.ext{width:13px;height:13px;margin-left:3px;vertical-align:-2px}
+.box-card table.parts-table,.box-card table.run-table{min-width:480px}
+.box-card table.wire-table{min-width:760px}
+.box-card caption{text-align:left;font-size:12px;color:#d6dfe6;padding:6px 0 4px}
+.wire-table th[scope=row]{white-space:nowrap;text-align:left;color:#e3e9ee;font-weight:600}
+.run-table tr.sum td,.run-table tr.sum th{color:#e3e9ee;font-weight:600;text-align:left}
+.run-table tr.sum td.num{text-align:right}
+.box-facts{display:grid;grid-template-columns:140px 1fr;gap:8px 18px;margin:14px 0 4px;font-size:13px;line-height:1.65;max-width:860px}
+.box-facts dt{color:#e3e9ee;font-weight:600}
+.box-facts dd{margin:0;color:#a3b3c3}
+.wires{margin-top:12px}
+.wires summary{cursor:pointer;font-size:13px;color:#e3e9ee;padding:6px 0;min-height:32px}
+.wires summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+.dim{color:#8397a9;font-weight:400}
+.ends{font-size:12.5px;line-height:1.7;color:#a3b3c3;max-width:860px;margin:0 0 14px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (max-width:720px){.box-facts{grid-template-columns:1fr;gap:2px}.box-facts dd{margin-bottom:8px}}
 @media (max-width:1000px){.scroll-hint{display:block}}
 @media (max-width:720px){.wiring-kpis{grid-template-columns:repeat(2,1fr)}.psu-bars,.wiring-notes{grid-template-columns:1fr}.diagram{padding:14px 12px 4px}}
 </style>

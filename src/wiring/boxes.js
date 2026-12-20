@@ -1,0 +1,101 @@
+// The wiring page's "Inside the boxes" section: the facade board in the garage
+// and the garden box, drawn to scale (public/media/diagrams), with their parts,
+// fuses and cut list, and the cable run between them. Drawn on 18 Dec 2026
+// from the parts on hand; sizes marked "about" are estimates to check.
+
+const R='red 4 mm²',B='black 4 mm²',P12='+12 V',Z='0 V';
+const w=(id,route,cable,volts,cut)=>({id,route,cable,volts,cut});
+
+export const BOXES=[
+ {id:'facade',name:'Facade board in the garage',img:'/media/diagrams/facade-board.svg',width:1720,height:980,
+  alt:'Facade board drawn to scale: a 600 by 400 mm plywood board with two LRS-350-12 supplies side by side at the top left, an SD-6 fuse holder under each, the Baldrick 8 to their right, and the switch and Pi 4 at the top right. The power strip and RCD sit below the board, and every lead leaves on the right toward the jamb holes.',
+  lead:'A 600 × 400 mm plywood board on the garage wall, about 1 m left of the jamb holes, with the facade controller (192.168.1.201), its two supplies, the Pi 4 and the switch. Everything leaves on the right toward the holes. The power strip sits below the board behind the plug-in RCD and takes five plugs: both supplies, the garden box feed, the Pi and the switch.',
+  parts:[
+   {part:'PSU A and PSU B (LRS-350-12)',size:'215 × 115 × 30 each',where:'Top left, side by side, terminals pointing down'},
+   {part:'SD-6 fuse holders',size:'about 95 × 38 each',where:'Under each supply, inputs on top'},
+   {part:'Baldrick 8',size:'117 × 74',where:'Right of the fuse holders, ports at the bottom'},
+   {part:'5-port switch',size:'depends on the model',where:'Top right'},
+   {part:'Pi 4 in the FLIRC case, USB sound card',size:'92 × 66',where:'Under the switch'},
+   {part:'Power strip and RCD',size:'',where:'Below the board'},
+  ],
+  fuses:'F1 20 A to the Baldrick input for ports 1–4, F2 5 A injection upper strip, F3 5 A injection windows, F4 5 A FM transmitter lead. F5 10 A to the Baldrick input for ports 5–8, F6 7.5 A injection letter P, F7 7.5 A injection letter L, F8 5 A injection letter S.',
+  regroup:'PSU A: port 1 upper strip, 2 lower strip, 3 windows, 4 peace sign (port 6 in the tables above). PSU B: port 5 letters (now port 4), 6 circles (now port 5). Start channels 1, 541, 985, 3379, 1651 and 3115.',
+  copper:'About 2.5 m of red and 1.8 m of black 4 mm², on top of the injection runs.',
+  wires:[
+   w('M1, M2','PSU A and PSU B L, N, ⏚ → power strip','H07RN-F 3G1.5 with a Keraf plug: brown L, blue N, green/yellow ⏚','230 V AC','1.5 m each'),
+   w('D1','PSU A +V → F1',R,P12,'20 cm'),
+   w('D2','F1 → Baldrick input for ports 1–4, +',R,'+12 V, fused 20 A','50 cm'),
+   w('D3','PSU A −V → Baldrick input for ports 1–4, −',B,Z,'40 cm'),
+   w('D4','PSU A +V → F2',R,P12,'20 cm'),
+   w('D5','PSU A +V → Wago W+A → F4',R,P12,'20 cm'),
+   w('D6','W+A → F3',R,P12,'15 cm'),
+   w('D7','PSU B +V → F5',R,P12,'20 cm'),
+   w('D8','F5 → Baldrick input for ports 5–8, +',R,'+12 V, fused 10 A','45 cm'),
+   w('D9','PSU B −V → Baldrick input for ports 5–8, −',B,Z,'35 cm'),
+   w('D10','PSU B +V → F6',R,P12,'20 cm'),
+   w('D11','PSU B +V → Wago W+B → F8',R,P12,'20 cm'),
+   w('D12','W+B → F7',R,P12,'15 cm'),
+   w('D13','PSU A −V ↔ PSU B −V (0 V tie)',B,Z,'25 cm'),
+   w('D14','PSU A −V → Wago W−A (returns: upper strip, windows)',B,Z,'25 cm'),
+   w('D15','PSU B −V → Wago W−B (returns: letters)',B,Z,'25 cm'),
+   w('D16','W−B → W−B2 (link for the third letter return)',B,Z,'10 cm'),
+   w('D17','W−A → W−A2 (link for the FM transmitter\'s 0 V)',B,Z,'10 cm'),
+   w('Injection','Fuse output (+) and W−A or W−B (0 V) → out through the jamb to the T-splitters','Windows, letters P and L: red and black 4 mm². Upper strip, letter S: H07RN-F 2 × 4 mm², brown +12 V, blue 0 V','+12 V and 0 V','5, 6, 7, 11 and 9 m'),
+   w('Data','Port pigtails 1–6 → xConnect extensions through the jamb','xConnect 18 AWG','data and +12 V from the port','pigtail as is'),
+   w('FM lead','F4 and W−A2 → 12 V socket lead to the transmitter','the socket lead\'s own cable','+12 V, fused 5 A','as it comes'),
+   w('Network','Pi and Baldrick → switch; switch → home router; switch → Cat6 to the garden box','patch cables, Cat6 burial cable','network','patch cables at hand'),
+  ]},
+ {id:'garden',name:'Garden box',img:'/media/diagrams/garden-box.svg',width:1720,height:1460,
+  alt:'Garden box drawn to scale with its door open: two LRS-350-12 supplies lying flat across the top, an SD-6 fuse holder upright under each, the Baldrick 8 at the bottom with its ports facing the cable glands, and a WAGO gel box for the mains joint in the bottom-left corner. Below it, the box bottom seen from underneath with 13 M20 glands in two rows.',
+  lead:'A Boxexpert Fleet, 300 × 400 × 170 mm outside, behind the front-left bush, with the garden controller (192.168.1.202). The supplies lie flat across the top, a fuse holder upright under each, and the Baldrick sits at the bottom facing the glands so the 50 cm pigtail tails reach it. The plate is drawn as 250 × 350 mm: measure the real one and lay the parts out before drilling.',
+  parts:[
+   {part:'PSU A (LRS-350-12)',size:'215 × 115 × 30',where:'Top left, terminals pointing down'},
+   {part:'PSU B (LRS-350-12)',size:'215 × 115 × 30',where:'Top right, 14 mm from PSU A'},
+   {part:'SD-6 fuse holder, PSU A',size:'about 38 × 92',where:'Bottom left, upright, inputs facing the supply'},
+   {part:'SD-6 fuse holder, PSU B',size:'about 38 × 92',where:'Bottom right, upright'},
+   {part:'Baldrick 8',size:'117 × 74',where:'Bottom centre, pixel ports facing the glands'},
+   {part:'WAGO gel box with 3 Wagos (L, N, ⏚)',size:'about 60 × 30',where:'Bottom-left corner, just above the mains gland'},
+  ],
+  fuses:'F1 10 A, F2–F4 7.5 A, F5 20 A, F6 7.5 A, F7 5 A (tree strip 15 feeds only 66 pixels). Seven Wago 221-413: three in the gel box (L, N, ⏚), plus W+A, W−A, W−A2 and W−B.',
+  regroup:'The mini trees move from port 2 to port 5 (594 pixels, start channel 385), on PSU A with their injections. PSU B feeds ports 1, 3 and 4.',
+  glands:'13 × M20 in two rows. Back row, left to right: mains, injection mini tree 3, data ports 1, 3, 4 and 5, injection tree strip 8. Front row: injection mini trees 6 and 9, two spares, network, injection tree strip 15.',
+  copper:'2 m of red and 1.6 m of black 4 mm² and 60 cm of 3G1.5, measured along the drawn routes plus 8 cm of slack each. Cut, offer each wire up, then trim and fit the ferrule or spade.',
+  wires:[
+   w('M1','Mains feed from the garage → gel box Wagos','H07RN-F 3G2.5: brown L, blue N, green/yellow ⏚','230 V AC','25 cm inside, 12 cm of sheath off'),
+   w('M2','Gel box → PSU A L, N, ⏚','H07RN-F 3G1.5, same colours','230 V AC','25 cm'),
+   w('M3','Gel box → PSU B L, N, ⏚','H07RN-F 3G1.5, same colours','230 V AC','35 cm'),
+   w('D1','PSU A +V → F1',R,P12,'20 cm'),
+   w('D2','F1 → Baldrick input for ports 5–8, +',R,'+12 V, fused 10 A','25 cm'),
+   w('D3','PSU A −V → Baldrick input for ports 5–8, −',B,Z,'30 cm'),
+   w('D4','PSU A +V → F2',R,P12,'20 cm'),
+   w('D5','PSU A +V → Wago W+A',R,P12,'15 cm'),
+   w('D6','W+A → F3',R,P12,'20 cm'),
+   w('D7','W+A → F4',R,P12,'20 cm'),
+   w('D8','PSU B +V → F5',R,P12,'15 cm'),
+   w('D9','F5 → Baldrick input for ports 1–4, +',R,'+12 V, fused 20 A','25 cm'),
+   w('D10','PSU B −V → Baldrick input for ports 1–4, −',B,Z,'25 cm'),
+   w('D11','PSU B +V → F6',R,P12,'15 cm'),
+   w('D12','PSU B +V → F7',R,P12,'20 cm'),
+   w('D13','PSU A −V ↔ PSU B −V (0 V tie)',B,Z,'25 cm'),
+   w('D14','PSU A −V → Wago W−A',B,Z,'25 cm'),
+   w('D15','PSU B −V → Wago W−B',B,Z,'20 cm'),
+   w('D16','W−A → W−A2 (link for the third ground)',B,Z,'10 cm'),
+   w('I1–I3','Injection tails for mini trees 3, 6, 9: + core → F2, F3, F4; ground core → W−A, W−A2','xConnect pigtail, 18 AWG','+12 V and 0 V','15–20 cm outside'),
+   w('I4, I5','Injection tails for tree strips 8, 15: + core → F6, F7; ground core → W−B','xConnect pigtail, 18 AWG','+12 V and 0 V','15–20 cm outside'),
+   w('P1, P3, P4, P5','Data tails: G, D, + into the plugs of ports 1, 3, 4 and 5','xConnect pigtail, 18 AWG','data and +12 V from the port','15–20 cm outside'),
+   w('LAN','Cat6 burial cable → Baldrick LAN','F/UTP Cat6, field plug fitted inside','network','20 cm inside'),
+  ]},
+];
+
+// The two cables from the garage to the garden box, from the 3D model.
+export const RUN=[
+ {stretch:'Power strip to the jamb hole, inside the garage',m:1.0},
+ {stretch:'Up the facade from the hole to 2.55 m',m:1.6},
+ {stretch:'Across, over the front door',m:2.7},
+ {stretch:'Down beside the door to the ground',m:2.5},
+ {stretch:'Along the ground to the box behind the front-left bush',m:2.2},
+ {stretch:'Up into the box bottom',m:0.3},
+];
+export const RUN_SLACK=0.7;
+
+export const ENDS='Ferrules on every end that goes under a screw. Yellow 6.3 mm female spades (4–6 mm²) on the 4 mm² wires at the fuse holders, red ones (0.5–1.5 mm²) on the 18 AWG tail cores. On injection tails the data core isn\'t used: cut it back and cover it with heat shrink.';

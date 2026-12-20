@@ -50,11 +50,11 @@ export const STEPS=[
   {id:'mode',html:'<b>Mode:</b> leave FPP in Player mode, the default.'},
  ]},
  {id:'baldrick',title:'Set up each Baldrick 8',intro:`On the bench, one controller at a time, powered from its 12 V supply and patched into the switch. The <a href="${BALDRICK_MANUAL}" target="_blank" rel="noopener">Baldrick 8 manual</a> gives its factory address and the exact page names.`,tasks:[
-  {id:'facade-ip',html:`<b>Facade controller:</b> open its web page and give it the static IP ${ip(IPS.facade)}.`,note:'At its factory address, or find it in the router\'s client list. Label the board with its IP.'},
-  {id:'facade-ports',html:'<b>Facade controller:</b> input DDP, and set ports 1 to 6 from the table below.',note:'Every port: WS2811, colour order from the bench test (RGB or GRB), reverse off, null pixels 0, gamma 1.0, brightness 100%. Leave ports 7 and 8 off.'},
+  {id:'facade-ip',html:`<b>Facade controller:</b> open its web page and give it the static IP ${ip(IPS.facade)}.`,note:'A new board starts on DHCP as http://baldrickboard.local. Update its firmware first (we run v3.8.17), then set the IP on the board and reserve it in the router too, since the DHCP pool covers the whole range. Label the board with its IP.'},
+  {id:'facade-ports',html:'<b>Facade controller:</b> input DDP, and set ports 1 to 6 from the table below.',note:'Every port: WS2811, colour order RGB (found at the bench test), reverse off, null pixels 0, gamma 1.0, brightness 100%. Leave ports 7 and 8 off.'},
   {id:'garden-ip',html:`<b>Garden controller:</b> the same, with the static IP ${ip(IPS.garden)}.`},
   {id:'garden-ports',html:'<b>Garden controller:</b> input DDP, and set ports 1 to 4 from the table below.',note:'Same port settings as the facade. Leave ports 5 to 8 off.'},
-  {id:'test',html:'Save, reboot each controller, and light every string with its own test pattern.',note:'Each string should light to its end.'},
+  {id:'test',html:'Save, reboot each controller, and light every string with its own test pattern.',note:'Test Mode\'s target must be "configured", or the board sends black. Each string should light to its end.'},
  ]},
  {id:'outputs',title:'Falcon Player\'s DDP outputs',intro:'Input/Output Setup, then Channel Outputs, then the E1.31 / ArtNet / DDP / KiNet tab.',tasks:[
   {id:'rows',html:'Tick "Enable Output" and add the two rows below, both "DDP - One Based".',note:'Or post co-universes.json with the command below, which fills the tab for you.'},
