@@ -20,12 +20,14 @@ node tools/fseq/export.mjs --facade-ip 192.168.1.201 --garden-ip 192.168.1.202 -
 
 ## How the channels are laid out
 
-Channels run in wiring order: the facade controller first, then the garden one, each port's chain in data order, three channels (R, G, B) per pixel.
+Channels run chain by chain: the facade controller first, then the garden one, each chain in data order, three channels (R, G, B) per pixel. The chains keep this channel order even where they sit on other ports, so a controller's start channels don't always rise with the port number.
 
-| Controller | Show channels | Ports |
+| Controller | Show channels | Chains in channel order (port) |
 | --- | --- | --- |
-| Facade | 1–3,513 (1,171 pixels) | 1 upper strip 180 · 2 lower strip 148 · 3 windows 222 · 4 letters 488 · 5 circles 88 · 6 peace sign 45 |
-| Garden | 3,514–7,155 (1,214 pixels) | 1 canes 128 · 2 mini trees 594 · 3 ground strip 126 · 4 tree 366 |
+| Facade | 1–3,513 (1,171 pixels) | upper strip 180 (1) · lower strip 148 (2) · windows 222 (3) · letters 488 (5) · circles 88 (6) · peace sign 45 (4) |
+| Garden | 3,514–7,155 (1,214 pixels) | canes 128 (1) · mini trees 594 (5) · ground strip 126 (3) · tree 366 (4) |
+
+The ports are grouped by power supply: the Baldrick's left input feeds ports 1–4 and the right one ports 5–8, and a chain must share a supply with its power injections. So the peace sign is on facade port 4, and the mini trees on garden port 5 with garden port 2 left free (`PORT_PLAN` in `src/wiring/plan.js`).
 
 Each controller gets its own block over DDP, "one based", so each Baldrick sees its block from its own channel 1 and port 1 always starts at channel 1. The per-port start channels are in `controller-ports.csv` (`localStart`).
 

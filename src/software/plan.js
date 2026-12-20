@@ -21,14 +21,15 @@ export const FSEQ_FRAMES=Math.ceil(SHOW_SECONDS*FSEQ_FPS);
 // The video frame an output frame shows: the one on screen at that moment.
 export const cueFrameAt=k=>Math.min(CUE.frames-1,Math.floor(k/FSEQ_FPS*CUE.rate+1e-6));
 
-// Each controller gets one block of RGB channels in the sequence, in wiring
-// order: the facade controller first, then the garden one, each port's chain
-// in data order. Three channels (red, green, blue) per pixel.
+// Each controller gets one block of RGB channels in the sequence: the facade
+// controller first, then the garden one, the chains in the wiring plan's
+// channelOrder (not port order), each in data order. Three channels (red, green, blue) per pixel.
 let next=1;
 export const CONTROLLERS=WIRING.zones.map(z=>{
  const channels=z.pixels*3,start=next;next+=channels;
  let px=0;
- const ports=z.ports.map(p=>{const first=px;px+=p.pixels;return {n:p.n,name:p.name,color:p.color,pixels:p.pixels,props:p.props.length,start:start+first*3,end:start+px*3-1};});
+ const ports=z.channelOrder.map(p=>{const first=px;px+=p.pixels;return {n:p.n,name:p.name,color:p.color,pixels:p.pixels,props:p.props.length,start:start+first*3,end:start+px*3-1};});
+ ports.sort((a,b)=>a.n-b.n);
  return {id:z.id,name:z.name,outdoor:z.outdoor,where:z.where,pixels:z.pixels,channels,start,end:start+channels-1,ports,portsFree:z.portsFree};
 });
 export const TOTAL_CHANNELS=next-1;

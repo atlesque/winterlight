@@ -17,7 +17,7 @@ test('every pixel gets three channels, controller after controller, with no gaps
  let next=1;
  for(const c of CONTROLLERS){
   assert.equal(c.start,next);
-  for(const p of c.ports){assert.equal(p.start,next);assert.equal(p.end-p.start+1,p.pixels*3);next=p.end+1;}
+  for(const p of [...c.ports].sort((a,b)=>a.start-b.start)){assert.equal(p.start,next);assert.equal(p.end-p.start+1,p.pixels*3);next=p.end+1;}
   assert.equal(c.end,next-1);
  }
 });
