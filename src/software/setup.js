@@ -7,7 +7,7 @@ import {CONTROLLERS,portRows,propRows} from './plan.js';
 
 // The addresses the committed outputs/fpp/co-universes.json was written with.
 // tools/fseq/export.mjs uses them as its defaults.
-export const IPS={pi:'192.168.1.200',facade:'192.168.1.201',garden:'192.168.1.202'};
+export const IPS={pi:'192.168.1.24',facade:'192.168.1.201',garden:'192.168.1.202'};
 
 export const FPP_RELEASES='https://github.com/FalconChristmas/fpp/releases';
 export const BALDRICK_MANUAL='https://www.baldrickboard.com/en/boards/baldrick8/manual';
@@ -44,7 +44,7 @@ export const STEPS=[
   {id:'wizard',html:'Work through the first-run wizard if it appears.',note:'It asks for the same things as the next step.'},
  ]},
  {id:'pi',title:'Pi settings',intro:'Under Status/Control, then Settings or Network. Menu names shift a little between FPP versions.',tasks:[
-  {id:'network',html:`<b>Network (eth0):</b> static, IP ${ip(IPS.pi)}, netmask 255.255.255.0, gateway and DNS the router's address.`,note:'Save, reboot, and reconnect at the new address.'},
+  {id:'network',html:`<b>Network (eth0):</b> leave it on DHCP and reserve ${ip(IPS.pi)} for the Pi in the router (UniFi: the client's settings, Fixed IP Address).`,note:'Reboot the Pi once so it picks up the reserved address, then reconnect there.'},
   {id:'time',html:'<b>Time:</b> time zone Europe/Brussels, NTP on.',note:'The Pi has no clock battery: without internet time the schedule starts at the wrong time. Check the Status page shows the right local time.'},
   {id:'audio',html:'<b>Audio:</b> plug the USB sound card in before booting, then choose it as the audio output device.',note:'Volume about 80%; fine-tune it at the FM transmitter.'},
   {id:'mode',html:'<b>Mode:</b> leave FPP in Player mode, the default.'},
@@ -65,7 +65,7 @@ export const STEPS=[
   {id:'upload',html:'Content Setup, File Manager: upload <code>show.fseq</code> on the Sequences tab and <code>show.mp3</code> on the Audio tab.',note:'Both are in the files list above this guide.'},
   {id:'playlist',html:'Content Setup, Playlists: a new playlist "Winterlight" with one "Sequence and Media" entry, show.fseq with show.mp3.'},
   {id:'play',html:'Play it once from the Status page.'},
-  {id:'schedule',html:'Content Setup, Scheduler: the Winterlight playlist on the show evenings, repeating, for example 17:00 to 22:00 from Sat 12 Dec.',note:'Check the Status page shows the next run.'},
+  {id:'schedule',html:'Content Setup, Scheduler: the Winterlight playlist on the show evenings, repeating, for example 17:00 to 22:00 from Thu 31 Dec.',note:'Check the Status page shows the next run.'},
   {id:'fm',html:'Tune the FM transmitter to a free frequency and listen from a parked car.',note:'The music and the lights should match.'},
   {id:'backup',html:'Shut the Pi down from FPP\'s menu and clone its card to the second 64 GB card.',note:'If the first card dies on a show night, swap and reboot. Always shut down from the menu, never by pulling the plug.'},
  ]},

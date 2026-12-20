@@ -11,7 +11,7 @@ export const PRICES={
  controller:{name:'Baldrick 8 pixel controller (8 ports, 750 pixels per port at 40 fps, E1.31/DDP)',price:70,url:'https://shop.ledshows.nl/product/baldrick-8/',shop:'LEDshows.nl'},
  psu:{name:'Mean Well LRS-350-12 power supply (12 V, 29 A, 348 W)',price:39.9,url:'https://www.audiophonics.fr/en/smps-power-supply/mean-well-lrs-350-12-switch-power-supply-12v-29a-348w-p-17203.html',shop:'Audiophonics'},
  enclosure:{name:'Boxexpert Fleet blackline plastic wall box, IP65, 400 × 300 × 170 mm, transparent door, with mounting plate and key',price:44.62,url:'https://www.conrad.be/nl/p/boxexpert-bxppabsbt300400170-f01-installatiebehuizing-170-x-300-x-400-x-400-abs-kunststof-zwart-1-stuk-s-piece-2873053.html',shop:'Conrad.be (€44.62, business order without Belgian VAT)'},
- player:{name:'Raspberry Pi 5 4 GB running Falcon Player (FPP)',price:120.99,url:'https://www.kiwi-electronics.com/nl/raspberry-pi-boards-behuizingen-uitbreidingen-en-accessoires-59/raspberry-pi-boards-363',shop:'Kiwi Electronics (€99.99 excl. VAT)'},
+ player:{name:'Raspberry Pi 4 Model B 4 GB running Falcon Player (FPP)',price:108.89,url:'https://www.kiwi-electronics.com/nl/raspberry-pi-boards-behuizingen-uitbreidingen-en-accessoires-59/raspberry-pi-boards-363',shop:'Kiwi Electronics (€89.99 excl. VAT)'},
  mountStrip:{name:'Pixel mounting strip, per metre (50 m roll €60)',price:1.2,url:'https://shop.ledshows.nl/shop/pixel-mounting-strip-50-meter/',shop:'LEDshows.nl'},
  pigtail:{name:'xConnect pigtail pair (male + female), 50 cm',price:1.679,url:'https://www.aliexpress.com/item/1005006295131153.html',shop:'AliExpress (Shenzhen Rita Lighting, €16.79 per 10 pairs)'},
  tSplitter:{name:'X-con T-splitter with pigtail (power injection)',price:3,url:'https://shop.ledshows.nl/shop/t-splitter-3-2-3-pigtail-xcon/',shop:'LEDshows.nl'},
@@ -29,7 +29,8 @@ export const PRICES={
  mains:{name:'Outdoor 230 V feed: 15 m of H07RN-F 3G2.5 with a rubber plug',price:48.5},
  network:{name:'Network cable to the garden box, 15 m (already at hand)',price:0},
  switch:{name:'5-port network switch',price:20,estimate:true},
- playerKit:{name:'Pi 5 power supply, case and 32 GB card',price:35,estimate:true},
+ // FLIRC case €17.49, USB-C supply €6.99 and a 64 GB card €21.84, excl. VAT at Kiwi.
+ playerKit:{name:'Pi 4 FLIRC case (fanless), USB-C power supply and 64 GB card',price:56.05,url:'https://www.kiwi-electronics.com/nl/',shop:'Kiwi Electronics (€46.32 excl. VAT)'},
  fm:{name:'FM transmitter so visitors hear the music in their car',price:35,estimate:true},
 };
 // A 12 V 12 mm pixel draws about 0.3 W at full white (OpenELAB's spec table).

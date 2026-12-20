@@ -1,5 +1,7 @@
 # Playing the show on Falcon Player
 
+The Pi itself (OS image, network addresses, access, PostgreSQL notes) is described in [raspberry-pi.md](raspberry-pi.md).
+
 The show file is ready in `outputs/fpp/`:
 
 | File | What it is |
@@ -30,6 +32,8 @@ Each controller gets its own block over DDP, "one based", so each Baldrick sees 
 The file is already in the order the strings are wired, as `src/props.js` models it: the eave strip from its right end, the tree strands and mini-tree spokes up one and down the next. **Do not reverse any port on the controllers.**
 
 ## 1. The controllers (Baldrick 8 web page)
+
+Read [baldrick.md](baldrick.md) first: power, wiring, IPs and the test-mode "target" setting that otherwise leaves every string dark.
 
 For each controller:
 
