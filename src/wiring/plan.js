@@ -43,9 +43,9 @@ function fromBox(zone,to,offset=0){
 // with its power injections, or the two supplies push current into each other
 // through the string. So each supply gets its own bank of ports: on the facade
 // PSU 1 (A) feeds ports 1–4 and PSU 2 (B) ports 5–6; in the garden PSU 1 (A)
-// feeds the mini trees on port 5 and PSU 2 (B) ports 1, 3 and 4. The show file
-// keeps the chains in the cost page's order (channelOrder), so moving a chain
-// to another port only changes its start channel on the controller.
+// feeds the mini trees on port 5 and PSU 2 (B) ports 1, 3 and 4. The Baldrick
+// has no per-port start channel: it hands out its DDP block to its ports one
+// after another, port 1 first. So the show's channels run in port order too.
 export const PORT_PLAN={
  facade:{upper:{port:1,psu:1},lower:{port:2,psu:1},windows:{port:3,psu:1},peace:{port:4,psu:1},letters:{port:5,psu:2},wreaths:{port:6,psu:2}},
  garden:{canes:{port:1,psu:2},fence:{port:3,psu:2},tree:{port:4,psu:2},minitrees:{port:5,psu:1}},
@@ -79,11 +79,11 @@ function buildZone(id,firstColor){
  for(const s of psus){s.ports.sort((a,b)=>a-b);s.watts=round1(s.pixels*WATTS_PER_PIXEL);s.load=s.watts/PSU_WATTS;}
  // Injection runs come from the box's supplies along the same way out.
  for(const port of ports)for(const inj of port.injections){inj.psu=port.psu;inj.path=fromBox(id,inj.pos,-.04);}
- const zone=ZONES[id];
+ const zone=ZONES[id],sorted=[...ports].sort((a,b)=>a.n-b.n);
  return {id,name:id==='facade'?'Facade controller':'Garden controller',feeds:id==='facade'?'the facade props':'the garden props',box:zone.box,outdoor:Boolean(zone.outdoor),where:zone.where,
   feed:zone.outdoor?{mains:feed(.03),network:feed(-.03)}:null,pixels:z.pixels,watts:round1(z.pixels*WATTS_PER_PIXEL),
   controllers:z.controllers,portsFree:z.controllers*PORTS_PER_CONTROLLER-ports.length,
-  ports:[...ports].sort((a,b)=>a.n-b.n),channelOrder:ports,psus};
+  ports:sorted,channelOrder:sorted,psus};
 }
 
 const facade=buildZone('facade',0);

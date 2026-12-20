@@ -91,3 +91,6 @@ test('port and prop tables start each controller at its channel 1',()=>{
  assert.equal(props.reduce((s,p)=>s+p.pixels,0),WIRING.pixels);
  for(const p of props)assert.equal(p.showEnd-p.showStart+1,p.pixels*3);
 });
+test('channels run in port order, as the Baldrick hands its block to its ports one after another',()=>{
+ for(const c of CONTROLLERS)c.ports.forEach((p,i)=>{if(i)assert.ok(p.n>c.ports[i-1].n&&p.start===c.ports[i-1].end+1,`${c.name} port ${p.n}`);});
+});
