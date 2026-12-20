@@ -1,6 +1,6 @@
 # Baldrick 8 controllers: setup and bench-test notes
 
-What we learned bringing up the first Baldrick 8 on the bench (19 Dec 2026). Read this before touching a controller, so the next session doesn't repeat the same afternoon of wiring checks.
+What we learned bringing up the first Baldrick 8 on the bench (19 Dec 2026). Read this before touching a controller, so the next session doesn't repeat the same afternoon of wiring checks. The site's bench test page (`app/pages/bench.vue`, data in `src/bench/bench.js`) shows the same facts with the bench wiring diagram; keep the two in step.
 
 ## The board
 

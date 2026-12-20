@@ -27,7 +27,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
       <section class="intro">
         <h1>Pi and controller setup</h1>
         <p>The Raspberry Pi 4 runs Falcon Player (FPP), which streams the colour of all {{ n(TOTAL_CHANNELS/3) }} pixels over the network to the two Baldrick 8 controllers using DDP, and plays the music to the FM transmitter.
-          Work through the guide below one step at a time and tick each task off; your ticks stay in this browser. Plan about an evening at the bench and an hour on site. How the pieces fit is on the <a href="/software.html">show software</a> page; the runbook's bench test and software chapters tick these steps off.</p>
+          Work through the guide below one step at a time and tick each task off; your ticks stay in this browser. Plan about an evening at the bench and an hour on site. How the pieces fit is on the <a href="/software.html">show software</a> page; the runbook's bench test and software chapters tick these steps off. Wiring the bench and testing the strings is on the <a href="/bench.html">bench test</a> page.</p>
       </section>
 
       <section class="glass card">
@@ -65,6 +65,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
               </table></div>
             </div>
           </div>
+          <p class="callout" role="note"><UIcon name="i-lucide-triangle-alert" class="callout-icon" /><span><b>In Test Mode, set the target to "configured".</b> Left empty, the board sends black: the strings flash at power-up and then stay dark. More checks for a dark string are on the <a href="/bench.html#h-dark">bench test</a> page.</span></p>
           <p class="note">Both controllers count from channel 1: FPP sends each its own block ("one based"). Use the start pixel column if the port page asks for pixels rather than channels. Don't reverse any port: the show file is already in the order the strings are wired, from the end nearest the box.</p>
         </template>
         <template #step-outputs>
