@@ -63,6 +63,8 @@ function festoon(bulbs,[a,b]){
 
 // Window outlines keep the 10 cm pitch; the three house strips are twice as dense.
 export const STRIP=.1,DENSE=.05;
+// Mini trees: pixels on each of the six spokes, and spare pixels hidden under the base.
+export const MINITREE_SPOKE=8,MINITREE_HIDDEN=2;
 const L=PROP_LAYOUT;
 const geometry={
   upper(){const {from,to,y,z}=L.upper,path=[[from,y,z],[to,y,z]];return {bulbs:festoon(multiRun(path,DENSE,true),path),frames:[[[from,y,z-.02],[to,y,z-.02]]]};},
@@ -114,9 +116,14 @@ const geometry={
   minitree(channel,index){
     const {spots,height,radius:r}=L.minitrees,{x,y,z}=spots[index],top=[x,y+height,z],bulbs=[],frames=[];
     // Up one spoke and down the next, so the string never doubles back.
-    // Nine pixels a spoke, about 3 cm apart on the 27 cm strip.
-    for(let s=0;s<6;s++){const a=2*Math.PI*s/6,base=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],spoke=along([base,top],dist(base,top)/8);
+    // One uncut string of 50 a tree. The spokes are cut with nine spots, about
+    // 3 cm apart; the eight from the top down take pixels and the bottom spot
+    // stays empty. The last two pixels tuck under the base after spoke 6.
+    for(let s=0;s<6;s++){const a=2*Math.PI*s/6,base=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],spoke=along([base,top],dist(base,top)/MINITREE_SPOKE).slice(1);
       bulbs.push(...(s%2?spoke.reverse():spoke).map(p=>bulb(p,COLORS.red,0,.75)));frames.push([base,top]);}
+    // The spares tuck in under the base, between spoke 6's foot and the centre rod.
+    const last=bulbs.at(-1).pos;
+    for(let k=1;k<=MINITREE_HIDDEN;k++){const t=k/(MINITREE_HIDDEN+1);bulbs.push(bulb([last[0]+(x-last[0])*t,y,last[2]+(z-last[2])*t],COLORS.red,0,.4));}
     return {bulbs,frames};
   },
   // Strip at angle θ around the cone, from the ground ring to the apex under the star.

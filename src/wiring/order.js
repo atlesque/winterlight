@@ -1,5 +1,5 @@
 import {WIRING} from './plan.js';
-import {OWN_CHANNELS,LOOP} from '../props.js';
+import {OWN_CHANNELS,LOOP,MINITREE_SPOKE} from '../props.js';
 
 // The pixel order inside every prop: where its string starts (the IN pigtail,
 // pixel 1), the path it takes from hole to hole, and where it ends (the OUT
@@ -27,10 +27,11 @@ const sameShape=(a,b)=>a.length===b.length&&a.every((x,i)=>dist(x.pos.map((v,j)=
 
 // A mini tree unrolled: its six spokes laid side by side, as if the cone were
 // cut open down one spoke, so up one and down the next reads at a glance.
+// The spare pixels after spoke 6 hang under its base.
 const SPOKES=6,UNROLL_GAP=.07;
 function unroller(c){
- const per=c.bulbs.length/SPOKES,y0=Math.min(...c.bulbs.map(b=>b.pos[1]));
- return (b,i)=>[r3(Math.floor(i/per)*UNROLL_GAP),r3(-(b.pos[1]-y0))];
+ const per=MINITREE_SPOKE,y0=Math.min(...c.bulbs.slice(0,SPOKES*per).map(b=>b.pos[1]));
+ return (b,i)=>[r3(Math.min(SPOKES-1,Math.floor(i/per))*UNROLL_GAP),r3(-(b.pos[1]-y0))];
 }
 
 // A detail card draws only the first loops of a house strip, close up.
@@ -58,7 +59,7 @@ function card(port,props,last,mode){
    if(d>jump){jumps.push({after:main[i-1]+1,cm:Math.round(d*100),long:d>long,from:mainFlat[i-1],to:mainFlat[i]});runs.push([i]);}else runs.at(-1).push(i);
   }
   return {id:p.id,name:p.name,pixels:p.pixels,first:p.first,run:p.run,points:flat,drops:flat.filter((f,i)=>!main.includes(i)),runs:runs.map(r=>r.map(i=>mainFlat[i])),jumps,
-   frames:mode==='unroll'?Array.from({length:SPOKES},(_,s)=>{const q=flat.filter((f,i)=>Math.floor(i*SPOKES/flat.length)===s);return [[q[0][0],Math.min(...q.map(f=>f[1]))],[q[0][0],Math.max(...q.map(f=>f[1]))+.02]];}):[...(c.frames||[]),...(c.bridges||[])].map(f=>f.map(P)),board:c.board?[c.board.outline,...c.board.counters].map(r=>r.map(P)):null,start:flat[0],end:flat.at(-1)};
+   frames:mode==='unroll'?Array.from({length:SPOKES},(_,s)=>{const q=flat.slice(s*MINITREE_SPOKE,(s+1)*MINITREE_SPOKE);return [[q[0][0],Math.min(...q.map(f=>f[1]))],[q[0][0],Math.max(...q.map(f=>f[1]))+.035]];}):[...(c.frames||[]),...(c.bridges||[])].map(f=>f.map(P)),board:c.board?[c.board.outline,...c.board.counters].map(r=>r.map(P)):null,start:flat[0],end:flat.at(-1)};
  });
  return {parts,flat:view.flat&&mode!=='unroll',top:Boolean(view.top),unroll:mode==='unroll',detail:mode==='detail',box:{x:box.x-pad,y:box.y-pad,w:box.w+2*pad,h:box.h+2*pad},last};
 }
