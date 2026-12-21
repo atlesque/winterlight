@@ -100,7 +100,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
                     <polyline v-for="(f,i) in part.frames" :key="`f${i}`" :points="f" class="frame" :stroke-width="c.view.band" />
                     <polyline v-for="(r,i) in part.runs" :key="`r${i}`" :points="r" fill="none" :stroke="p.color" stroke-width="1.6" stroke-linejoin="round" />
                     <g v-for="(j,i) in part.jumps" :key="`j${i}`">
-                      <line :x1="j.a[0]" :y1="j.a[1]" :x2="j.b[0]" :y2="j.b[1]" :stroke="j.long?JUMP:'#8fa3b5'" stroke-width="1.4" stroke-dasharray="3 3" />
+                      <line :x1="j.a[0]" :y1="j.a[1]" :x2="j.b[0]" :y2="j.b[1]" :stroke="j.long?JUMP:c.unroll?p.color:'#8fa3b5'" :stroke-width="c.unroll&&!j.long?1.6:1.4" :stroke-dasharray="c.unroll&&!j.long?null:'3 3'" />
                       <text v-if="j.long" :x="j.mid[0]+4" :y="j.mid[1]-3" class="t-jump" :fill="JUMP">{{ j.cm }} cm</text>
                     </g>
                     <circle v-for="(q,i) in part.drops" :key="`d${i}`" :cx="q[0]" :cy="q[1]" r="1.3" class="drop" />
