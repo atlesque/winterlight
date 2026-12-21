@@ -46,14 +46,19 @@ test('the finished props are drawn from the printed parts, nothing staked into t
 });
 
 test('the print queue prints every part exactly as many times as needed, each plate fitting the bed',()=>{
- const n={};
+ const n={},radius=Object.fromEntries(PARTS.map(p=>[p.id,measure(readFileSync(file(`outputs/print/${p.id}.stl`))).radius]));
  for(const st of PLATES)for(const pl of st.plates)for(const [id,k] of Object.entries(pl)){assert.ok(MANIFEST[id],`${st.id}: ${id}`);n[id]=(n[id]??0)+k;}
  for(const p of PARTS)assert.equal(n[p.id],p.qty,p.id);
  for(const st of PLATES)for(const pl of st.plates){
-  const sizes=Object.entries(pl).flatMap(([id,k])=>Array(k).fill(MANIFEST[id].size));
+  const ids=Object.entries(pl).flatMap(([id,k])=>Array(k).fill(id)),sizes=ids.map(id=>MANIFEST[id].size);
   // Side by side along X, 5 mm apart: each part turned with its short side along X.
   const x=sizes.reduce((s,v)=>s+Math.min(v[0],v[1]),0)+5*(sizes.length-1);
-  assert.ok(x<=BED.x&&sizes.every(v=>Math.max(v[0],v[1])<=BED.y),`${st.id}: ${x} mm`);
+  const sideBySide=x<=BED.x&&sizes.every(v=>Math.max(v[0],v[1])<=BED.y);
+  // Or two parts in opposite corners, each taken as the circle around its
+  // footprint (a mini tree's round base leaves its corners free), 5 mm apart.
+  const [r1,r2]=ids.map(id=>radius[id]);
+  const corners=ids.length===2&&Math.SQRT2*(Math.min(BED.x,BED.y)-r1-r2)>=r1+r2+5;
+  assert.ok(sideBySide||corners,`${st.id}: ${x} mm side by side`);
  }
  assert.equal(new Set(PLATES.map(s=>s.id)).size,PLATES.length);
  // Nothing that holds a brick comes before the step that measures one.

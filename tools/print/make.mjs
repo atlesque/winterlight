@@ -11,7 +11,9 @@ import {PARTS,BED,FILAMENT} from '../../src/print/parts.js';
 
 const src=fileURLToPath(new URL('./',import.meta.url)),out=fileURLToPath(new URL('../../outputs/print/',import.meta.url));
 
-// Size and volume of an ASCII or binary STL.
+// Size and volume of an ASCII or binary STL, and `radius`: how far the part
+// reaches from the centre of its footprint, which for a round part is half its
+// width, so it can share a plate with a part tucked into the bed's far corner.
 export function measure(buf){
  const tris=[];
  if(buf.subarray(0,5).toString()==='solid'&&buf.includes('facet')){
@@ -26,7 +28,9 @@ export function measure(buf){
   for(const p of [a,b,c])for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],p[j]);hi[j]=Math.max(hi[j],p[j]);}
   vol+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;
  }
- return {size:hi.map((v,j)=>Math.round((v-lo[j])*10)/10),volume:Math.abs(vol)/1000,triangles:tris.length};
+ const cx=(lo[0]+hi[0])/2,cy=(lo[1]+hi[1])/2;let r=0;
+ for(const t of tris)for(const p of t)r=Math.max(r,Math.hypot(p[0]-cx,p[1]-cy));
+ return {size:hi.map((v,j)=>Math.round((v-lo[j])*10)/10),volume:Math.abs(vol)/1000,triangles:tris.length,radius:Math.round(r*10)/10};
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url)){
