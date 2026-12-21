@@ -112,7 +112,7 @@ const times=(n,parts)=>Array.from({length:n},()=>parts);
 export const PLATES=[
  {id:'test-mini',name:'Test plate: one mini tree',plates:times(1,{'minitree-base':1,'minitree-top':1}),when:'First',test:true,
   why:'Small and quick, and it checks the two fits most parts share: the mounting strip should sit snugly in a channel and lock with a cable tie through the holes in its back, and a bamboo cane should go through the rod hole. If both fit, print everything else as it is.'},
- {id:'minitree',name:'Mini trees',plates:times(11,{'minitree-base':1,'minitree-top':1}),when:'By 28 Nov',
+ {id:'minitree',name:'Mini trees',plates:times(count('minitree'),{'minitree-base':1,'minitree-top':1}),when:'By 28 Nov',
   why:'The other 11 base rings and top caps: a short plate each, flat on the bed, nothing to measure.'},
  {id:'post',name:'Ground strip posts',plates:[{'fence-post':6},{'fence-post':5}],when:'By 28 Nov',
   why:'The posts lie flat, six to a plate. Each only plugs into its foot\'s socket, so the brick doesn\'t matter: 10 needed and a spare.'},

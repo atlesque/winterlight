@@ -6,7 +6,7 @@ The show file is ready in `outputs/fpp/`:
 
 | File | What it is |
 | --- | --- |
-| `show.fseq` | Every pixel's colour, 40 frames a second (25 ms), 7,023 channels × 7,433 frames, 3:06. FSEQ v2, zstd-compressed (0.3 MB). |
+| `show.fseq` | Every pixel's colour, 40 frames a second (25 ms), 7,173 channels × 7,433 frames, 3:06. FSEQ v2, zstd-compressed (0.3 MB). |
 | `show.mp3` | The soundtrack, cut from the same video as the cues, so second 0 of the music is frame 0 of the lights. |
 | `co-universes.json` | Falcon Player's channel outputs: one DDP output per Baldrick 8. |
 | `controller-ports.csv` | What to set on each Baldrick's port page. |
@@ -25,7 +25,7 @@ Channels run in port order: the facade controller first, then the garden one, ea
 | Controller | Show channels | Ports in channel order |
 | --- | --- | --- |
 | Facade | 1–3,513 (1,171 pixels) | 1 upper strip 180 · 2 lower strip 148 · 3 windows 222 · 4 peace sign 45 · 5 letters 488 · 6 circles 88 |
-| Garden | 3,514–7,023 (1,170 pixels) | 1 canes 128 · 3 ground strip 126 · 4 tree 366 · 5 mini trees 550 (port 2 free) |
+| Garden | 3,514–7,173 (1,220 pixels) | 1 canes 128 · 3 ground strip 126 · 4 tree 366 · 5 mini trees 600 (12 trees, port 2 free) |
 
 The ports are grouped by power supply: the Baldrick's left input feeds ports 1–4 and the right one ports 5–8, and a chain must share a supply with its power injections. So the peace sign is on facade port 4, and the mini trees on garden port 5 with garden port 2 left free (`PORT_PLAN` in `src/wiring/plan.js`).
 
@@ -40,9 +40,9 @@ Each mini tree is one uncut 50-pixel string. Data enters at the string's **male 
 | 50(*n*−1)+1 to 50*n* | last 48: 50(*n*−1)+3 to 50*n* | first 2: 50(*n*−1)+1 and 50(*n*−1)+2 |
 | Tree 1 | 3–50 | 1, 2 |
 | Tree 2 | 53–100 | 51, 52 |
-| Tree 11 | 503–550 | 501, 502 |
+| Tree 12 | 553–600 | 551, 552 |
 
-So on garden port 5 the dark pixels are 1–2, 51–52, 101–102 and so on, the first two of every 50. Don't cut them off or set the Baldrick to skip them: removing them would shift every tree after it by 2. `props.csv` lists each tree's full 50; the spares are marked `hidden` on their bulbs in `src/props.js` (`MINITREE_HIDDEN`), and `tests/fseq.test.js` checks they are black in every frame.
+So on garden port 5 the dark pixels are 1–2, 51–52, 101–102 and so on up to 551–552, the first two of every 50. There are **12 trees, three on each bush**. The original house has 11, so tree 12 (behind tree 11 on the back right bush) plays tree 11's cues; it is the one extra prop in `src/props.js` (`EXTRA`), last in the channel list and last on the port. Don't cut them off or set the Baldrick to skip them: removing them would shift every tree after it by 2. `props.csv` lists each tree's full 50; the spares are marked `hidden` on their bulbs in `src/props.js` (`MINITREE_HIDDEN`), and `tests/fseq.test.js` checks they are black in every frame.
 
 The file is already in the order the strings are wired, as `src/props.js` models it: the eave strip from its right end, the tree strands and mini-tree spokes up one and down the next. **Do not reverse any port on the controllers.**
 
@@ -65,7 +65,7 @@ Either type them in, or post the file.
 | Active | Description | Start | Size | Type | IP |
 | --- | --- | --- | --- | --- | --- |
 | ✓ | Facade controller | 1 | 3513 | DDP - One Based | facade IP |
-| ✓ | Garden controller | 3514 | 3510 | DDP - One Based | garden IP |
+| ✓ | Garden controller | 3514 | 3660 | DDP - One Based | garden IP |
 
 Save, then restart FPPD when it asks.
 

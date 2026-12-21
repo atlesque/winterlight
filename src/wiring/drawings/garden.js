@@ -38,7 +38,7 @@ export function gardenDrawing(){
   const labs=['L','N','⏚','−V','−V','−V','+V','+V','+V'],cl=['term-ac','term-ac','term-pe','term-neg','term-neg','term-neg','term-pos','term-pos','term-pos'];
   return labs.map((l,i)=>{const tx=x0+14.5+i*86/9;k.rect(px(tx),py(TY),86/9*S,14*S,{cls:`term ${cl[i]}`,nets:tnets[i],label:`${name} terminal ${l}`});k.text(px(tx+86/18),py(TY+9),l,{anchor:'middle',size:12,nets:tnets[i]});return tx+86/18;});
  };
- const TA=psu(3,'PSU A',['port 5: mini trees','+ injections at mini trees 4, 7, 10','550 px · 165 W max (47%)'],{hl:['mains','a58','i1','i2','i3','tie'],label:'PSU A'},
+ const TA=psu(3,'PSU A',['port 5: mini trees','+ injections at mini trees 4, 7, 10','600 px · 180 W max (52%)'],{hl:['mains','a58','i1','i2','i3','tie'],label:'PSU A'},
   [['mains'],['mains'],['mains'],['a58'],['tie'],['i1','i2','i3'],['a58'],['i1'],['i2','i3']]);
  const TB=psu(132,'PSU B',['ports 1, 3, 4: canes, ground strip, tree','+ injections at tree strips 8, 15','620 px · 186 W max (53%)'],{hl:['mains','b14','i4','i5','tie'],label:'PSU B'},
   [['mains'],['mains'],['mains'],['b14'],['tie'],['i4','i5'],['b14'],['i4'],['i5']]);
@@ -139,7 +139,7 @@ export function gardenDrawing(){
  k.text(LX,310,'Layout',{size:21,weight:700});
  ['Supplies flat at the top, terminals down, 14 mm apart.','Fuse holders upright below each supply, inputs facing the supply.','Baldrick at the bottom, ports facing the glands, so the 50 cm','pigtail tails reach with slack. Mains joint in a spare WAGO gel box','in the bottom-left corner, right above the mains gland.','Mains crosses the 12 V wires only in the band under the supplies;','keep the rubber sheath on up to 3 cm from the terminals.'].forEach((t,i)=>k.text(LX,338+i*22,t,{size:15}));
  k.text(LX,510,'One chain, one supply',{size:21,weight:700,cls:'tx warn'});
- ['The Baldrick\'s left input feeds ports 1–4, the right one ports 5–8.','Each chain and its injections must sit on the same supply, so the','mini trees move from port 2 to port 5: 550 pixels, start channel 385.','The show file stays as it is. D13 ties the two 0 V sides together.'].forEach((t,i)=>k.text(LX,538+i*22,t,{size:15}));
+ ['The Baldrick\'s left input feeds ports 1–4, the right one ports 5–8.','Each chain and its injections must sit on the same supply, so the','mini trees move from port 2 to port 5: 600 pixels, start channel 1861.','The show file stays as it is. D13 ties the two 0 V sides together.'].forEach((t,i)=>k.text(LX,538+i*22,t,{size:15}));
  k.text(LX,650,'Estimates to check on the real parts',{size:17,weight:700,cls:'tx muted'});
  ['SD-6 size (drawn 38 × 92 mm), where the Baldrick\'s power inputs,','ports and LAN socket sit, and the plate size. Lay the parts out','on the plate before drilling; the wiring order stays the same.'].forEach((t,i)=>k.text(LX,674+i*20,t,{size:14,cls:'tx muted'}));
  return k;

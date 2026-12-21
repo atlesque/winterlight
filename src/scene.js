@@ -201,7 +201,7 @@ export function createScene(host) {
   // values: colour per channel (0 off, multicolour 1 yellow / 2 blue / 3 both); levels: brightness 0–100.
   function draw(values,levels,brightness=1){
     let dirty=false;
-    OWN_CHANNELS.forEach((c,i)=>{const v=values[i],l=v?levels[i]:0;if(v===last[i]&&l===lastLevel[i])return;last[i]=v;lastLevel[i]=l;dirty=true;
+    OWN_CHANNELS.forEach((c,i)=>{const j=c.cueIndex,v=values[j],l=v?levels[j]:0;if(v===last[i]&&l===lastLevel[i])return;last[i]=v;lastLevel[i]=l;dirty=true;
       const on=OFF+(brightness*2.2-OFF)*l/100;let sum=0;
       for(const k of channelBulbs[i]){const b=bulbs[k],lit=!b.hidden&&v&&(!b.tone||(v&b.tone));lights.setColorAt(k,tmp.copy(b.color).multiplyScalar(lit?on:OFF));if(lit)sum+=brightness*l/100;}
       glowSum+=sum-channelGlow[i];channelGlow[i]=sum;});

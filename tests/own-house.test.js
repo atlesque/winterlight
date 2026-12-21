@@ -9,8 +9,12 @@ import {HOUSE,PROP_LAYOUT} from '../src/house.js';
 const GARDEN=new Set(['canes','minitrees','fence','tree']);
 const bulbs=kind=>OWN_CHANNELS.filter(c=>c.kind===kind).flatMap(c=>c.bulbs.map(b=>b.pos));
 
-test('our house has every original channel, in the same order and addressing',()=>{
- assert.deepEqual(OWN_CHANNELS.map(c=>[c.id,c.prop,c.kind,c.palette]),CHANNELS.map(c=>[c.id,c.prop,c.kind,c.palette]));
+test('our house has every original channel, in the same order and addressing, then its extra props',()=>{
+ assert.deepEqual(OWN_CHANNELS.filter(c=>!c.cue).map(c=>[c.id,c.prop,c.kind,c.palette]),CHANNELS.map(c=>[c.id,c.prop,c.kind,c.palette]));
+ // The extras come last and each plays an original channel of its own kind.
+ const extras=OWN_CHANNELS.slice(CHANNELS.length);
+ assert.deepEqual(extras.map(c=>[c.id,c.cue]),[['minitree-12','minitree-11']]);
+ for(const c of extras){const src=CHANNELS[c.cueIndex];assert.equal(src.id,c.cue);assert.deepEqual([c.prop,c.kind,c.palette],[src.prop,src.kind,src.palette]);}
  for(const c of OWN_CHANNELS){
   assert.ok(c.bulbs.length>0,`${c.id} has no bulbs`);
   for(const b of c.bulbs){assert.ok(b.pos.every(Number.isFinite));assert.ok(c.palette==='multi'?b.tone===1||b.tone===2:b.tone===0,`${c.id} tone`);}
@@ -20,8 +24,9 @@ test('our house has every original channel, in the same order and addressing',()
 test('the original detected timing drives our house unchanged',()=>{
  const data=JSON.parse(readFileSync(new URL('../outputs/original-house-cues.json',import.meta.url),'utf8'));
  const ours=prepareOriginalCues(data,OWN_CHANNELS),theirs=prepareOriginalCues(data,CHANNELS);
- for(const t of [0,12.5,60,147.5,180]){const a=new Uint8Array(CHANNELS.length),b=new Uint8Array(CHANNELS.length),la=new Uint8Array(CHANNELS.length),lb=new Uint8Array(CHANNELS.length);
-  assert.deepEqual(ours.stateAt(t,a,la),theirs.stateAt(t,b,lb));assert.deepEqual(la,lb);}
+ for(const t of [0,12.5,60,147.5,180]){const n=OWN_CHANNELS.length,a=new Uint8Array(n),la=new Uint8Array(n),b=new Uint8Array(CHANNELS.length),lb=new Uint8Array(CHANNELS.length);
+  ours.stateAt(t,a,la);theirs.stateAt(t,b,lb);
+  OWN_CHANNELS.forEach((c,i)=>{assert.equal(a[i],b[c.cueIndex],`${c.id} at ${t}`);assert.equal(la[i],lb[c.cueIndex]);});}
 });
 
 test('facade props stay on our frontage and garden props in the garden, off the planting tiles or above the bushes',()=>{
@@ -57,7 +62,9 @@ test('the upper strip runs along the top edge of the upper windows, from the lef
 
 test('the mini trees stand on the bush tops, where the bushes cannot hide them',()=>{
  const {size,bush,tiles}=HOUSE.planters,trees=OWN_CHANNELS.filter(c=>c.kind==='minitree');
- assert.equal(trees.length,11);
+ assert.equal(trees.length,12);
+ // Three on each of the four bushes.
+ for(const t of tiles)assert.equal(trees.filter(c=>{const [x,,z]=c.bulbs[0].pos;return Math.abs(x-t.x)<size/2&&Math.abs(z-t.z)<size/2;}).length,3);
  for(const c of trees){const base=Math.min(...c.bulbs.map(b=>b.pos[1])),[x,,z]=c.bulbs[0].pos;
   assert.ok(base>=bush&&base<bush+.1,`${c.id} on a bush top`);assert.ok(tiles.some(t=>Math.abs(x-t.x)<size/2&&Math.abs(z-t.z)<size/2),`${c.id} over a bush`);}
  // Left to right, so chases still run across the garden.

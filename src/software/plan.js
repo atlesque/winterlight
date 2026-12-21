@@ -9,7 +9,7 @@ import {OWN_CHANNELS} from '../props.js';
 // The detected cue file (outputs/original-house-cues.json): one colour state and
 // one brightness per channel per video frame. Kept here as numbers so the page
 // doesn't ship the 550 KB file; tests/software.test.js checks them against it.
-export const CUE={frames:5569,rate:30000/1001,channels:OWN_CHANNELS.length};
+export const CUE={frames:5569,rate:30000/1001,channels:OWN_CHANNELS.filter(c=>!c.cue).length};
 export const SHOW_SECONDS=CUE.frames/CUE.rate;
 
 // Falcon Player's sequence at 40 frames a second (25 ms a frame).

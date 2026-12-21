@@ -147,9 +147,16 @@ function build(channel,index){
   if(!geometry[kind])throw new Error(`No place on our house for ${channel.id}`);
   return geometry[kind](channel,index);
 }
-// Each channel's bulbs and frames, in the original's channel order.
-export const OWN_CHANNELS=CHANNELS.map(channel=>{
-  const index=CHANNELS.filter(c=>c.kind===channel.kind).indexOf(channel);
-  return {...channel,...build(channel,index)};
+// Props our house has and the original doesn't: each plays an original
+// channel's cues (`cue`). The original has 11 mini trees; we stand 3 on each
+// of the 4 bushes, and the 12th, behind tree 11 on the back right bush,
+// follows tree 11.
+const EXTRA=[{like:'minitree-11',id:'minitree-12',name:'Mini tree 12'}];
+const ALL=[...CHANNELS,...EXTRA.map(e=>{const c=CHANNELS.find(x=>x.id===e.like);return {...c,id:e.id,name:e.name,cue:e.like};})];
+// Each channel's bulbs and frames, in the original's channel order, then the extras.
+// cueIndex is the original channel whose cues a prop plays (its own, except for the extras).
+export const OWN_CHANNELS=ALL.map(channel=>{
+  const index=ALL.filter(c=>c.kind===channel.kind).indexOf(channel);
+  return {...channel,...build(channel,index),cueIndex:CHANNELS.findIndex(c=>c.id===(channel.cue||channel.id))};
 });
 export const BULB_COUNT=OWN_CHANNELS.reduce((n,c)=>n+c.bulbs.length,0);
