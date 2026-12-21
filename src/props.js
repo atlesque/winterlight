@@ -120,12 +120,12 @@ const geometry={
     // Up one spoke and down the next, so the string never doubles back.
     // One uncut string of 50 a tree. The spokes are cut with nine spots, about
     // 3 cm apart; the eight from the top down take pixels and the bottom spot
-    // stays empty. The last two pixels tuck under the base after spoke 6.
+    // stays empty. Data enters at the string's male plug, and its first two
+    // pixels tuck under the base before spoke 1 (as built, 21 Dec 2026).
+    // The spares tuck in under the base, from the centre rod out to spoke 1's foot.
+    for(let k=1;k<=MINITREE_HIDDEN;k++){const t=k/(MINITREE_HIDDEN+1);bulbs.push({...bulb([x+r*t,y,z],COLORS.red,0,.4),hidden:true});}
     for(let s=0;s<6;s++){const a=2*Math.PI*s/6,base=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],spoke=along([base,top],dist(base,top)/MINITREE_SPOKE).slice(1);
       bulbs.push(...(s%2?spoke.reverse():spoke).map(p=>bulb(p,COLORS.red,0,.75)));frames.push([base,top]);}
-    // The spares tuck in under the base, between spoke 6's foot and the centre rod.
-    const last=bulbs.at(-1).pos;
-    for(let k=1;k<=MINITREE_HIDDEN;k++){const t=k/(MINITREE_HIDDEN+1);bulbs.push({...bulb([last[0]+(x-last[0])*t,y,last[2]+(z-last[2])*t],COLORS.red,0,.4),hidden:true});}
     return {bulbs,frames};
   },
   // Strip at angle θ around the cone, from the ground ring to the apex under the star.
