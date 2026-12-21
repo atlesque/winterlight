@@ -78,6 +78,40 @@ Falcon Player keeps the sequence on the music's clock, so the lights stay in tim
 * **Every prop must have exactly its pixel count in the chain.** A 50-pixel string on a 46-pixel letter leaves 4 pixels: cut them off before the next prop's pigtail, or every prop after it on that port shifts by 4. The same goes for the 100-pixel strings used for two props side by side: the pixels between the two props must be cut out, not folded behind. (If spare pixels must stay, change the prop's count in `src/props.js` and re-run the export; the mini trees' port is at 594 of 600.)
 * **Brightness.** The cue levels and colours are screen values, so the export applies a 2.2 gamma curve: a 50% fade is 22% PWM, and the yellows come out warm. If the show looks too dark in fades, re-export with `--gamma 1.8`; if it's too bright or the supplies run warm, `--brightness 70`.
 
+## Mini tree test: one tree on port 1
+
+`outputs/fpp/minitree-test.fseq` is a one-minute test for a single mini tree (one 50-pixel string) plugged into **port 1 of the facade Baldrick**. It uses the show's channel layout, so the two DDP outputs above play it unchanged: the tree is show channels 1–150 (the facade board's port 1, pixels 1–50) and every other channel stays black. It starts and ends dark, so it loops without a jump. Made by `node tools/fseq/minitree-test.mjs` from `src/software/minitree-test.js`; `npm test` fails if the committed file no longer matches.
+
+1. On the Baldrick, port 1 needs at least 50 pixels (the show's 180 for the upper strip is fine: pixels 51–180 just stay dark), WS2811, RGB, gamma 1.0, brightness 100%.
+2. Content Setup → File Manager → Sequences: upload `minitree-test.fseq`.
+3. Content Setup → Playlists: new playlist "Mini tree test" with one entry of type "Sequence" (`minitree-test.fseq`, no media).
+4. Status/Control: pick the playlist, tick **Repeat**, Play. It loops every 60 s until Stop.
+
+What plays, second by second:
+
+| Seconds | Section | What to look for |
+| --- | --- | --- |
+| 0–3 | Wake up, bottom to top | Warm white fading in from the base. |
+| 3–8 | Colour wheel | The whole tree through every hue at full brightness. |
+| 8–11 | Pastels to white, cool to warm | Colours washing out to white, then cool white to warm. |
+| 11–15 | Brightness steps | White at PWM 255, 128, 64 … 2, 1 (100% down to 0.4%), 0.4 s each. Flicker or a colour tint at the low steps is the pixels, not the file. |
+| 15–17 | Red, green, blue, white | Half a second each, full. Green where red should be means the port's colour order is wrong. |
+| 17–23 | Pixel by pixel, 1 to 50 | One white pixel at a time in data order, the passed ones left glowing in a rainbow. A dark pixel and everything after it dark: the fault is at that pixel. |
+| 23–26 | Spoke by spoke | Each spoke alone in its own colour, in wiring order: up spoke 1, down spoke 2, … |
+| 26–29 | Rings up and down | One height at a time, bottom to apex and back. Shows the up-and-down wiring is modelled right. |
+| 29–32 | Spiral up: comet | A comet circling up the tree, one turn per row, from the bottom to the top. |
+| 32–35 | Spiral up: garland | The same climb leaving a green garland behind. |
+| 35–41 | Candy cane and rainbow spirals | Turning barber-pole stripes, speeding up. |
+| 41–45 | Lighthouse | A white beam turning around the tree over deep blue, speeding up. |
+| 45–49 | Twinkle | White sparkles over dim green, gold apex. |
+| 49–53 | Rising rainbow waves | Colour bands flowing upward. |
+| 53–56 | Red and green, gold star | Alternating spokes swapping colour. |
+| 56–60 | Flashes, then spiral down | Three white flashes, all gold, then the spiral runs back down to dark. |
+
+The two spare pixels under the base take part in the whole-tree sections and the pixel-by-pixel run (they are pixels 49 and 50).
+
+For a tree on another facade port, `--port 2` (and so on) puts it at that port's first channel. In the garden the mini trees are chained on one port, so this file is for the bench and for checking one tree at a time.
+
 ## What's in the file
 
 For each 25 ms frame, the exporter takes the video frame on screen at that moment (never more than one 33 ms video frame off), and for each pixel: lit when its channel is on (on the two-colour strips, when the channel's colour includes the bulb's yellow or blue), coloured with the bulb colour from the model, scaled by the channel's detected level, then gamma and brightness. Off is black. The test `tests/fseq.test.js` checks sample frames against the site's own player, reads the whole committed file back, and checks the DDP blocks against the wiring plan.
