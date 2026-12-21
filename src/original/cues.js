@@ -11,7 +11,7 @@ export function prepareOriginalCues(data,channels){
  if(!Number.isInteger(startFrame)||!Number.isInteger(endFrame)||startFrame<0||endFrame<=startFrame)throw new Error('Invalid frame range');
  const frames=endFrame-startFrame,count=channels.length,states=new Uint8Array(frames*count),levels=new Uint8Array(frames*count);
  channels.forEach((channel,c)=>{
-  const runs=data.channels?.[channel.id];
+  const runs=data.channels?.[channel.cue||channel.id];
   if(!Array.isArray(runs))throw new Error(`Missing channel ${channel.id}`);
   let last=startFrame;
   // Each run is [first frame, last frame + 1, colour, brightness in percent].

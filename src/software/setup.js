@@ -71,7 +71,7 @@ export const STEPS=[
  ]},
  {id:'test',title:'Test run',intro:'Status/Control, Display Testing: run "RGB Cycle" over one prop\'s channels at a time, from the ranges below. Only that prop should light, from its first pixel to its last.',tasks:[
   {id:'facade',html:'Every facade prop lights on its own range: strips, windows, the 13 letters, both circles and the peace sign.'},
-  {id:'garden',html:'Every garden prop lights on its own range: 8 canes, 11 mini trees, the ground strip, the 16 tree strands and the star.'},
+  {id:'garden',html:'Every garden prop lights on its own range: 8 canes, 12 mini trees, the ground strip, the 16 tree strands and the star.'},
   {id:'colours',html:'Colours are right on every port.',note:'Red showing green: switch that port between RGB and GRB on its controller.'},
   {id:'full',html:'Play the whole show once from the Status page, with the music on the car radio.'},
   {id:'brightness',html:'Brightness looks right in fades and at full white.',note:'Fades too dark: re-export with <code>--gamma 1.8</code>. Too bright, or the supplies run warm: <code>--brightness 70</code>. Then upload the new show.fseq.'},
