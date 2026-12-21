@@ -9,6 +9,9 @@ import {MINITREE_SPOKE,MINITREE_HIDDEN} from '../props.js';
 export const SPOKES=6,LEVELS=MINITREE_SPOKE;
 export const TREE_PIXELS=SPOKES*MINITREE_SPOKE+MINITREE_HIDDEN,VISIBLE=SPOKES*MINITREE_SPOKE;
 export const TEST_FPS=40,TEST_SECONDS=60,TEST_FRAMES=TEST_FPS*TEST_SECONDS;
+// Up to this many chained trees the pixel and spoke checks run through the
+// whole chain; MAX_TREES is the full chain the test is built for.
+export const CHAIN_RUN=2,MAX_TREES=12;
 
 // Each pixel of the string in data order, as src/props.js wires it: the two
 // spares under the base first (data enters at the male plug), then up spoke 1
@@ -50,8 +53,11 @@ export const SECTIONS=[
  {name:'Brightness steps 100% to 0.4%',seconds:4,fade:.3,raw:true,color:t=>{const n=Math.floor(t/.4);return n>8?BLACK:scale(WHITE,1/2**n);}},
  {name:'Red, green, blue, white',seconds:2,fade:0,color:t=>[RED,GREEN,BLUE,WHITE][Math.min(3,Math.floor(t/.5))]},
  // One pixel at a time in data order, the ones already passed left glowing.
- {name:'Pixel by pixel, 3 to 50',seconds:6,fade:0,color:(t,p)=>{const n=Math.floor(t/(6/VISIBLE))+MINITREE_HIDDEN;return p.i===n?WHITE:p.i<n?hsv((p.i-MINITREE_HIDDEN)/VISIBLE,1,.25):BLACK;}},
- {name:'Spoke by spoke',seconds:3,fade:0,color:(t,p)=>{const n=Math.floor(t/.5);return !p.hidden&&p.spoke===n?hsv(n/SPOKES):BLACK;}},
+ // With up to CHAIN_RUN chained trees these two run through every tree in data
+// order. More trees would make a pixel shorter than two frames, so then every
+// tree runs its own pixels at once and the spoke check becomes tree by tree.
+ {name:'Pixel by pixel, in data order',seconds:6,fade:0,color:(t,p,trees)=>{const chain=trees<=CHAIN_RUN,all=chain?trees*VISIBLE:VISIBLE,n=Math.floor(t/(6/all)),v=(chain?p.tree*VISIBLE:0)+p.i-MINITREE_HIDDEN;return v===n?WHITE:v<n?hsv(v/all,1,.25):BLACK;}},
+ {name:'Spoke by spoke',seconds:3,fade:0,color:(t,p,trees)=>{if(trees>CHAIN_RUN){const n=Math.floor(t/(3/trees));return p.tree===n?hsv(n/trees):BLACK;}const all=trees*SPOKES,n=Math.floor(t/(3/all));return p.tree*SPOKES+p.spoke===n?hsv(n/all):BLACK;}},
  {name:'Rings up and down',seconds:3,fade:0,color:(t,p)=>{const n=Math.floor(t/(3/16)),l=n<8?n:15-n;return p.level===l?hsv(l/LEVELS*.8+.55):BLACK;}},
  // A comet circles up the tree, once per level, then a second one lays a garland behind it.
  {name:'Spiral up: comet',seconds:3,fade:0,color:(t,p)=>{const d=t/2.6*(SPOKES*LEVELS+8)-spiralPos(p);return p.hidden||d<0||d>8?BLACK:mix(WHITE,hsv(.08-d/40),clamp(d/2)).map(v=>v*(1-d/8)**1.5);}},
@@ -74,25 +80,29 @@ if(Math.abs(at-TEST_SECONDS)>1e-9)throw new Error(`Mini tree test sections add u
 
 export function sectionAt(t){let k=SECTIONS.length-1;while(k>0&&SECTIONS[k].start>t+1e-9)k--;return k;}
 
-// One frame: TREE_PIXELS × [r,g,b] bytes, gamma applied (except raw sections),
-// the hidden spares always black.
-export function testFrame(k,{gamma=2.2,brightness=100}={},out=new Uint8Array(TREE_PIXELS*3)){
+// One frame: TREE_PIXELS × [r,g,b] bytes per tree, gamma applied (except raw
+// sections), the hidden spares always black. `trees` chained trees play the
+// same show side by side, except the pixel and spoke checks, which run
+// through all of them in data order.
+export function testFrame(k,{gamma=2.2,brightness=100,trees=1}={},out=new Uint8Array(trees*TREE_PIXELS*3)){
  const t=k/TEST_FPS,n=sectionAt(t),s=SECTIONS[n],prev=SECTIONS[n-1],local=t-s.start,fade=s.fade&&prev?smooth(local/s.fade):1;
  const byte=(v,raw)=>Math.round(255*(raw?v:Math.pow(clamp(v),gamma))*brightness/100);
- for(const p of TREE){
-  if(p.hidden){out.fill(0,p.i*3,p.i*3+3);continue;}
-  let c=s.color(local,p);
+ for(let tree=0;tree<trees;tree++)for(const q of TREE){
+  const p={...q,tree},o=tree*TREE_PIXELS+q.i;
+  if(p.hidden){out.fill(0,o*3,o*3+3);continue;}
+  let c=s.color(local,p,trees);
   // Crossfades mix screen values; a raw section next to a gamma one mixes in PWM.
-  if(fade<1){const pc=prev.color(t-prev.start,p);c=s.raw||prev.raw?mix(prev.raw?pc:pc.map(v=>Math.pow(clamp(v),gamma)),s.raw?c:c.map(v=>Math.pow(clamp(v),gamma)),fade):mix(pc,c,fade);
-   for(let j=0;j<3;j++)out[p.i*3+j]=byte(c[j],s.raw||prev.raw);continue;}
-  for(let j=0;j<3;j++)out[p.i*3+j]=byte(c[j],s.raw);
+  if(fade<1){const pc=prev.color(t-prev.start,p,trees);c=s.raw||prev.raw?mix(prev.raw?pc:pc.map(v=>Math.pow(clamp(v),gamma)),s.raw?c:c.map(v=>Math.pow(clamp(v),gamma)),fade):mix(pc,c,fade);
+   for(let j=0;j<3;j++)out[o*3+j]=byte(c[j],s.raw||prev.raw);continue;}
+  for(let j=0;j<3;j++)out[o*3+j]=byte(c[j],s.raw);
  }
  return out;
 }
 
-// The whole test, placed at a port's first channel in a sequence of `channels`
+// The whole test for `trees` chained trees, placed at a port's first channel in a sequence of `channels`
 // channels (every other channel black), one Uint8Array per frame.
-export function renderTreeTest({channels=TREE_PIXELS*3,start=1,...options}={}){
- if(start<1||start-1+TREE_PIXELS*3>channels)throw new Error('The tree does not fit in the sequence');
- return Array.from({length:TEST_FRAMES},(_,k)=>{const f=new Uint8Array(channels);testFrame(k,options,f.subarray(start-1,start-1+TREE_PIXELS*3));return f;});
+export function renderTreeTest({trees=1,channels=trees*TREE_PIXELS*3,start=1,...options}={}){
+ const len=trees*TREE_PIXELS*3;
+ if(start<1||start-1+len>channels)throw new Error('The trees do not fit in the sequence');
+ return Array.from({length:TEST_FRAMES},(_,k)=>{const f=new Uint8Array(channels);testFrame(k,{...options,trees},f.subarray(start-1,start-1+len));return f;});
 }

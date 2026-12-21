@@ -109,7 +109,7 @@ What plays, second by second:
 | 8–11 | Pastels to white, cool to warm | Colours washing out to white, then cool white to warm. |
 | 11–15 | Brightness steps | White at PWM 255, 128, 64 … 2, 1 (100% down to 0.4%), 0.4 s each. Flicker or a colour tint at the low steps is the pixels, not the file. |
 | 15–17 | Red, green, blue, white | Half a second each, full. Green where red should be means the port's colour order is wrong. |
-| 17–23 | Pixel by pixel, 3 to 50 | One white pixel at a time in data order, the passed ones left glowing in a rainbow. A dark pixel and everything after it dark: the fault is at that pixel. |
+| 17–23 | Pixel by pixel, 3 to 50 (in data order) | One white pixel at a time in data order, the passed ones left glowing in a rainbow. A dark pixel and everything after it dark: the fault is at that pixel. |
 | 23–26 | Spoke by spoke | Each spoke alone in its own colour, in wiring order: up spoke 1, down spoke 2, … |
 | 26–29 | Rings up and down | One height at a time, bottom to apex and back. Shows the up-and-down wiring is modelled right. |
 | 29–32 | Spiral up: comet | A comet circling up the tree, one turn per row, from the bottom to the top. |
@@ -122,6 +122,10 @@ What plays, second by second:
 | 56–60 | Flashes, then spiral down | Three white flashes, all gold, then the spiral runs back down to dark. |
 
 The two spare pixels under the base (pixels 1 and 2, the first from the male plug) stay dark the whole minute.
+
+**Two chained trees:** `outputs/fpp/minitree-test-2.fseq` (`--trees 2`) is the same minute for two trees chained on port 1 (100 pixels, show channels 1–300). Both trees play the same show side by side, except the pixel-by-pixel run (pixels 3–50, then 53–100, 0.0625 s each) and the spoke-by-spoke run (12 spokes, 0.25 s each), which go through both trees in data order. Pixels 1–2 and 51–52 stay dark. Port 1 needs at least 100 pixels. Use its own playlist, for example "Mini tree test ×2".
+
+**Longer chains, up to 12 trees:** `--trees 3` … `--trees 12` writes `minitree-test-N.fseq` the same way (12 trees are 600 pixels, show channels 1–1800). From 3 trees on, a pixel in a chain-long run would last under two frames, so each tree runs its own pixels 3–50 at the same time, and the spoke check becomes tree by tree (each tree alone in its own colour, 3 s split over the chain). Set the Baldrick's port to at least 50 × trees pixels first: the export warns when that is more than the show uses on that port (180 on facade port 1).
 
 For a tree on another facade port, `--port 2` (and so on) puts it at that port's first channel. In the garden the mini trees are chained on one port, so this file is for the bench and for checking one tree at a time.
 
