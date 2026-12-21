@@ -28,13 +28,13 @@ test('a lit pixel shows its bulb colour at the channel\'s level; off is black',(
  states.fill(1);
  const yellow=renderFrame(states,levels,flat);
  PIXELS.forEach((p,i)=>{
-  const expect=p.tone===2?[0,0,0]:p.rgb;
+  const expect=p.tone===2||p.hidden?[0,0,0]:p.rgb;
   assert.deepEqual([...yellow.subarray(i*3,i*3+3)],expect);
  });
  // Both colours on the two-colour strips, at half level and half brightness.
  states.fill(3);levels.fill(50);
  const half=renderFrame(states,levels,lookup({gamma:1,brightness:50}));
- PIXELS.forEach((p,i)=>assert.equal(half[i*3],Math.round(p.rgb[0]/4)));
+ PIXELS.forEach((p,i)=>assert.equal(half[i*3],p.hidden?0:Math.round(p.rgb[0]/4)));
  // The gamma curve keeps full colours and darkens the middle.
  const g=lookup({gamma:2.2,brightness:100});
  assert.equal(g[100*256+255],255);assert.equal(g[100*256],0);assert.ok(g[50*256+255]<64);
@@ -50,6 +50,21 @@ test('each output frame shows the cue frame on screen at that moment',()=>{
  }
  // The show isn't dark: most frames light something.
  assert.ok(show.filter(f=>f.some(v=>v)).length>FSEQ_FRAMES*.8);
+});
+
+test('each mini tree has 48 lit pixels and 2 dark spares, so the next tree starts 50 later',()=>{
+ const trees=OWN_CHANNELS.filter(c=>c.id.startsWith('minitree-'));
+ for(const c of trees){
+  assert.equal(c.bulbs.length,50);
+  assert.deepEqual(c.bulbs.map((b,k)=>!!b.hidden),c.bulbs.map((_,k)=>k>=48),c.id);
+ }
+ // In the sequence: every tree's last two pixels are black in every frame.
+ const spares=PIXELS.flatMap((p,i)=>p.hidden?[i]:[]);
+ assert.equal(spares.length,trees.length*2);
+ for(const f of show)for(const i of spares)assert.ok(!f[i*3]&&!f[i*3+1]&&!f[i*3+2],`pixel ${i}`);
+ // Consecutive trees on the port: spares at 49–50, 99–100, ...
+ const first=PIXELS.findIndex(p=>p.hidden)-48;
+ spares.forEach((i,k)=>assert.equal(i-first,50*Math.floor(k/2)+48+k%2));
 });
 
 test('the FSEQ file reads back frame for frame',()=>{

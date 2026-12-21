@@ -203,7 +203,7 @@ export function createScene(host) {
     let dirty=false;
     OWN_CHANNELS.forEach((c,i)=>{const v=values[i],l=v?levels[i]:0;if(v===last[i]&&l===lastLevel[i])return;last[i]=v;lastLevel[i]=l;dirty=true;
       const on=OFF+(brightness*2.2-OFF)*l/100;let sum=0;
-      for(const k of channelBulbs[i]){const b=bulbs[k],lit=v&&(!b.tone||(v&b.tone));lights.setColorAt(k,tmp.copy(b.color).multiplyScalar(lit?on:OFF));if(lit)sum+=brightness*l/100;}
+      for(const k of channelBulbs[i]){const b=bulbs[k],lit=!b.hidden&&v&&(!b.tone||(v&b.tone));lights.setColorAt(k,tmp.copy(b.color).multiplyScalar(lit?on:OFF));if(lit)sum+=brightness*l/100;}
       glowSum+=sum-channelGlow[i];channelGlow[i]=sum;});
     if(dirty){lights.instanceColor.needsUpdate=true;bounce.intensity=glowSum/bulbs.length*2;}
     const open=wiring.visible?1:0;doorOpen+=(open-doorOpen)*.12;if(Math.abs(open-doorOpen)<.002)doorOpen=open;

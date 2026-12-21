@@ -16,7 +16,7 @@ const byId=Object.fromEntries(OWN_CHANNELS.map((c,i)=>[c.id,{...c,index:i}]));
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 export const PIXELS=WIRING.zones.flatMap(z=>z.channelOrder.flatMap(p=>p.props.flatMap(prop=>{
  const c=byId[prop.id];
- return c.bulbs.map(b=>({channel:c.index,rgb:hex(b.color),tone:b.tone}));
+ return c.bulbs.map(b=>({channel:c.index,rgb:hex(b.color),tone:b.tone,hidden:!!b.hidden}));
 })));
 
 // What the camera saw becomes what the pixels show: a bulb is lit when its
@@ -25,6 +25,8 @@ export const PIXELS=WIRING.zones.flatMap(z=>z.channelOrder.flatMap(p=>p.props.fl
 // detected level, then by an overall brightness, and made linear for the
 // LEDs with a gamma curve (the colours and levels are screen values, a
 // WS2811's PWM is linear). Off is black: real pixels have no faint glow.
+// Hidden pixels (each mini tree's two spares under its base) are always black:
+// they hold their place in the chain, so every tree after them stays aligned.
 export const DEFAULT_OPTIONS={gamma:2.2,brightness:100};
 export function lookup({gamma,brightness}){
  // One table per colour value and level: table[level*256+value] = output byte.
@@ -36,7 +38,7 @@ export function lookup({gamma,brightness}){
 // Fills `out` (TOTAL_CHANNELS bytes) for one cue frame's states and levels.
 export function renderFrame(states,levels,table,out=new Uint8Array(TOTAL_CHANNELS)){
  PIXELS.forEach((p,i)=>{
-  const v=states[p.channel],lit=v&&(!p.tone||(v&p.tone)),row=lit?levels[p.channel]*256:0;
+  const v=states[p.channel],lit=!p.hidden&&v&&(!p.tone||(v&p.tone)),row=lit?levels[p.channel]*256:0;
   out[i*3]=table[row+p.rgb[0]];out[i*3+1]=table[row+p.rgb[1]];out[i*3+2]=table[row+p.rgb[2]];
  });
  return out;

@@ -64,6 +64,8 @@ function festoon(bulbs,[a,b]){
 // Window outlines keep the 10 cm pitch; the three house strips are twice as dense.
 export const STRIP=.1,DENSE=.05;
 // Mini trees: pixels on each of the six spokes, and spare pixels hidden under the base.
+// The spares are real pixels in the chain, so the next tree's data starts after
+// them, but they are marked hidden and the show keeps them dark.
 export const MINITREE_SPOKE=8,MINITREE_HIDDEN=2;
 const L=PROP_LAYOUT;
 const geometry={
@@ -123,7 +125,7 @@ const geometry={
       bulbs.push(...(s%2?spoke.reverse():spoke).map(p=>bulb(p,COLORS.red,0,.75)));frames.push([base,top]);}
     // The spares tuck in under the base, between spoke 6's foot and the centre rod.
     const last=bulbs.at(-1).pos;
-    for(let k=1;k<=MINITREE_HIDDEN;k++){const t=k/(MINITREE_HIDDEN+1);bulbs.push(bulb([last[0]+(x-last[0])*t,y,last[2]+(z-last[2])*t],COLORS.red,0,.4));}
+    for(let k=1;k<=MINITREE_HIDDEN;k++){const t=k/(MINITREE_HIDDEN+1);bulbs.push({...bulb([last[0]+(x-last[0])*t,y,last[2]+(z-last[2])*t],COLORS.red,0,.4),hidden:true});}
     return {bulbs,frames};
   },
   // Strip at angle θ around the cone, from the ground ring to the apex under the star.

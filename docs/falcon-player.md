@@ -31,6 +31,19 @@ The ports are grouped by power supply: the Baldrick's left input feeds ports 1�
 
 Each controller gets its own block over DDP, "one based", so each Baldrick sees its block from its own channel 1 and port 1 always starts at channel 1. The per-port start channels are in `controller-ports.csv` (`localStart`).
 
+### Mini trees: 48 lit pixels and 2 dark spares each
+
+Each mini tree is one uncut 50-pixel string: 48 pixels on the six spokes (8 a spoke, up one and down the next) and the **last 2 tucked under the base**. Those 2 are still in the data chain, so they keep their place: every tree takes 50 pixels of the port, and the next tree starts 50 pixels after the previous one, not 48. The show (and the mini tree test) always send them black.
+
+| Port pixels of tree *n* | Spokes (lit) | Spares (always dark) |
+| --- | --- | --- |
+| 50(*n*−1)+1 to 50*n* | first 48: 50(*n*−1)+1 to 50(*n*−1)+48 | last 2: 50*n*−1 and 50*n* |
+| Tree 1 | 1–48 | 49, 50 |
+| Tree 2 | 51–98 | 99, 100 |
+| Tree 11 | 501–548 | 549, 550 |
+
+So on garden port 5 the dark pixels are 49–50, 99–100, 149–150 and so on, the last two of every 50. Don't cut them off or set the Baldrick to skip them: removing them would shift every tree after it by 2. `props.csv` lists each tree's full 50; the spares are marked `hidden` on their bulbs in `src/props.js` (`MINITREE_HIDDEN`), and `tests/fseq.test.js` checks they are black in every frame.
+
 The file is already in the order the strings are wired, as `src/props.js` models it: the eave strip from its right end, the tree strands and mini-tree spokes up one and down the next. **Do not reverse any port on the controllers.**
 
 ## 1. The controllers (Baldrick 8 web page)
@@ -75,7 +88,7 @@ Falcon Player keeps the sequence on the music's clock, so the lights stay in tim
 ## 4. Checks at the test run
 
 * **Test pattern first** (Status/Control → Display Testing, "RGB Cycle" per channel range): each prop lights on its own range from `props.csv`. If a prop starts lit a few pixels late or early, the chain before it has more or fewer pixels than the model.
-* **Every prop must have exactly its pixel count in the chain.** A 50-pixel string on a 46-pixel letter leaves 4 pixels: cut them off before the next prop's pigtail, or every prop after it on that port shifts by 4. The same goes for the 100-pixel strings used for two props side by side: the pixels between the two props must be cut out, not folded behind. (If spare pixels must stay, change the prop's count in `src/props.js` and re-run the export; the mini trees' port is at 594 of 600.)
+* **Every prop must have exactly its pixel count in the chain.** A 50-pixel string on a 46-pixel letter leaves 4 pixels: cut them off before the next prop's pigtail, or every prop after it on that port shifts by 4. The same goes for the 100-pixel strings used for two props side by side: the pixels between the two props must be cut out, not folded behind. (If spare pixels must stay, change the prop's count in `src/props.js` and re-run the export, as the mini trees do with their 2 dark spares each; see above.)
 * **Brightness.** The cue levels and colours are screen values, so the export applies a 2.2 gamma curve: a 50% fade is 22% PWM, and the yellows come out warm. If the show looks too dark in fades, re-export with `--gamma 1.8`; if it's too bright or the supplies run warm, `--brightness 70`.
 
 ## Mini tree test: one tree on port 1
@@ -96,7 +109,7 @@ What plays, second by second:
 | 8–11 | Pastels to white, cool to warm | Colours washing out to white, then cool white to warm. |
 | 11–15 | Brightness steps | White at PWM 255, 128, 64 … 2, 1 (100% down to 0.4%), 0.4 s each. Flicker or a colour tint at the low steps is the pixels, not the file. |
 | 15–17 | Red, green, blue, white | Half a second each, full. Green where red should be means the port's colour order is wrong. |
-| 17–23 | Pixel by pixel, 1 to 50 | One white pixel at a time in data order, the passed ones left glowing in a rainbow. A dark pixel and everything after it dark: the fault is at that pixel. |
+| 17–23 | Pixel by pixel, 1 to 48 | One white pixel at a time in data order, the passed ones left glowing in a rainbow. A dark pixel and everything after it dark: the fault is at that pixel. |
 | 23–26 | Spoke by spoke | Each spoke alone in its own colour, in wiring order: up spoke 1, down spoke 2, … |
 | 26–29 | Rings up and down | One height at a time, bottom to apex and back. Shows the up-and-down wiring is modelled right. |
 | 29–32 | Spiral up: comet | A comet circling up the tree, one turn per row, from the bottom to the top. |
@@ -108,7 +121,7 @@ What plays, second by second:
 | 53–56 | Red and green, gold star | Alternating spokes swapping colour. |
 | 56–60 | Flashes, then spiral down | Three white flashes, all gold, then the spiral runs back down to dark. |
 
-The two spare pixels under the base take part in the whole-tree sections and the pixel-by-pixel run (they are pixels 49 and 50).
+The two spare pixels under the base (pixels 49 and 50) stay dark the whole minute.
 
 For a tree on another facade port, `--port 2` (and so on) puts it at that port's first channel. In the garden the mini trees are chained on one port, so this file is for the bench and for checking one tree at a time.
 
