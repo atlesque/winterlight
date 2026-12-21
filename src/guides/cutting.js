@@ -6,7 +6,7 @@ import {CORO_SHEETS,CORO_PROPS,CORO_HOLES,HOLE} from '../coro.js';
 
 const where=(i,n)=>n===1?'in the middle':i===0?'at the left':i===n-1?'at the right':n===3?'in the middle':`${['','second','third','fourth'][i]} from the left`;
 const lower=t=>t.replace(/^(?!Christmas)\w/,c=>c.toLowerCase());
-const pixelOne={wreath:'the top hole of the outer ring',peace:'the top hole of the ring',cane:'the bottom hole of the stem',star:'the hole at the top point'};
+const pixelOne={wreath:'the inner-ring hole just right of the lower-left bridge',peace:'the top hole of the ring',cane:'the bottom hole of the stem',star:'the hole at the top point'};
 // Canes 2, 4, 6 and 8 hook the other way from cane 1 (src/props.js).
 const turned=n=>n%2===0;
 

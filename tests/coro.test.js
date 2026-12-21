@@ -18,7 +18,7 @@ test('each prop carries its full pixel count: holes plus the pixels without one'
 });
 
 test('wire is soldered in only where the string can\'t reach',()=>{
- assert.deepEqual(byKind('wreath').extensions.map(e=>[e.from,e.to]),[[24,25],[38,40]]);
+ assert.deepEqual(byKind('wreath').extensions.map(e=>[e.from,e.to]),[[14,15]]);
  for(const k of ['peace','cane','star'])assert.deepEqual(byKind(k).extensions,[],k);
 });
 

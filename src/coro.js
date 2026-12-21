@@ -19,7 +19,7 @@ export const SHEET={w:1400,h:1000,t:3,bought:5};
 // Bridges (degrees) tie the circle's inner ring to the outer one so it stays in one piece.
 // openings: the holes to cut inside the band. start: where pixel 1 sits.
 export const CORO_TEMPLATES=[
- {file:'christmas-circle',id:'wreath-left',kind:'wreath',title:'Christmas circle',cut:2,bridges:[45,135,225,315],openings:5,openingsText:'the middle and the four windows between the rings',start:'the top of the outer ring, going anticlockwise',icon:'i-lucide-circle-dot'},
+ {file:'christmas-circle',id:'wreath-left',kind:'wreath',title:'Christmas circle',cut:2,bridges:[45,135,225,315],openings:5,openingsText:'the middle and the four windows between the rings',start:'the inner ring just right of the lower-left bridge, going anticlockwise; the IN lead comes up behind that bridge',icon:'i-lucide-circle-dot'},
  {file:'peace-sign',id:'peace',kind:'peace',title:'Peace sign',cut:1,openings:4,openingsText:'the four windows between the strokes',start:'the top of the ring, going anticlockwise',icon:'i-lucide-heart-handshake'},
  {file:'candy-cane',id:'cane-1',kind:'cane',title:'Candy cane',cut:8,openings:0,openingsText:'none',start:'the bottom of the stem',icon:'i-lucide-candy-cane',note:'Flip the template for the four canes whose hook points the other way.'},
  {file:'tree-star',id:'tree-star',kind:'star',title:'Tree star',cut:1,frames:1,openings:1,openingsText:'the middle',start:'the top point, going anticlockwise',icon:'i-lucide-star'},
