@@ -6,7 +6,7 @@ The show file is ready in `outputs/fpp/`:
 
 | File | What it is |
 | --- | --- |
-| `show.fseq` | Every pixel's colour, 40 frames a second (25 ms), 7,155 channels × 7,433 frames, 3:06. FSEQ v2, zstd-compressed (0.3 MB). |
+| `show.fseq` | Every pixel's colour, 40 frames a second (25 ms), 7,023 channels × 7,433 frames, 3:06. FSEQ v2, zstd-compressed (0.3 MB). |
 | `show.mp3` | The soundtrack, cut from the same video as the cues, so second 0 of the music is frame 0 of the lights. |
 | `co-universes.json` | Falcon Player's channel outputs: one DDP output per Baldrick 8. |
 | `controller-ports.csv` | What to set on each Baldrick's port page. |
@@ -25,7 +25,7 @@ Channels run in port order: the facade controller first, then the garden one, ea
 | Controller | Show channels | Ports in channel order |
 | --- | --- | --- |
 | Facade | 1–3,513 (1,171 pixels) | 1 upper strip 180 · 2 lower strip 148 · 3 windows 222 · 4 peace sign 45 · 5 letters 488 · 6 circles 88 |
-| Garden | 3,514–7,155 (1,214 pixels) | 1 canes 128 · 3 ground strip 126 · 4 tree 366 · 5 mini trees 594 (port 2 free) |
+| Garden | 3,514–7,023 (1,170 pixels) | 1 canes 128 · 3 ground strip 126 · 4 tree 366 · 5 mini trees 550 (port 2 free) |
 
 The ports are grouped by power supply: the Baldrick's left input feeds ports 1–4 and the right one ports 5–8, and a chain must share a supply with its power injections. So the peace sign is on facade port 4, and the mini trees on garden port 5 with garden port 2 left free (`PORT_PLAN` in `src/wiring/plan.js`).
 
@@ -52,7 +52,7 @@ Either type them in, or post the file.
 | Active | Description | Start | Size | Type | IP |
 | --- | --- | --- | --- | --- | --- |
 | ✓ | Facade controller | 1 | 3513 | DDP - One Based | facade IP |
-| ✓ | Garden controller | 3514 | 3642 | DDP - One Based | garden IP |
+| ✓ | Garden controller | 3514 | 3510 | DDP - One Based | garden IP |
 
 Save, then restart FPPD when it asks.
 

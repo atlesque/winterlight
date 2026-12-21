@@ -16,7 +16,7 @@ export function gardenDrawing(){
  T('b14','PSU B → F5 (20 A) → the Baldrick\'s left input, ports 1–4');
  T('tie','0 V tie between the two supplies');
  T('lan','Network: Cat6 from the garage to the Baldrick');
- const INJ={i1:['mini tree 3','F2','PSU A'],i2:['mini tree 6','F3','PSU A'],i3:['mini tree 9','F4','PSU A'],i4:['tree strip 8','F6','PSU B'],i5:['tree strip 15','F7','PSU B']};
+ const INJ={i1:['mini tree 4','F2','PSU A'],i2:['mini tree 7','F3','PSU A'],i3:['mini tree 10','F4','PSU A'],i4:['tree strip 8','F6','PSU B'],i5:['tree strip 15','F7','PSU B']};
  for(const [id,[n,f,s]] of Object.entries(INJ))T(id,`Power injection at ${n}: ${s} → ${f} → injection tail`);
  const PORT={1:['canes','b14'],3:['ground strip','b14'],4:['tree','b14'],5:['mini trees','a58']};
  for(const [p,[n,b]] of Object.entries(PORT))T(`p${p}`,`Port ${p} (${n}): data tail from its gland, powered from ${b==='a58'?'PSU A through F1':'PSU B through F5'}`);
@@ -38,7 +38,7 @@ export function gardenDrawing(){
   const labs=['L','N','⏚','−V','−V','−V','+V','+V','+V'],cl=['term-ac','term-ac','term-pe','term-neg','term-neg','term-neg','term-pos','term-pos','term-pos'];
   return labs.map((l,i)=>{const tx=x0+14.5+i*86/9;k.rect(px(tx),py(TY),86/9*S,14*S,{cls:`term ${cl[i]}`,nets:tnets[i],label:`${name} terminal ${l}`});k.text(px(tx+86/18),py(TY+9),l,{anchor:'middle',size:12,nets:tnets[i]});return tx+86/18;});
  };
- const TA=psu(3,'PSU A',['port 5: mini trees','+ injections at mini trees 3, 6, 9','594 px · 178 W max (51%)'],{hl:['mains','a58','i1','i2','i3','tie'],label:'PSU A'},
+ const TA=psu(3,'PSU A',['port 5: mini trees','+ injections at mini trees 4, 7, 10','550 px · 165 W max (47%)'],{hl:['mains','a58','i1','i2','i3','tie'],label:'PSU A'},
   [['mains'],['mains'],['mains'],['a58'],['tie'],['i1','i2','i3'],['a58'],['i1'],['i2','i3']]);
  const TB=psu(132,'PSU B',['ports 1, 3, 4: canes, ground strip, tree','+ injections at tree strips 8, 15','620 px · 186 W max (53%)'],{hl:['mains','b14','i4','i5','tie'],label:'PSU B'},
   [['mains'],['mains'],['mains'],['b14'],['tie'],['i4','i5'],['b14'],['i4'],['i5']]);
@@ -98,7 +98,7 @@ export function gardenDrawing(){
  W('D12',[[TB[8],BOT],[TB[8],HB.F7[2]],[inB,HB.F7[2]]],'w-pos',4,['i5'],'PSU B +V → F7, red 4 mm²');
  W('D13',[[TA[4],BOT],[TA[4],213.5],[TB[4],213.5],[TB[4],BOT]],'w-neg',4,['tie'],'0 V tie between PSU A and PSU B, black 4 mm²',[98,212.5]);
  W('D14',[[TA[5],BOT],[TA[5],236],[46,236],[46,318]],'w-neg',3,['i1','i2','i3'],'PSU A −V → Wago W−A, the injection returns');
- k.rect(px(41),py(318),10*S,9*S,{cls:'wago-tag neg',nets:['i1','i2','i3'],label:'Wagos W−A and W−A2: injection returns for mini trees 3, 6 and 9'});k.text(px(46),py(324.5),'W−A',{anchor:'middle',size:10,weight:700,cls:'tx on-wago'});
+ k.rect(px(41),py(318),10*S,9*S,{cls:'wago-tag neg',nets:['i1','i2','i3'],label:'Wagos W−A and W−A2: injection returns for mini trees 4, 7 and 10'});k.text(px(46),py(324.5),'W−A',{anchor:'middle',size:10,weight:700,cls:'tx on-wago'});
  W('D15',[[TB[5],BOT],[TB[5],236],[201,236],[201,318]],'w-neg',3,['i4','i5'],'PSU B −V → Wago W−B, the injection returns');
  k.rect(px(196),py(318),10*S,9*S,{cls:'wago-tag neg',nets:['i4','i5'],label:'Wago W−B: injection returns for tree strips 8 and 15'});k.text(px(201),py(324.5),'W−B',{anchor:'middle',size:10,weight:700,cls:'tx on-wago'});
  k.wires.D16=['i2','i3'];
@@ -125,7 +125,7 @@ export function gardenDrawing(){
  const gyb=418;
  k.text(X(0),Y(gyb)-10,'Box bottom from below: 13 M20 glands (back row nearest the wall)',{size:16,weight:700});
  k.rect(X(0),Y(gyb),300*S,58*S,{rx:10,cls:'shell'});
- const G={M:['mains 3G2.5','#ff9a2e',['mains']],I1:['injection mini tree 3','#e6e96b',['i1']],I2:['injection mini tree 6','#e6e96b',['i2']],I3:['injection mini tree 9','#e6e96b',['i3']],I4:['injection tree strip 8','#f07167',['i4']],I5:['injection tree strip 15','#f07167',['i5']],'D-1':['data port 1, canes',PORT_COLOURS[1],['p1']],'D-3':['data port 3, ground strip',PORT_COLOURS[5],['p3']],'D-4':['data port 4, tree','#f07167',['p4']],'D-5':['data port 5, mini trees','#e6e96b',['p5']],LAN:['network, Cat6','#4a9dff',['lan']],'–':['spare','#777',null]};
+ const G={M:['mains 3G2.5','#ff9a2e',['mains']],I1:['injection mini tree 4','#e6e96b',['i1']],I2:['injection mini tree 7','#e6e96b',['i2']],I3:['injection mini tree 10','#e6e96b',['i3']],I4:['injection tree strip 8','#f07167',['i4']],I5:['injection tree strip 15','#f07167',['i5']],'D-1':['data port 1, canes',PORT_COLOURS[1],['p1']],'D-3':['data port 3, ground strip',PORT_COLOURS[5],['p3']],'D-4':['data port 4, tree','#f07167',['p4']],'D-5':['data port 5, mini trees','#e6e96b',['p5']],LAN:['network, Cat6','#4a9dff',['lan']],'–':['spare','#777',null]};
  for(const [row,yy] of [[BACK,gyb+17],[FRONT,gyb+41]])for(const [g,cx] of row){
   const [lab,c,nets]=G[g],o=nets?{nets,hl:nets[0].startsWith('p')?[nets[0],PORT[nets[0].slice(1)][1]]:nets,label:`Gland ${g}: ${lab}`}:{};
   k.circle(X(cx),Y(yy),11*S,{cls:'gland',stroke:c,sw:4,...o});
@@ -139,7 +139,7 @@ export function gardenDrawing(){
  k.text(LX,310,'Layout',{size:21,weight:700});
  ['Supplies flat at the top, terminals down, 14 mm apart.','Fuse holders upright below each supply, inputs facing the supply.','Baldrick at the bottom, ports facing the glands, so the 50 cm','pigtail tails reach with slack. Mains joint in a spare WAGO gel box','in the bottom-left corner, right above the mains gland.','Mains crosses the 12 V wires only in the band under the supplies;','keep the rubber sheath on up to 3 cm from the terminals.'].forEach((t,i)=>k.text(LX,338+i*22,t,{size:15}));
  k.text(LX,510,'One chain, one supply',{size:21,weight:700,cls:'tx warn'});
- ['The Baldrick\'s left input feeds ports 1–4, the right one ports 5–8.','Each chain and its injections must sit on the same supply, so the','mini trees move from port 2 to port 5: 594 pixels, start channel 385.','The show file stays as it is. D13 ties the two 0 V sides together.'].forEach((t,i)=>k.text(LX,538+i*22,t,{size:15}));
+ ['The Baldrick\'s left input feeds ports 1–4, the right one ports 5–8.','Each chain and its injections must sit on the same supply, so the','mini trees move from port 2 to port 5: 550 pixels, start channel 385.','The show file stays as it is. D13 ties the two 0 V sides together.'].forEach((t,i)=>k.text(LX,538+i*22,t,{size:15}));
  k.text(LX,650,'Estimates to check on the real parts',{size:17,weight:700,cls:'tx muted'});
  ['SD-6 size (drawn 38 × 92 mm), where the Baldrick\'s power inputs,','ports and LAN socket sit, and the plate size. Lay the parts out','on the plate before drilling; the wiring order stays the same.'].forEach((t,i)=>k.text(LX,674+i*20,t,{size:14,cls:'tx muted'}));
  return k;
