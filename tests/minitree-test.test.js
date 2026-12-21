@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {TREE,TREE_PIXELS,SECTIONS,TEST_FRAMES,TEST_FPS,TEST_SECONDS,testFrame,renderTreeTest,sectionAt} from '../src/software/minitree-test.js';
+import {decodeFseq} from '../src/software/fseq.js';
+import {CONTROLLERS,TOTAL_CHANNELS} from '../src/software/plan.js';
+import {OWN_CHANNELS} from '../src/props.js';
+
+const frames=Array.from({length:TEST_FRAMES},(_,k)=>testFrame(k));
+const px=(f,i)=>[...f.subarray(i*3,i*3+3)];
+
+test('the test knows the tree as src/props.js wires it',()=>{
+ const tree=OWN_CHANNELS.find(c=>c.id==='minitree-1');
+ assert.equal(TREE_PIXELS,tree.bulbs.length);
+ // Same heights: up spoke 1, down spoke 2, ... spares last, lowest of all.
+ const ys=tree.bulbs.map(b=>b.pos[1]),levels=[...new Set(ys.slice(0,48).map(y=>+y.toFixed(4)))].sort((a,b)=>a-b);
+ TREE.forEach((p,i)=>p.hidden?assert.ok(ys[i]<=levels[0]):assert.equal(levels.indexOf(+ys[i].toFixed(4)),p.level,`pixel ${i+1}`));
+});
+
+test('one minute that starts and ends dark, so it loops without a jump',()=>{
+ assert.equal(SECTIONS.reduce((s,x)=>s+x.seconds,0),TEST_SECONDS);
+ assert.equal(TEST_FRAMES,TEST_SECONDS*TEST_FPS);
+ assert.ok(frames[0].every(v=>v===0));
+ assert.ok(frames.at(-1).every(v=>v<4));
+});
+
+test('every pixel gets lit on its own, in data order, and in pure red, green and blue',()=>{
+ const pbp=SECTIONS.findIndex(s=>s.name.startsWith('Pixel by pixel'));
+ const seen=new Set();
+ frames.forEach((f,k)=>{if(sectionAt(k/TEST_FPS)!==pbp)return;
+  const full=TREE.filter(p=>px(f,p.i).every(v=>v===255)).map(p=>p.i);
+  assert.equal(full.length,1,`frame ${k}`);seen.add(full[0]);});
+ assert.deepEqual([...seen],TREE.map(p=>p.i));
+ for(const [c,want] of [[0,[255,0,0]],[1,[0,255,0]],[2,[0,0,255]],[3,[255,255,255]]]){
+  const s=SECTIONS.find(x=>x.name.startsWith('Red, green')),k=Math.round((s.start+c*.5+.25)*TEST_FPS);
+  TREE.forEach(p=>assert.deepEqual(px(frames[k],p.i),want));
+ }
+});
+
+test('the brightness steps halve the PWM down to 1',()=>{
+ const s=SECTIONS.find(x=>x.raw);
+ const steps=Array.from({length:9},(_,n)=>frames[Math.round((s.start+n*.4+.2)*TEST_FPS)][0]);
+ assert.deepEqual(steps,[255,128,64,32,16,8,4,2,1]);
+});
+
+test('the spiral climbs one turn per level',()=>{
+ const s=SECTIONS.find(x=>x.name==='Spiral up: comet');
+ // The brightest pixel only moves up, and visits every visible pixel.
+ let last=-1;const order=[];
+ for(let k=Math.ceil((s.start+s.fade)*TEST_FPS);k<(s.start+s.seconds)*TEST_FPS;k++){
+  const f=frames[k],sum=p=>px(f,p.i).reduce((a,b)=>a+b,0),top=TREE.filter(p=>!p.hidden).reduce((a,b)=>sum(b)>sum(a)?b:a);
+  if(!sum(top))continue;const pos=top.level*6+top.spoke;assert.ok(pos>=last,`frame ${k}`);if(pos!==last)order.push(pos);last=pos;
+ }
+ assert.deepEqual(order,Array.from({length:48},(_,i)=>i));
+});
+
+test('the committed minitree-test.fseq is the current export, on facade port 1',()=>{
+ const back=decodeFseq(readFileSync(new URL('../outputs/fpp/minitree-test.fseq',import.meta.url)));
+ const port1=CONTROLLERS[0].ports.find(p=>p.n===1);
+ assert.equal(port1.start,1);
+ assert.deepEqual({channels:back.channels,count:back.count,stepMs:back.stepMs},{channels:TOTAL_CHANNELS,count:TEST_FRAMES,stepMs:25});
+ assert.equal(back.vars.mf,undefined);
+ const want=renderTreeTest({channels:TOTAL_CHANNELS,start:port1.start});
+ for(let k=0;k<TEST_FRAMES;k++){
+  const f=back.frame(k);
+  if(!Buffer.from(want[k]).equals(f))assert.fail(`frame ${k} differs: run node tools/fseq/minitree-test.mjs`);
+ }
+ assert.ok(want.every(f=>f.subarray(TREE_PIXELS*3).every(v=>v===0)),'nothing outside the tree lights');
+});
