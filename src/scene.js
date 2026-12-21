@@ -98,11 +98,17 @@ export function createScene(host) {
   // Everything so far is the house; overlay mode hides it so only the lights sit over the video.
   const houseParts=[...scene.children],background=scene.background,fog=scene.fog,BLACK=new THREE.Color('#000');
   // Wire frames behind each channel's bulbs, posts under the ground strip and a base under the tree.
-  const frameMats={frame:mats.frame,leaf:new THREE.MeshStandardMaterial({color:'#1f3a26',roughness:.8}),cane:new THREE.MeshStandardMaterial({color:'#d9d4cc',roughness:.6})};
+  const frameMats={frame:mats.frame,leaf:new THREE.MeshStandardMaterial({color:'#1f3a26',roughness:.8}),cane:new THREE.MeshStandardMaterial({color:'#d9d4cc',roughness:.6}),coro:new THREE.MeshStandardMaterial({color:'#cfd3d6',roughness:.7,side:THREE.DoubleSide})};
   for(const c of OWN_CHANNELS){
     const mat=c.kind==='wreath'?frameMats.leaf:c.cane?frameMats.cane:mats.frame,r=c.cane?.014:c.kind==='strip'?.01:.007;
     for(const points of c.frames)tube(points,r,mat);
     for(const [x,y,z] of c.posts||[])cylinder(.012,y,x,y/2,z,mats.frame);
+    // A coro letter: the flat white board with its counters cut out.
+    if(c.board){
+      const shape=new THREE.Shape(c.board.outline.map(([x,y])=>new THREE.Vector2(x,y)));
+      for(const k of c.board.counters)shape.holes.push(new THREE.Path(k.map(([x,y])=>new THREE.Vector2(x,y))));
+      const m=new THREE.Mesh(new THREE.ShapeGeometry(shape),frameMats.coro);m.position.z=c.board.outline[0][2];m.receiveShadow=true;scene.add(m);
+    }
   }
   const tree=PROP_LAYOUT.tree;cylinder(.02,tree.height,tree.x,tree.height/2,tree.z,mats.frame);cylinder(.12,.06,tree.x,.03,tree.z,mats.frame);
   // The wiring layer, hidden until switched on: each controller port's data
@@ -123,6 +129,20 @@ export function createScene(host) {
   for(const z of WIRING.zones){
     for(const port of z.ports){const mat=wireMat(port.color);for(const seg of port.segments)wire(seg,.01,mat);}
     for(const port of z.ports)for(const inj of port.injections){wire(inj.path,.008,powerMat);const m=new THREE.Mesh(node,injectMat);m.position.set(...inj.pos);wiring.add(m);}
+  }
+  // The pixel order inside each prop (the pixel order page): a thin line from
+  // pixel to pixel in data order, a green dot on pixel 1 where the IN pigtail
+  // goes and a red one on the last pixel, the OUT pigtail. The house strips'
+  // icicle drops hang as loops, so their line follows the main run.
+  const byId=Object.fromEntries(OWN_CHANNELS.map(c=>[c.id,c])),endDot=new THREE.SphereGeometry(.028,10,8);
+  const inMat=new THREE.MeshBasicMaterial({color:'#5fe08a'}),outMat=new THREE.MeshBasicMaterial({color:'#ff6b6b'});
+  for(const z of WIRING.zones)for(const port of z.ports){
+    const lineMat=new THREE.LineBasicMaterial({color:new THREE.Color(port.color).multiplyScalar(.75)});
+    for(const p of port.props){
+      const c=byId[p.id],strip=HOUSE_STRIPS.has(c.id),pts=c.bulbs.filter(b=>!strip||(b.size??1)>=1).map(b=>new THREE.Vector3(...b.pos));
+      wiring.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),lineMat));
+      for(const [pos,mat] of [[c.bulbs[0].pos,inMat],[c.bulbs.at(-1).pos,outMat]]){const m=new THREE.Mesh(endDot,mat);m.position.set(...pos);wiring.add(m);}
+    }
   }
   // Inside the garage: a wall board on the left wall with the facade controller
   // and its power supplies, the show computer on a shelf, and every cable going

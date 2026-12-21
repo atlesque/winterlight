@@ -111,10 +111,10 @@ useSeoMeta({
             <USwitch id="all-on" v-model="state.allOn" aria-label="All props on" />
           </div>
           <div v-show="player.shows('ours')" class="switch-row">
-            <span class="label-with-tip">Wiring <InfoTip text="Shows how our house is wired: the garage door opens on the facade controller box, the garden box stands behind the front-left bush with its mains and network feed from the garage, and each port's data cable runs out in its own colour, with the power injection points in red and their 12 V feeds. The wiring plan page has the full diagram." label="About the wiring" /></span>
+            <span class="label-with-tip">Wiring <InfoTip text="Shows how our house is wired: the garage door opens on the facade controller box, the garden box stands behind the front-left bush with its mains and network feed from the garage, and each port's data cable runs out in its own colour, with the power injection points in red and their 12 V feeds. The wiring plan page has the full diagram. Inside each prop a thin line follows the pixels in data order, from a green dot on pixel 1 (the IN pigtail) to a red dot on the last pixel (the OUT pigtail)." label="About the wiring" /></span>
             <USwitch id="wiring" v-model="state.wiring" aria-label="Show wiring" />
           </div>
-          <p v-show="player.shows('ours')&&state.wiring" class="note wiring-note"><a href="/wiring.html">Open the wiring plan</a></p>
+          <p v-show="player.shows('ours')&&state.wiring" class="note wiring-note"><a href="/wiring.html">Open the wiring plan</a> · <a href="/pixels.html">Pixel order</a></p>
         </div>
         <div class="field-title">Props <span id="frame-label" class="note">{{ state.frameLabel }}</span>
           <button v-if="state.focus.length" id="clear-picks" type="button" class="text-button clear-picks" @click="player.clearPicks">Show all ({{ state.focus.length }} picked)</button></div>

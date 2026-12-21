@@ -31,3 +31,20 @@ test('every chain leaves its box and every route ends at a bulb',()=>{
   for(const j of p.injections)assert.ok(j.pos&&j.path.at(-1)===j.pos);
  }
 });
+test('the pixel order page draws every wired prop once, with its exact pixel count',async()=>{
+ const {PIXEL_ORDER}=await import('../src/wiring/order.js');
+ const drawn=PIXEL_ORDER.flatMap(z=>z.ports.flatMap(p=>p.cards.flatMap(c=>c.props.map(x=>x.id))));
+ const wired=WIRING.zones.flatMap(z=>z.ports.flatMap(p=>p.props.map(x=>x.id)));
+ assert.deepEqual([...drawn].sort(),[...wired].sort());
+ for(const z of PIXEL_ORDER)for(const p of z.ports){
+  for(const c of p.cards)for(const part of c.parts)assert.equal(part.points.length,part.pixels,part.name);
+  assert.equal(p.chain.at(-1).range[1],p.pixels,p.name);
+ }
+});
+test('every letter is wired from its left half, so the lead from the previous letter stays short',async()=>{
+ const {OWN_CHANNELS}=await import('../src/props.js');
+ for(const c of OWN_CHANNELS.filter(c=>c.kind==='letter')){
+  const xs=c.bulbs.map(b=>b.pos[0]),mid=(Math.min(...xs)+Math.max(...xs))/2;
+  assert.ok(c.bulbs[0].pos[0]<=mid+1e-9,c.name);
+ }
+});

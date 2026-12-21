@@ -1,5 +1,6 @@
 import {CHANNELS,COLORS} from './original/layout.js';
 import {HOUSE,PROP_LAYOUT} from './house.js';
+import {CORO_LETTERS} from './letters.js';
 // Our house carries the original filmed house's props one for one: every
 // channel in src/original/layout.js has a counterpart here with the same id,
 // colours and addressing, so the original's detected timing drives both.
@@ -15,30 +16,18 @@ export function along(points,step,closed=false){
 }
 const circle=(cx,cy,z,r,n)=>Array.from({length:n},(_,k)=>{const a=Math.PI/2+2*Math.PI*k/n;return [cx+Math.cos(a)*r,cy+Math.sin(a)*r,z];});
 
-// Stroke font in a unit box (x right, y up) for the letters of HAPPY HOLIDAYS.
-export const GLYPHS={
-  H:[[[0,0],[0,1]],[[1,0],[1,1]],[[0,.5],[1,.5]]],
-  A:[[[0,0],[.5,1],[1,0]],[[.25,.5],[.75,.5]]],
-  P:[[[0,0],[0,1],[.75,1],[1,.85],[1,.65],[.75,.5],[0,.5]]],
-  Y:[[[0,1],[.5,.5],[1,1]],[[.5,.5],[.5,0]]],
-  O:[[[.3,0],[.7,0],[1,.3],[1,.7],[.7,1],[.3,1],[0,.7],[0,.3],[.3,0]]],
-  L:[[[0,1],[0,0],[1,0]]],
-  I:[[[.5,0],[.5,1]],[[.2,1],[.8,1]],[[.2,0],[.8,0]]],
-  D:[[[0,0],[0,1],[.6,1],[1,.7],[1,.3],[.6,0],[0,0]]],
-  S:[[[1,.85],[.8,1],[.2,1],[0,.85],[0,.62],[.2,.5],[.8,.5],[1,.38],[1,.15],[.8,0],[.2,0],[0,.15]]],
-};
-
-// Pixels per letter on ProPixeler's 30 cm coro letters, which our letters are.
-export const LETTER_PIXELS={H:46,A:41,P:39,Y:31,O:42,L:28,I:18,D:46,S:40};
-// n points spread evenly over a set of strokes, each stroke keeping both ends.
-function spread(strokes,n){
-  const lens=strokes.map(s=>s.slice(1).reduce((t,p,i)=>t+dist(s[i],p),0)),total=lens.reduce((a,b)=>a+b,0);
-  const counts=lens.map(l=>Math.max(2,Math.floor(n*l/total)));
-  for(let i=0;counts.reduce((a,b)=>a+b,0)<n;i=(i+1)%counts.length)counts[i]++;
-  return strokes.map((s,k)=>{const step=lens[k]/(counts[k]-1),out=[];
-    for(let j=0;j<counts[k];j++){let d=j*step,i=0;while(i<s.length-2&&d>dist(s[i],s[i+1])){d-=dist(s[i],s[i+1]);i++;}
-     const seg=dist(s[i],s[i+1]);out.push(lerp(s[i],s[i+1],seg?Math.min(1,d/seg):0));}
-    return out;});
+// Pixels per letter: one per pre-drilled hole of ProPixeler's 30 cm coro
+// letters, counted on the letters themselves (src/letters.js).
+export const LETTER_PIXELS=Object.fromEntries(Object.entries(CORO_LETTERS).map(([ch,l])=>[ch,l.holes.length]));
+// Where each letter of HAPPY HOLIDAYS sits across the band: their real widths,
+// an even gap between letters and three gaps between the words.
+function letterSpots(){
+  const {text,from,to,height}=L.letters,k=height/30,chars=[...text];
+  const letters=chars.filter(ch=>ch!==' '),spaces=chars.length-letters.length;
+  const width=letters.reduce((s,ch)=>s+CORO_LETTERS[ch].w*k,0),gap=(to-from-width)/(letters.length-1+2*spaces),spots=[];
+  let x=from;
+  for(const ch of chars){if(ch===' '){x+=gap*2;continue;}spots.push({ch,x});x+=CORO_LETTERS[ch].w*k+gap;}
+  return spots;
 }
 
 // A bulb: position, base colour, multicolour tone (1 yellow, 2 blue, 0 single
@@ -72,14 +61,13 @@ const geometry={
     return {bulbs:paths.flatMap(p=>multiRun(p,STRIP,false)),frames:paths};
   },
   fence(){const path=L.fence.path;return {bulbs:multiRun(path,DENSE,false),frames:[path.map(p=>[p[0],p[1]-.01,p[2]])],posts:path};},
+  // The pixels sit in the letter's real holes, in wiring order; the coro board
+  // itself is drawn as a flat shape behind them.
   letter(channel,index){
-    const {from,to,y,height,z}=L.letters,slot=(to-from)/L.letters.text.length,width=height*.7;
-    // The channel's own place in HAPPY HOLIDAYS, so the gap between the words stays.
-    const at=[...L.letters.text].reduce((list,ch,i)=>ch===' '?list:[...list,i],[])[index],cx=from+slot*(at+.5),bulbs=[],frames=[];
-    const strokes=GLYPHS[channel.model.char].map(stroke=>stroke.map(([u,v])=>[cx+(u-.5)*width,y+(v-.5)*height,z]));
-    for(const p of spread(strokes,LETTER_PIXELS[channel.model.char]).flat())bulbs.push(bulb(p,COLORS[channel.palette]));
-    for(const points of strokes)frames.push(points.map(p=>[p[0],p[1],z-.01]));
-    return {bulbs,frames};
+    const {y,height,z}=L.letters,k=height/30,{ch,x}=letterSpots()[index],l=CORO_LETTERS[channel.model.char];
+    if(ch!==channel.model.char)throw new Error(`Letter ${index+1} is ${ch}, not ${channel.model.char}`);
+    const P=([u,v],dz=0)=>[+(x+u*k).toFixed(4),+(y-height/2+v*k).toFixed(4),z+dz];
+    return {bulbs:l.holes.map(h=>bulb(P(h),COLORS[channel.palette])),frames:[],board:{outline:l.outline.map(p=>P(p,-.01)),counters:l.counters.map(c=>c.map(p=>P(p,-.01)))}};
   },
   // Two rings of green with a red bow at the bottom, as on the original.
   wreath(channel){

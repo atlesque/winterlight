@@ -71,7 +71,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
       <section class="intro">
         <h1>Wiring plan</h1>
         <p>How the full show is connected: {{ WIRING.pixels.toLocaleString('en') }} pixels on {{ totals.ports }} controller ports, with the facade box and the show computer in the garage and the garden box outdoors behind the front-left bush.
-          Numbers come from the LED cost estimate. <a href="/?wiring=1">See the wiring in the 3D model</a>.</p>
+          Numbers come from the LED cost estimate. <a href="/?wiring=1">See the wiring in the 3D model</a>, or where each prop's string starts and ends on the <a href="/pixels.html">pixel order</a> page.</p>
       </section>
 
       <section class="diagram glass" aria-label="Wiring diagram">

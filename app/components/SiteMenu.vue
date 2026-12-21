@@ -4,6 +4,7 @@ const PAGES=[
   {label:'Light show',description:'The 3D show on both houses',icon:'i-lucide-sparkles',to:'/',paths:['/','/index.html']},
   {label:'LED cost estimate',description:'LEDs and euro costs per prop',icon:'i-lucide-gift',to:'/costs.html',paths:['/costs','/costs.html']},
   {label:'Wiring plan',description:'Boxes, power and pixel runs',icon:'i-lucide-cable',to:'/wiring.html',paths:['/wiring','/wiring.html']},
+  {label:'Pixel order',description:'Where each prop\'s string starts and ends',icon:'i-lucide-route',to:'/pixels.html',paths:['/pixels','/pixels.html']},
   {label:'Show software',description:'Data, services and the show file',icon:'i-lucide-network',to:'/software.html',paths:['/software','/software.html']},
   {label:'Pi and controller setup',description:'Falcon Player and the controllers',icon:'i-lucide-cpu',to:'/setup.html',paths:['/setup','/setup.html']},
   {label:'Bench test',description:'Every string through one controller',icon:'i-lucide-plug-zap',to:'/bench.html',paths:['/bench','/bench.html']},
