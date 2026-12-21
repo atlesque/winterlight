@@ -9,6 +9,9 @@ import {MINITREE_SPOKE,MINITREE_HIDDEN} from '../props.js';
 export const SPOKES=6,LEVELS=MINITREE_SPOKE;
 export const TREE_PIXELS=SPOKES*MINITREE_SPOKE+MINITREE_HIDDEN,VISIBLE=SPOKES*MINITREE_SPOKE;
 export const TEST_FPS=40,TEST_SECONDS=60,TEST_FRAMES=TEST_FPS*TEST_SECONDS;
+// Up to this many chained trees the pixel and spoke checks run through the
+// whole chain; MAX_TREES is the full chain the test is built for.
+export const CHAIN_RUN=2,MAX_TREES=12;
 
 // Each pixel of the string in data order, as src/props.js wires it: the two
 // spares under the base first (data enters at the male plug), then up spoke 1
@@ -50,9 +53,11 @@ export const SECTIONS=[
  {name:'Brightness steps 100% to 0.4%',seconds:4,fade:.3,raw:true,color:t=>{const n=Math.floor(t/.4);return n>8?BLACK:scale(WHITE,1/2**n);}},
  {name:'Red, green, blue, white',seconds:2,fade:0,color:t=>[RED,GREEN,BLUE,WHITE][Math.min(3,Math.floor(t/.5))]},
  // One pixel at a time in data order, the ones already passed left glowing.
- // With chained trees these two run through every tree in data order.
- {name:'Pixel by pixel, in data order',seconds:6,fade:0,color:(t,p,trees)=>{const all=trees*VISIBLE,n=Math.floor(t/(6/all)),v=p.tree*VISIBLE+p.i-MINITREE_HIDDEN;return v===n?WHITE:v<n?hsv(v/all,1,.25):BLACK;}},
- {name:'Spoke by spoke',seconds:3,fade:0,color:(t,p,trees)=>{const all=trees*SPOKES,n=Math.floor(t/(3/all));return p.tree*SPOKES+p.spoke===n?hsv(n/all):BLACK;}},
+ // With up to CHAIN_RUN chained trees these two run through every tree in data
+// order. More trees would make a pixel shorter than two frames, so then every
+// tree runs its own pixels at once and the spoke check becomes tree by tree.
+ {name:'Pixel by pixel, in data order',seconds:6,fade:0,color:(t,p,trees)=>{const chain=trees<=CHAIN_RUN,all=chain?trees*VISIBLE:VISIBLE,n=Math.floor(t/(6/all)),v=(chain?p.tree*VISIBLE:0)+p.i-MINITREE_HIDDEN;return v===n?WHITE:v<n?hsv(v/all,1,.25):BLACK;}},
+ {name:'Spoke by spoke',seconds:3,fade:0,color:(t,p,trees)=>{if(trees>CHAIN_RUN){const n=Math.floor(t/(3/trees));return p.tree===n?hsv(n/trees):BLACK;}const all=trees*SPOKES,n=Math.floor(t/(3/all));return p.tree*SPOKES+p.spoke===n?hsv(n/all):BLACK;}},
  {name:'Rings up and down',seconds:3,fade:0,color:(t,p)=>{const n=Math.floor(t/(3/16)),l=n<8?n:15-n;return p.level===l?hsv(l/LEVELS*.8+.55):BLACK;}},
  // A comet circles up the tree, once per level, then a second one lays a garland behind it.
  {name:'Spiral up: comet',seconds:3,fade:0,color:(t,p)=>{const d=t/2.6*(SPOKES*LEVELS+8)-spiralPos(p);return p.hidden||d<0||d>8?BLACK:mix(WHITE,hsv(.08-d/40),clamp(d/2)).map(v=>v*(1-d/8)**1.5);}},

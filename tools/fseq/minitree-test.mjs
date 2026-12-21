@@ -13,7 +13,7 @@ import {resolve,relative} from 'node:path';
 import {parseArgs} from 'node:util';
 import {encodeFseq} from '../../src/software/fseq.js';
 import {CONTROLLERS,TOTAL_CHANNELS} from '../../src/software/plan.js';
-import {renderTreeTest,TREE_PIXELS,TEST_FPS,TEST_FRAMES,TEST_SECONDS} from '../../src/software/minitree-test.js';
+import {renderTreeTest,TREE_PIXELS,TEST_FPS,TEST_FRAMES,TEST_SECONDS,MAX_TREES} from '../../src/software/minitree-test.js';
 
 const {values:a}=parseArgs({options:{
  port:{type:'string',default:'1'},
@@ -24,7 +24,10 @@ const {values:a}=parseArgs({options:{
 }});
 const trees=Number(a.trees),gamma=Number(a.gamma),brightness=Number(a.brightness),facade=CONTROLLERS[0],port=facade.ports.find(p=>p.n===Number(a.port));
 if(!port)throw new Error(`The facade controller has no port ${a.port} in the wiring plan`);
-if(!(Number.isInteger(trees)&&trees>=1&&trees*TREE_PIXELS<=port.pixels))throw new Error(`--trees takes 1 to ${Math.floor(port.pixels/TREE_PIXELS)} on port ${port.n}`);
+if(!(Number.isInteger(trees)&&trees>=1&&trees<=MAX_TREES))throw new Error(`--trees takes 1 to ${MAX_TREES}`);
+// The sequence keeps the show's layout, so trees past the port's own pixels
+// run into the next port's channels; the Baldrick port must be set to cover them.
+if(trees*TREE_PIXELS>port.pixels)console.warn(`${trees} trees are ${trees*TREE_PIXELS} pixels: set port ${port.n} on the Baldrick to at least that many (the show has it at ${port.pixels}).`);
 if(!(gamma>=1&&gamma<=3))throw new Error('--gamma takes 1 to 3');
 if(!(brightness>0&&brightness<=100))throw new Error('--brightness takes 1 to 100 (percent)');
 const out=resolve(a.out);mkdirSync(out,{recursive:true});

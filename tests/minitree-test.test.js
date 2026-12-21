@@ -88,3 +88,15 @@ test('two chained trees: same show on both, the pixel and spoke checks run throu
  assert.equal(back.count,TEST_FRAMES);
  for(let k=0;k<TEST_FRAMES;k++)if(!Buffer.from(want[k]).equals(back.frame(k)))assert.fail(`frame ${k} differs: run node tools/fseq/minitree-test.mjs --trees 2`);
 });
+
+test('a chain of twelve: every spare dark, each tree lit on its own, one pixel at a time per tree',()=>{
+ const n=12,frames12=Array.from({length:TEST_FRAMES},(_,k)=>testFrame(k,{trees:n}));
+ frames12.forEach((f,k)=>{for(let t=0;t<n;t++)for(const i of [0,1])assert.deepEqual(px(f,t*50+i),[0,0,0],`frame ${k}`);});
+ const spokes=SECTIONS.find(s=>s.name==='Spoke by spoke'),lit=[];
+ for(let k=Math.round(spokes.start*TEST_FPS);k<(spokes.start+spokes.seconds)*TEST_FPS;k++){
+  const on=[...Array(n).keys()].filter(t=>frames12[k].subarray(t*150,t*150+150).some(v=>v));assert.equal(on.length,1,`frame ${k}`);if(lit.at(-1)!==on[0])lit.push(on[0]);
+ }
+ assert.deepEqual(lit,[...Array(n).keys()]);
+ const pbp=SECTIONS.find(s=>s.name.startsWith('Pixel by pixel')),k=Math.round((pbp.start+1)*TEST_FPS);
+ for(let t=0;t<n;t++)assert.equal([...Array(50).keys()].filter(i=>px(frames12[k],t*50+i).every(v=>v===255)).length,1);
+});
