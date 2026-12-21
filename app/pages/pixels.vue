@@ -65,8 +65,8 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
 
       <section class="rules glass" aria-label="How to read the drawings">
         <div class="legend">
-          <span><i class="dot" :style="{background:IN}" /> IN: pixel 1, the pigtail from the box or the previous prop</span>
-          <span><i class="dot" :style="{background:OUT}" /> OUT: the last pixel, the pigtail on to the next prop</span>
+          <span><i class="dot" :style="{background:IN}" /> IN: pixel 1, the string's male plug, which plugs into the female socket from the box or the previous prop</span>
+          <span><i class="dot" :style="{background:OUT}" /> OUT: the last pixel, the string's female socket, on to the next prop</span>
           <span><i class="line" /> The string, with arrows the way the data runs</span>
           <span><i class="line dashed" style="color:#8fa3b5" /> The string runs behind the prop to the next hole</span>
           <span><i class="line dashed" :style="{color:JUMP}" /> A jump longer than the string reaches: add an extension</span>
@@ -122,9 +122,9 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
                 <template v-else>
                 <span class="dim">{{ c.view.many?`${c.parts[0].pixels} pixels a strand, ${c.view.total} in all`:`${c.parts[0].pixels} pixels${c.props.length>1?' each':''}` }}<template v-if="longJumps(c)"> · {{ longJumps(c) }} {{ longJumps(c)===1?'jump needs':'jumps need' }} an extension</template></span>
                 <ul v-if="c.props.length<=4&&!c.view.many" class="ends">
-                  <li v-for="x in c.props" :key="x.id"><template v-if="c.props.length>1">{{ x.name.split('·')[0].trim() }}: </template>IN {{ lead(x) }}; OUT {{ x.to?`to ${x.to}`:'is the end of the port, cap it' }}. Port pixels {{ x.range[0] }}–{{ x.range[1] }}.</li>
+                  <li v-for="x in c.props" :key="x.id"><template v-if="c.props.length>1">{{ x.name.split('·')[0].trim() }}: </template>IN {{ lead(x) }}; OUT {{ x.to?`to ${x.to}`:'is the end of the port, cap its female socket' }}. Port pixels {{ x.range[0] }}–{{ x.range[1] }}.</li>
                 </ul>
-                <p v-else-if="!c.view.many" class="ends">All {{ c.props.length }} are wired the same way, one after the other in the order of the chain above, with the extension lengths shown there. The first takes its IN from the box; the last one's OUT {{ c.last?'is the end of the port, cap it':`goes on to ${c.props.at(-1).to}` }}.</p>
+                <p v-else-if="!c.view.many" class="ends">All {{ c.props.length }} are wired the same way, one after the other in the order of the chain above, with the extension lengths shown there. The first takes its IN from the box; the last one's OUT {{ c.last?'is the end of the port, cap its female socket':`goes on to ${c.props.at(-1).to}` }}.</p>
                 <p v-if="c.unroll" class="ends">Drawn as if the cone were cut open down one spoke and laid flat: each column is one of the six spokes, base at the bottom, tip at the top. Each spoke has nine spots; fill the top eight and leave the bottom spot empty. Pixel 1 goes in the lowest filled spot of spoke 1, the string runs up to the tip, across the top to spoke 2 and down it, up spoke 3, and so on round the tree. Spoke 6 ends at its lowest filled spot. The last {{ MINITREE_HIDDEN }} pixels of the string tuck in under the base, out of sight, so each tree takes one uncut string of {{ c.parts[0].pixels }} and its OUT pigtail goes on to the next tree.</p>
                 <p v-if="c.view.many" class="ends">Strand 1's IN comes from the box on a {{ c.props[0].run }} m extension. The odd strands run up from the base ring to the hub and the even strands back down, so each 1 m extension to the next strand stays at the ring or the hub. Strand {{ c.props.length }}'s OUT goes on to the star.</p>
                 <p v-if="c.props[0].id==='wreath-left'" class="ends">No wire crosses an opening. The IN lead comes up behind the lower-left bridge to pixel 1 on the inner ring, the hop from the inner ring to the outer one (pixel 14 to 15) rides behind the same bridge, and the outer ring ends at the bottom, next to the bow. The bow's two inner pixels stay behind the board: their holes hold ring pixels.</p>
