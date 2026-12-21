@@ -25,7 +25,7 @@
           "description": "Garden controller",
           "id": 2,
           "startChannel": 3514,
-          "channelCount": 3642,
+          "channelCount": 3510,
           "type": 5,
           "universeCount": 1,
           "address": "192.168.1.202",

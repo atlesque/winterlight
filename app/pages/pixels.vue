@@ -1,6 +1,6 @@
 <script setup>
 import {PIXEL_ORDER,STRING_PITCH} from '~~/src/wiring/order.js';
-import {LOOP} from '~~/src/props.js';
+import {LOOP,MINITREE_SPOKE,MINITREE_HIDDEN} from '~~/src/props.js';
 
 // The pixel order page: for every prop, where its string starts (the IN
 // pigtail, pixel 1), the path it takes and where it ends (the OUT pigtail),
@@ -33,7 +33,7 @@ function layout(card){
    frames:p.frames.map(f=>f.map(px).join(' ')),board:p.board?p.board.map(r=>'M'+r.map(px).join(' L')+' Z').join(' '):null};
  });
  // An unrolled mini tree: the spoke numbers over the tips.
- if(card.unroll){const q=parts[0].pts,per=q.length/6;for(let k=0;k<6;k++){const col=q.slice(k*per,(k+1)*per),top=Math.min(...col.map(c=>c[1]));parts[0].labels.push({x:col[0][0],y:top-26,text:String(k+1),strand:true});}}
+ if(card.unroll){const q=parts[0].pts,per=MINITREE_SPOKE;for(let k=0;k<6;k++){const col=q.slice(k*per,(k+1)*per),top=Math.min(...col.map(c=>c[1]));parts[0].labels.push({x:col[0][0],y:top-26,text:String(k+1),strand:true});}}
  const first=parts[0],last=parts.at(-1);
  return {unroll:card.unroll,wide,big,w:fmt(box.w*s),h:fmt(box.h*s),parts,total,dot:many?2:total>100?2:2.6,band:!card.flat||wide?2:Math.max(4,.045*s),
   start:first.pts[0],end:last.pts.at(-1),endLabel:card.last&&card.props.length===1?'END':'OUT',many};
@@ -125,7 +125,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
                   <li v-for="x in c.props" :key="x.id"><template v-if="c.props.length>1">{{ x.name.split('·')[0].trim() }}: </template>IN {{ lead(x) }}; OUT {{ x.to?`to ${x.to}`:'is the end of the port, cap it' }}. Port pixels {{ x.range[0] }}–{{ x.range[1] }}.</li>
                 </ul>
                 <p v-else-if="!c.view.many" class="ends">All {{ c.props.length }} are wired the same way, one after the other in the order of the chain above, with the extension lengths shown there. The first takes its IN from the box; the last one's OUT {{ c.last?'is the end of the port, cap it':`goes on to ${c.props.at(-1).to}` }}.</p>
-                <p v-if="c.unroll" class="ends">Drawn as if the cone were cut open down one spoke and laid flat: each column is one of the six spokes, base at the bottom, tip at the top. Pixel 1 goes at the base of spoke 1, the string runs up to the tip, across the top to spoke 2 and down it, up spoke 3, and so on round the tree. Spoke 6 ends at the base, where the OUT lead leaves for the next tree.</p>
+                <p v-if="c.unroll" class="ends">Drawn as if the cone were cut open down one spoke and laid flat: each column is one of the six spokes, base at the bottom, tip at the top. Each spoke has nine spots; fill the top eight and leave the bottom spot empty. Pixel 1 goes in the lowest filled spot of spoke 1, the string runs up to the tip, across the top to spoke 2 and down it, up spoke 3, and so on round the tree. Spoke 6 ends at its lowest filled spot. The last {{ MINITREE_HIDDEN }} pixels of the string tuck in under the base, out of sight, so each tree takes one uncut string of {{ c.parts[0].pixels }} and its OUT pigtail goes on to the next tree.</p>
                 <p v-if="c.view.many" class="ends">Strand 1's IN comes from the box on a {{ c.props[0].run }} m extension. The odd strands run up from the base ring to the hub and the even strands back down, so each 1 m extension to the next strand stays at the ring or the hub. Strand {{ c.props.length }}'s OUT goes on to the star.</p>
                 <p v-if="c.props[0].id==='wreath-left'" class="ends">No wire crosses an opening. The IN lead comes up behind the lower-left bridge to pixel 1 on the inner ring, the hop from the inner ring to the outer one (pixel 14 to 15) rides behind the same bridge, and the outer ring ends at the bottom, next to the bow. The bow's two inner pixels stay behind the board: their holes hold ring pixels.</p>
                 </template>
