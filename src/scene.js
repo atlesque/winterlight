@@ -98,11 +98,17 @@ export function createScene(host) {
   // Everything so far is the house; overlay mode hides it so only the lights sit over the video.
   const houseParts=[...scene.children],background=scene.background,fog=scene.fog,BLACK=new THREE.Color('#000');
   // Wire frames behind each channel's bulbs, posts under the ground strip and a base under the tree.
-  const frameMats={frame:mats.frame,leaf:new THREE.MeshStandardMaterial({color:'#1f3a26',roughness:.8}),cane:new THREE.MeshStandardMaterial({color:'#d9d4cc',roughness:.6})};
+  const frameMats={frame:mats.frame,leaf:new THREE.MeshStandardMaterial({color:'#1f3a26',roughness:.8}),cane:new THREE.MeshStandardMaterial({color:'#d9d4cc',roughness:.6}),coro:new THREE.MeshStandardMaterial({color:'#cfd3d6',roughness:.7,side:THREE.DoubleSide})};
   for(const c of OWN_CHANNELS){
     const mat=c.kind==='wreath'?frameMats.leaf:c.cane?frameMats.cane:mats.frame,r=c.cane?.014:c.kind==='strip'?.01:.007;
     for(const points of c.frames)tube(points,r,mat);
     for(const [x,y,z] of c.posts||[])cylinder(.012,y,x,y/2,z,mats.frame);
+    // A coro letter: the flat white board with its counters cut out.
+    if(c.board){
+      const shape=new THREE.Shape(c.board.outline.map(([x,y])=>new THREE.Vector2(x,y)));
+      for(const k of c.board.counters)shape.holes.push(new THREE.Path(k.map(([x,y])=>new THREE.Vector2(x,y))));
+      const m=new THREE.Mesh(new THREE.ShapeGeometry(shape),frameMats.coro);m.position.z=c.board.outline[0][2];m.receiveShadow=true;scene.add(m);
+    }
   }
   const tree=PROP_LAYOUT.tree;cylinder(.02,tree.height,tree.x,tree.height/2,tree.z,mats.frame);cylinder(.12,.06,tree.x,.03,tree.z,mats.frame);
   // The wiring layer, hidden until switched on: each controller port's data

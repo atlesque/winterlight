@@ -28,7 +28,7 @@ function layout(card){
   const labels=many?[{x:fmt(o[0]+(o[0]-oc[0])/len*12),y:fmt(o[1]+(o[1]-oc[1])/len*12-10),text:String(k+1),strand:true}]
    :pts.map((q,i)=>({x:q[0],y:q[1],text:String(i+1)})).filter((q,i)=>i&&i<pts.length-1&&(i+1)%10===0);
   return {...p,pts,drops:p.drops.map(px),runs,arrows,labels,jumps:p.jumps.map(j=>{const a=px(j.from),b=px(j.to);return {...j,a,b,mid:[fmt((a[0]+b[0])/2),fmt((a[1]+b[1])/2)]};}),
-   frames:p.frames.map(f=>f.map(px).join(' '))};
+   frames:p.frames.map(f=>f.map(px).join(' ')),board:p.board?p.board.map(r=>'M'+r.map(px).join(' L')+' Z').join(' '):null};
  });
  const first=parts[0],last=parts.at(-1);
  return {wide,big,w:fmt(box.w*s),h:fmt(box.h*s),parts,total,dot:many?2:total>100?2:2.6,band:!card.flat||wide?2:Math.max(4,.045*s),
@@ -92,6 +92,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
                 <svg :viewBox="`-14 -14 ${c.view.w+28} ${c.view.h+28}`" :width="c.view.w+28" :height="c.view.h+28" role="img" :aria-label="`${c.title}: pixel order from IN to ${c.view.endLabel}`">
                   <defs><marker :id="`a-${z.id}-${p.n}-${ci}`" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" :fill="p.color" /></marker></defs>
                   <g v-for="(part,k) in c.view.parts" :key="k">
+                    <path v-if="part.board" :d="part.board" class="board" fill-rule="evenodd" />
                     <polyline v-for="(f,i) in part.frames" :key="`f${i}`" :points="f" class="frame" :stroke-width="c.view.band" />
                     <polyline v-for="(r,i) in part.runs" :key="`r${i}`" :points="r" fill="none" :stroke="p.color" stroke-width="1.6" stroke-linejoin="round" />
                     <g v-for="(j,i) in part.jumps" :key="`j${i}`">
@@ -153,6 +154,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
 .pcard.wide .svg-scroll{justify-content:flex-start}
 svg{display:block;max-width:none}
 .pcard:not(.wide) svg{max-width:100%;height:auto}
+.board{fill:#ffffff17;stroke:#ffffff30;stroke-width:1}
 .frame{fill:none;stroke:#ffffff1c;stroke-linecap:round;stroke-linejoin:round}
 .bulb{fill:#f6efe2}
 .drop{fill:#f6efe288}

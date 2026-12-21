@@ -28,9 +28,9 @@ const sameShape=(a,b)=>a.length===b.length&&a.every((x,i)=>dist(x.pos.map((v,j)=
 function card(port,props,last,top=false){
  const channels=props.map(p=>byId[p.id]),all=channels.flatMap(c=>c.bulbs.map(b=>b.pos));
  const view=projector(all,top),P=p=>view.to(p).map(r3);
- const pts=all.map(P),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+ const pts=[...all,...channels.flatMap(c=>c.board?c.board.outline:[])].map(P),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
  const box={x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)};
- const pad=Math.max(box.w,box.h)*.1+.06;
+ const pad=Math.max(box.w,box.h)*.12+.025;
  const parts=props.map((p,k)=>{
   const c=channels[k],flat=c.bulbs.map(b=>P(b.pos));
   // The house strips' icicle drops hang as loops off the main run (see the
@@ -49,7 +49,7 @@ function card(port,props,last,top=false){
    if(d>jump){jumps.push({after:main[i-1]+1,cm:Math.round(d*100),long:d>long,from:mainFlat[i-1],to:mainFlat[i]});runs.push([i]);}else runs.at(-1).push(i);
   }
   return {id:p.id,name:p.name,pixels:p.pixels,first:p.first,run:p.run,points:flat,drops:flat.filter((f,i)=>!main.includes(i)),runs:runs.map(r=>r.map(i=>mainFlat[i])),jumps,
-   frames:(c.frames||[]).map(f=>f.map(P)),start:flat[0],end:flat.at(-1)};
+   frames:(c.frames||[]).map(f=>f.map(P)),board:c.board?[c.board.outline,...c.board.counters].map(r=>r.map(P)):null,start:flat[0],end:flat.at(-1)};
  });
  return {parts,flat:view.flat,top:Boolean(view.top),box:{x:box.x-pad,y:box.y-pad,w:box.w+2*pad,h:box.h+2*pad},last};
 }
