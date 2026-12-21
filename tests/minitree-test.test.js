@@ -13,7 +13,7 @@ test('the test knows the tree as src/props.js wires it',()=>{
  const tree=OWN_CHANNELS.find(c=>c.id==='minitree-1');
  assert.equal(TREE_PIXELS,tree.bulbs.length);
  // Same heights: up spoke 1, down spoke 2, ... spares last, lowest of all.
- const ys=tree.bulbs.map(b=>b.pos[1]),levels=[...new Set(ys.slice(0,48).map(y=>+y.toFixed(4)))].sort((a,b)=>a-b);
+ const ys=tree.bulbs.map(b=>b.pos[1]),levels=[...new Set(ys.filter((_,i)=>!tree.bulbs[i].hidden).map(y=>+y.toFixed(4)))].sort((a,b)=>a-b);
  TREE.forEach((p,i)=>p.hidden?assert.ok(ys[i]<=levels[0]):assert.equal(levels.indexOf(+ys[i].toFixed(4)),p.level,`pixel ${i+1}`));
 });
 
@@ -43,7 +43,7 @@ test('the two spares under the base never light',()=>{
 
 test('the brightness steps halve the PWM down to 1',()=>{
  const s=SECTIONS.find(x=>x.raw);
- const steps=Array.from({length:9},(_,n)=>frames[Math.round((s.start+n*.4+.2)*TEST_FPS)][0]);
+ const steps=Array.from({length:9},(_,n)=>frames[Math.round((s.start+n*.4+.2)*TEST_FPS)][TREE.find(p=>!p.hidden).i*3]);
  assert.deepEqual(steps,[255,128,64,32,16,8,4,2,1]);
 });
 

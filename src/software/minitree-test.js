@@ -10,15 +10,15 @@ export const SPOKES=6,LEVELS=MINITREE_SPOKE;
 export const TREE_PIXELS=SPOKES*MINITREE_SPOKE+MINITREE_HIDDEN,VISIBLE=SPOKES*MINITREE_SPOKE;
 export const TEST_FPS=40,TEST_SECONDS=60,TEST_FRAMES=TEST_FPS*TEST_SECONDS;
 
-// Each pixel of the string in data order, as src/props.js wires it: up spoke 1
-// (eight pixels, bottom to apex), down spoke 2, up spoke 3, ... then the two
-// spares under the base. level 0 is the lowest pixel, 7 the one at the apex;
+// Each pixel of the string in data order, as src/props.js wires it: the two
+// spares under the base first (data enters at the male plug), then up spoke 1
+// (eight pixels, bottom to apex), down spoke 2, up spoke 3, ... level 0 is the lowest pixel, 7 the one at the apex;
 // angle is in turns around the tree; hidden pixels have level -1.
 // The two spares under the base stay dark the whole minute: only the 48 on
 // the spokes are tested.
 export const TREE=Array.from({length:TREE_PIXELS},(_,i)=>{
- if(i>=SPOKES*LEVELS)return {i,spoke:SPOKES-1,level:-1,angle:(SPOKES-1)/SPOKES,hidden:true};
- const spoke=Math.floor(i/LEVELS),k=i%LEVELS,level=spoke%2?LEVELS-1-k:k;
+ if(i<MINITREE_HIDDEN)return {i,spoke:0,level:-1,angle:0,hidden:true};
+ const j=i-MINITREE_HIDDEN,spoke=Math.floor(j/LEVELS),k=j%LEVELS,level=spoke%2?LEVELS-1-k:k;
  return {i,spoke,level,angle:spoke/SPOKES,hidden:false};
 });
 // Height from 0 (lowest pixel) to 1 (apex); the spares sit just below the bottom.
@@ -50,7 +50,7 @@ export const SECTIONS=[
  {name:'Brightness steps 100% to 0.4%',seconds:4,fade:.3,raw:true,color:t=>{const n=Math.floor(t/.4);return n>8?BLACK:scale(WHITE,1/2**n);}},
  {name:'Red, green, blue, white',seconds:2,fade:0,color:t=>[RED,GREEN,BLUE,WHITE][Math.min(3,Math.floor(t/.5))]},
  // One pixel at a time in data order, the ones already passed left glowing.
- {name:'Pixel by pixel, 1 to 48',seconds:6,fade:0,color:(t,p)=>{const n=Math.floor(t/(6/VISIBLE));return p.i===n?WHITE:p.i<n?hsv(p.i/VISIBLE,1,.25):BLACK;}},
+ {name:'Pixel by pixel, 3 to 50',seconds:6,fade:0,color:(t,p)=>{const n=Math.floor(t/(6/VISIBLE))+MINITREE_HIDDEN;return p.i===n?WHITE:p.i<n?hsv((p.i-MINITREE_HIDDEN)/VISIBLE,1,.25):BLACK;}},
  {name:'Spoke by spoke',seconds:3,fade:0,color:(t,p)=>{const n=Math.floor(t/.5);return !p.hidden&&p.spoke===n?hsv(n/SPOKES):BLACK;}},
  {name:'Rings up and down',seconds:3,fade:0,color:(t,p)=>{const n=Math.floor(t/(3/16)),l=n<8?n:15-n;return p.level===l?hsv(l/LEVELS*.8+.55):BLACK;}},
  // A comet circles up the tree, once per level, then a second one lays a garland behind it.

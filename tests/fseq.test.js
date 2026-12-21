@@ -52,19 +52,19 @@ test('each output frame shows the cue frame on screen at that moment',()=>{
  assert.ok(show.filter(f=>f.some(v=>v)).length>FSEQ_FRAMES*.8);
 });
 
-test('each mini tree has 48 lit pixels and 2 dark spares, so the next tree starts 50 later',()=>{
+test('each mini tree has 2 dark spares first, then 48 lit pixels, so the next tree starts 50 later',()=>{
  const trees=OWN_CHANNELS.filter(c=>c.id.startsWith('minitree-'));
  for(const c of trees){
   assert.equal(c.bulbs.length,50);
-  assert.deepEqual(c.bulbs.map((b,k)=>!!b.hidden),c.bulbs.map((_,k)=>k>=48),c.id);
+  assert.deepEqual(c.bulbs.map((b,k)=>!!b.hidden),c.bulbs.map((_,k)=>k<2),c.id);
  }
  // In the sequence: every tree's last two pixels are black in every frame.
  const spares=PIXELS.flatMap((p,i)=>p.hidden?[i]:[]);
  assert.equal(spares.length,trees.length*2);
  for(const f of show)for(const i of spares)assert.ok(!f[i*3]&&!f[i*3+1]&&!f[i*3+2],`pixel ${i}`);
- // Consecutive trees on the port: spares at 49–50, 99–100, ...
- const first=PIXELS.findIndex(p=>p.hidden)-48;
- spares.forEach((i,k)=>assert.equal(i-first,50*Math.floor(k/2)+48+k%2));
+ // Consecutive trees on the port: spares at 1–2, 51–52, ...
+ const first=PIXELS.findIndex(p=>p.hidden);
+ spares.forEach((i,k)=>assert.equal(i-first,50*Math.floor(k/2)+k%2));
 });
 
 test('the FSEQ file reads back frame for frame',()=>{
