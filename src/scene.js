@@ -132,14 +132,13 @@ export function createScene(host) {
   }
   // The pixel order inside each prop (the pixel order page): a thin line from
   // pixel to pixel in data order, a green dot on pixel 1 where the IN pigtail
-  // goes and a red one on the last pixel, the OUT pigtail. The house strips'
-  // icicle drops hang as loops, so their line follows the main run.
+  // goes and a red one on the last pixel, the OUT pigtail.
   const byId=Object.fromEntries(OWN_CHANNELS.map(c=>[c.id,c])),endDot=new THREE.SphereGeometry(.028,10,8);
   const inMat=new THREE.MeshBasicMaterial({color:'#5fe08a'}),outMat=new THREE.MeshBasicMaterial({color:'#ff6b6b'});
   for(const z of WIRING.zones)for(const port of z.ports){
     const lineMat=new THREE.LineBasicMaterial({color:new THREE.Color(port.color).multiplyScalar(.75)});
     for(const p of port.props){
-      const c=byId[p.id],strip=HOUSE_STRIPS.has(c.id),pts=c.bulbs.filter(b=>!strip||(b.size??1)>=1).map(b=>new THREE.Vector3(...b.pos));
+      const c=byId[p.id],pts=c.bulbs.map(b=>new THREE.Vector3(...b.pos));
       wiring.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),lineMat));
       for(const [pos,mat] of [[c.bulbs[0].pos,inMat],[c.bulbs.at(-1).pos,outMat]]){const m=new THREE.Mesh(endDot,mat);m.position.set(...pos);wiring.add(m);}
     }

@@ -33,13 +33,27 @@ test('every chain leaves its box and every route ends at a bulb',()=>{
 });
 test('the pixel order page draws every wired prop once, with its exact pixel count',async()=>{
  const {PIXEL_ORDER}=await import('../src/wiring/order.js');
- const drawn=PIXEL_ORDER.flatMap(z=>z.ports.flatMap(p=>p.cards.flatMap(c=>c.props.map(x=>x.id))));
+ const drawn=PIXEL_ORDER.flatMap(z=>z.ports.flatMap(p=>p.cards.filter(c=>!c.detail).flatMap(c=>c.props.map(x=>x.id))));
  const wired=WIRING.zones.flatMap(z=>z.ports.flatMap(p=>p.props.map(x=>x.id)));
  assert.deepEqual([...drawn].sort(),[...wired].sort());
  for(const z of PIXEL_ORDER)for(const p of z.ports){
-  for(const c of p.cards)for(const part of c.parts)assert.equal(part.points.length,part.pixels,part.name);
+  for(const c of p.cards.filter(c=>!c.detail))for(const part of c.parts)assert.equal(part.points.length,part.pixels,part.name);
   assert.equal(p.chain.at(-1).range[1],p.pixels,p.name);
  }
+});
+test('the house strips hang in loops every pixel can reach, and the circles never wire across an opening',async()=>{
+ const {OWN_CHANNELS,LOOP}=await import('../src/props.js');
+ const d=(a,b)=>Math.hypot(...a.map((v,j)=>v-b[j]));
+ for(const id of ['upper','lower']){
+  const c=OWN_CHANNELS.find(x=>x.id===id),y=c.bulbs[0].pos[1];
+  c.bulbs.forEach((b,i)=>i&&assert.ok(d(c.bulbs[i-1].pos,b.pos)<=.1,`${id} ${i}`));
+  c.bulbs.forEach((b,i)=>assert.equal(Math.abs(b.pos[1]-y)<1e-9,i%LOOP===0,`${id} pixel ${i+1} clipped every ${LOOP}th`));
+ }
+ const w=OWN_CHANNELS.find(x=>x.id==='wreath-left'),{x,y}={x:4.1,y:4.4};
+ const r=p=>Math.hypot(p[0]-x,p[1]-y);
+ // Inner ring first, then the outer ring, then the bow: one hop between the rings.
+ const ring=w.bulbs.map(b=>b.size<1?'bow':r(b.pos)<.2?'inner':'outer');
+ assert.deepEqual([...new Set(ring)],['inner','outer','bow']);
 });
 test('every letter is wired from its left half, so the lead from the previous letter stays short',async()=>{
  const {OWN_CHANNELS}=await import('../src/props.js');

@@ -1,5 +1,6 @@
 <script setup>
 import {PIXEL_ORDER,STRING_PITCH} from '~~/src/wiring/order.js';
+import {LOOP} from '~~/src/props.js';
 
 // The pixel order page: for every prop, where its string starts (the IN
 // pigtail, pixel 1), the path it takes and where it ends (the OUT pigtail),
@@ -11,7 +12,7 @@ const fmt=v=>Math.round(v*10)/10;
 
 // Lay a card out in pixels: small props in a fixed box, long strips across the page.
 function layout(card){
- const {box}=card,aspect=box.w/box.h,wide=aspect>2.6,big=!wide&&(Math.max(box.w,box.h)>1.2||card.top);
+ const {box}=card,aspect=box.w/box.h,wide=aspect>2.6,big=!wide&&(Math.max(box.w,box.h)>1.2||card.top||card.unroll||card.detail||card.props[0].id.startsWith('wreath'));
  const size=big?480:250,s=wide?Math.min(1100/box.w,150/box.h):Math.min(size/box.w,size/box.h);
  const px=([x,y])=>[fmt((x-box.x)*s),fmt((y-box.y)*s)];
  const many=card.parts.length>1,total=card.parts.reduce((n,p)=>n+p.pixels,0);
@@ -25,13 +26,16 @@ function layout(card){
   }
   // Pixel numbers every tenth pixel on a single prop; on the tree, the strand numbers.
   const cx=box.x+box.w/2,cy=box.y+box.h/2,outer=[p.points[0],p.points.at(-1)].sort((a,b)=>Math.hypot(b[0]-cx,b[1]-cy)-Math.hypot(a[0]-cx,a[1]-cy))[0],o=px(outer),oc=px([cx,cy]),len=Math.hypot(o[0]-oc[0],o[1]-oc[1])||1;
-  const labels=many?[{x:fmt(o[0]+(o[0]-oc[0])/len*12),y:fmt(o[1]+(o[1]-oc[1])/len*12-10),text:String(k+1),strand:true}]
+  const labels=card.detail?pts.map((q,i)=>({x:q[0],y:q[1],text:String(i+1)})).filter((q,i)=>i%LOOP===0)
+   :many?[{x:fmt(o[0]+(o[0]-oc[0])/len*12),y:fmt(o[1]+(o[1]-oc[1])/len*12-10),text:String(k+1),strand:true}]
    :pts.map((q,i)=>({x:q[0],y:q[1],text:String(i+1)})).filter((q,i)=>i&&i<pts.length-1&&(i+1)%10===0);
   return {...p,pts,drops:p.drops.map(px),runs,arrows,labels,jumps:p.jumps.map(j=>{const a=px(j.from),b=px(j.to);return {...j,a,b,mid:[fmt((a[0]+b[0])/2),fmt((a[1]+b[1])/2)]};}),
    frames:p.frames.map(f=>f.map(px).join(' ')),board:p.board?p.board.map(r=>'M'+r.map(px).join(' L')+' Z').join(' '):null};
  });
+ // An unrolled mini tree: the spoke numbers over the tips.
+ if(card.unroll){const q=parts[0].pts,per=q.length/6;for(let k=0;k<6;k++){const col=q.slice(k*per,(k+1)*per),top=Math.min(...col.map(c=>c[1]));parts[0].labels.push({x:col[0][0],y:top-26,text:String(k+1),strand:true});}}
  const first=parts[0],last=parts.at(-1);
- return {wide,big,w:fmt(box.w*s),h:fmt(box.h*s),parts,total,dot:many?2:total>100?2:2.6,band:!card.flat||wide?2:Math.max(4,.045*s),
+ return {unroll:card.unroll,wide,big,w:fmt(box.w*s),h:fmt(box.h*s),parts,total,dot:many?2:total>100?2:2.6,band:!card.flat||wide?2:Math.max(4,.045*s),
   start:first.pts[0],end:last.pts.at(-1),endLabel:card.last&&card.props.length===1?'END':'OUT',many};
 }
 const ZONES=PIXEL_ORDER.map(z=>({...z,ports:z.ports.map(p=>({...p,cards:p.cards.map(c=>({...c,view:layout(c)}))}))}));
@@ -105,19 +109,26 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
                     <text v-for="(l,i) in part.labels" :key="`l${i}`" :x="l.x+(l.strand?0:5)" :y="l.y+(l.strand?14:-4)" :class="l.strand?'t-strand':'t-num'" :text-anchor="l.strand?'middle':'start'">{{ l.text }}</text>
                   </g>
                   <circle :cx="c.view.start[0]" :cy="c.view.start[1]" r="6" :fill="IN" class="end-dot" />
-                  <text :x="c.view.start[0]" :y="c.view.start[1]-10" class="t-end" :fill="IN" text-anchor="middle">IN · 1</text>
-                  <circle :cx="c.view.end[0]" :cy="c.view.end[1]" r="6" :fill="OUT" class="end-dot" />
-                  <text :x="c.view.end[0]" :y="c.view.end[1]+18" class="t-end" :fill="OUT" text-anchor="middle">{{ c.view.endLabel }} · {{ c.view.many?c.view.total:c.parts[0].pixels }}</text>
+                  <text :x="c.view.start[0]" :y="c.view.start[1]+(c.view.unroll?18:-10)" class="t-end" :fill="IN" text-anchor="middle">IN · 1</text>
+                  <circle v-if="!c.detail" :cx="c.view.end[0]" :cy="c.view.end[1]" r="6" :fill="OUT" class="end-dot" />
+                  <text v-if="!c.detail" :x="c.view.end[0]" :y="c.view.end[1]+18" class="t-end" :fill="OUT" text-anchor="middle">{{ c.view.endLabel }} · {{ c.view.many?c.view.total:c.parts[0].pixels }}</text>
                 </svg>
               </div>
               <figcaption>
                 <strong>{{ c.title }}</strong>
+                <template v-if="c.detail">
+                  <p class="ends">The strip itself stays straight; the string hangs below it. Clip pixel 1 to the mounting strip, then every {{ LOOP }}th pixel after it ({{ [1,2,3].map(k=>k*LOOP+1).join(', ') }} and so on), about 11 cm apart. The {{ LOOP-1 }} pixels between each pair of clips hang free in a U, two going down and two coming back up, about 15 cm deep. Keep going to the end of the strip: {{ c.props[0].pixels }} pixels make {{ Math.ceil(c.props[0].pixels/LOOP) }} clips.</p>
+                </template>
+                <template v-else>
                 <span class="dim">{{ c.view.many?`${c.parts[0].pixels} pixels a strand, ${c.view.total} in all`:`${c.parts[0].pixels} pixels${c.props.length>1?' each':''}` }}<template v-if="longJumps(c)"> · {{ longJumps(c) }} {{ longJumps(c)===1?'jump needs':'jumps need' }} an extension</template></span>
                 <ul v-if="c.props.length<=4&&!c.view.many" class="ends">
                   <li v-for="x in c.props" :key="x.id"><template v-if="c.props.length>1">{{ x.name.split('·')[0].trim() }}: </template>IN {{ lead(x) }}; OUT {{ x.to?`to ${x.to}`:'is the end of the port, cap it' }}. Port pixels {{ x.range[0] }}–{{ x.range[1] }}.</li>
                 </ul>
                 <p v-else-if="!c.view.many" class="ends">All {{ c.props.length }} are wired the same way, one after the other in the order of the chain above, with the extension lengths shown there. The first takes its IN from the box; the last one's OUT {{ c.last?'is the end of the port, cap it':`goes on to ${c.props.at(-1).to}` }}.</p>
-                <p v-else class="ends">Strand 1's IN comes from the box on a {{ c.props[0].run }} m extension. The odd strands run up from the base ring to the hub and the even strands back down, so each 1 m extension to the next strand stays at the ring or the hub. Strand {{ c.props.length }}'s OUT goes on to the star.</p>
+                <p v-if="c.unroll" class="ends">Drawn as if the cone were cut open down one spoke and laid flat: each column is one of the six spokes, base at the bottom, tip at the top. Pixel 1 goes at the base of spoke 1, the string runs up to the tip, across the top to spoke 2 and down it, up spoke 3, and so on round the tree. Spoke 6 ends at the base, where the OUT lead leaves for the next tree.</p>
+                <p v-if="c.view.many" class="ends">Strand 1's IN comes from the box on a {{ c.props[0].run }} m extension. The odd strands run up from the base ring to the hub and the even strands back down, so each 1 m extension to the next strand stays at the ring or the hub. Strand {{ c.props.length }}'s OUT goes on to the star.</p>
+                <p v-if="c.props[0].id==='wreath-left'" class="ends">No wire crosses an opening. The IN lead comes up behind the lower-left bridge to pixel 1 on the inner ring, the hop from the inner ring to the outer one (pixel 14 to 15) rides behind the same bridge, and the outer ring ends at the bottom, next to the bow. The bow's two inner pixels stay behind the board: their holes hold ring pixels.</p>
+                </template>
               </figcaption>
             </figure>
           </div>

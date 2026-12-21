@@ -46,13 +46,28 @@ export function outline(o,z,open=false){
   return open?[[o.x-w,bottom,z],[o.x-w,top,z],[o.x+w,top,z],[o.x+w,bottom,z]]:[[o.x-w,bottom,z],[o.x-w,top,z],[o.x+w,top,z],[o.x+w,bottom,z],[o.x-w,bottom,z]];
 }
 
+// The house strips' real string has 10 cm between pixels, so it can't drop
+// and come straight back up. It hangs as a festoon instead: every LOOP-th
+// pixel is clipped to the straight mounting strip and the ones between hang
+// in a U below it, down and back up. Same pixels, same colours, same order as
+// the original's icicles; only where they hang changes.
+export const LOOP=5;
+function festoon(bulbs,[a,b]){
+  const clips=Math.ceil(bulbs.length/LOOP),span=dist(a,b)/clips,dir=b.map((v,j)=>(v-a[j])/dist(a,b)),depth=.16;
+  return bulbs.map((x,i)=>{
+    const loop=Math.floor(i/LOOP),j=i%LOOP,n=Math.min(LOOP,bulbs.length-loop*LOOP),t=j/LOOP;
+    const along=(loop+t)*span,drop=j?depth*Math.sin(Math.PI*j/n)*(n/LOOP):0;
+    return {...x,size:1,pos:[a[0]+dir[0]*along,a[1]+dir[1]*along-drop,a[2]+dir[2]*along+(j?.02:0)]};
+  });
+}
+
 // Window outlines keep the 10 cm pitch; the three house strips are twice as dense.
 export const STRIP=.1,DENSE=.05;
 const L=PROP_LAYOUT;
 const geometry={
-  upper(){const {from,to,y,z}=L.upper;return {bulbs:multiRun([[from,y,z],[to,y,z]],DENSE,true),frames:[[[from,y,z-.02],[to,y,z-.02]]]};},
+  upper(){const {from,to,y,z}=L.upper,path=[[from,y,z],[to,y,z]];return {bulbs:festoon(multiRun(path,DENSE,true),path),frames:[[[from,y,z-.02],[to,y,z-.02]]]};},
   // Wired from its right end, next to where the cables leave the garage.
-  lower(){const {from,to,y}=L.eaves.garage;return {bulbs:multiRun([[to,y,L.eaves.z],[from,y,L.eaves.z]],DENSE,true),frames:[[[to,y,L.eaves.z-.02],[from,y,L.eaves.z-.02]]]};},
+  lower(){const {from,to,y}=L.eaves.garage,path=[[to,y,L.eaves.z],[from,y,L.eaves.z]];return {bulbs:festoon(multiRun(path,DENSE,true),path),frames:[[[to,y,L.eaves.z-.02],[from,y,L.eaves.z-.02]]]};},
   // In data order: the garage door (next to where the cables leave the garage),
   // the small left window, the door frame and the kitchen window, so each hop
   // to the next opening is short.
@@ -70,10 +85,20 @@ const geometry={
     return {bulbs:l.holes.map(h=>bulb(P(h),COLORS[channel.palette])),frames:[],board:{outline:l.outline.map(p=>P(p,-.01)),counters:l.counters.map(c=>c.map(p=>P(p,-.01)))}};
   },
   // Two rings of green with a red bow at the bottom, as on the original.
+  // Wired so no wire crosses an opening; every link runs behind the coro.
+  // The IN lead comes up the lower-left bridge (225°) to the inner ring, which
+  // runs anticlockwise from just right of that bridge round to it; the hop to
+  // the outer ring rides the same bridge. The outer ring runs clockwise from
+  // 225° back round to the bottom, then the bow: left lobe, right lobe, OUT.
   wreath(channel){
-    const {x,y,radius:r,z}=L.wreaths[channel.id],bulbs=[...circle(x,y,z,r,24),...circle(x,y,z,r*.6,14)].map(p=>bulb(p,COLORS.green));
-    for(const [dx,dy] of [[-.06,0],[-.1,.03],[-.1,-.03],[.06,0],[.1,.03],[.1,-.03]])bulbs.push(bulb([x+dx*r/.3,y-r+dy*r/.3,z+.02],COLORS.red,0,.9));
-    return {bulbs,frames:[[...circle(x,y,z-.01,r,24),circle(x,y,z-.01,r,24)[0]],[...circle(x,y,z-.01,r*.6,14),circle(x,y,z-.01,r*.6,14)[0]]]};
+    const {x,y,radius:r,z}=L.wreaths[channel.id],k=r/.3,outer=circle(x,y,z,r,24),inner=circle(x,y,z,r*.6,14);
+    const ring=(pts,from,step)=>pts.map((p,i)=>pts[((from+i*step)%pts.length+pts.length)%pts.length]);
+    const bulbs=[...ring(inner,6,1),...ring(outer,9,-1)].map(p=>bulb(p,COLORS.green));
+    // Bow: left lobe top, bottom, inside; then right lobe inside, bottom, top.
+    for(const [dx,dy] of [[-.1,.03],[-.1,-.03],[-.06,0],[.06,0],[.1,-.03],[.1,.03]])bulbs.push(bulb([x+dx*k,y-r+dy*k,z+.02],COLORS.red,0,.9));
+    const closed=pts=>[...pts,pts[0]].map(p=>[p[0],p[1],z-.01]);
+    const bridges=[45,135,225,315].map(d=>{const a=d*Math.PI/180;return [.6,1].map(f=>[x+Math.cos(a)*r*f,y+Math.sin(a)*r*f,z-.01]);});
+    return {bulbs,frames:[closed(outer),closed(inner)],bridges};
   },
   peace(){
     const {x,y,radius:r,z}=L.peace,c=[x,y,z],spoke=a=>[x+Math.cos(a)*r,y+Math.sin(a)*r,z];

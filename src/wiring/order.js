@@ -1,5 +1,5 @@
 import {WIRING} from './plan.js';
-import {OWN_CHANNELS} from '../props.js';
+import {OWN_CHANNELS,LOOP} from '../props.js';
 
 // The pixel order inside every prop: where its string starts (the IN pigtail,
 // pixel 1), the path it takes from hole to hole, and where it ends (the OUT
@@ -25,17 +25,26 @@ const r3=v=>Math.round(v*1000)/1000;
 // Same shape when every bulb sits at the same offset from the first one.
 const sameShape=(a,b)=>a.length===b.length&&a.every((x,i)=>dist(x.pos.map((v,j)=>v-a[0].pos[j]),b[i].pos.map((v,j)=>v-b[0].pos[j]))<.01);
 
-function card(port,props,last,top=false){
- const channels=props.map(p=>byId[p.id]),all=channels.flatMap(c=>c.bulbs.map(b=>b.pos));
- const view=projector(all,top),P=p=>view.to(p).map(r3);
- const pts=[...all,...channels.flatMap(c=>c.board?c.board.outline:[])].map(P),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+// A mini tree unrolled: its six spokes laid side by side, as if the cone were
+// cut open down one spoke, so up one and down the next reads at a glance.
+const SPOKES=6,UNROLL_GAP=.07;
+function unroller(c){
+ const per=c.bulbs.length/SPOKES,y0=Math.min(...c.bulbs.map(b=>b.pos[1]));
+ return (b,i)=>[r3(Math.floor(i/per)*UNROLL_GAP),r3(-(b.pos[1]-y0))];
+}
+
+// A detail card draws only the first loops of a house strip, close up.
+const DETAIL=3*LOOP+1;
+function card(port,props,last,mode){
+ const channels=props.map(p=>{const c=byId[p.id];return mode==='detail'?{...c,bulbs:c.bulbs.slice(0,DETAIL)}:c;}),all=channels.flatMap(c=>c.bulbs.map(b=>b.pos));
+ const view=projector(all,mode==='top'),P=p=>view.to(p).map(r3);
+ const flatOf=c=>mode==='unroll'?c.bulbs.map(unroller(c)):c.bulbs.map(b=>P(b.pos));
+ const pts=[...channels.flatMap(flatOf),...channels.flatMap(c=>c.board?c.board.outline.map(P):[])],xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
  const box={x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)};
  const pad=Math.max(box.w,box.h)*.12+.025;
  const parts=props.map((p,k)=>{
-  const c=channels[k],flat=c.bulbs.map(b=>P(b.pos));
-  // The house strips' icicle drops hang as loops off the main run (see the
-  // runbook), so the path follows the main run and the drops are drawn as dots.
-  const icicles=c.id==='upper'||c.id==='lower',main=c.bulbs.map((b,i)=>i).filter(i=>!icicles||(c.bulbs[i].size??1)>=1),pos=main.map(i=>c.bulbs[i].pos),mainFlat=main.map(i=>flat[i]);
+  const c=channels[k],flat=flatOf(c);
+  const main=c.bulbs.map((b,i)=>i),pos=main.map(i=>c.bulbs[i].pos),mainFlat=main.map(i=>flat[i]);
   // A gap is a jump when the string can't span it: longer than its 10 cm, and
   // clearly longer than the prop's usual spacing (the tree's model spaces its
   // pixels 12 cm apart where the real strand bunches them up).
@@ -49,9 +58,9 @@ function card(port,props,last,top=false){
    if(d>jump){jumps.push({after:main[i-1]+1,cm:Math.round(d*100),long:d>long,from:mainFlat[i-1],to:mainFlat[i]});runs.push([i]);}else runs.at(-1).push(i);
   }
   return {id:p.id,name:p.name,pixels:p.pixels,first:p.first,run:p.run,points:flat,drops:flat.filter((f,i)=>!main.includes(i)),runs:runs.map(r=>r.map(i=>mainFlat[i])),jumps,
-   frames:(c.frames||[]).map(f=>f.map(P)),board:c.board?[c.board.outline,...c.board.counters].map(r=>r.map(P)):null,start:flat[0],end:flat.at(-1)};
+   frames:mode==='unroll'?Array.from({length:SPOKES},(_,s)=>{const q=flat.filter((f,i)=>Math.floor(i*SPOKES/flat.length)===s);return [[q[0][0],Math.min(...q.map(f=>f[1]))],[q[0][0],Math.max(...q.map(f=>f[1]))+.02]];}):[...(c.frames||[]),...(c.bridges||[])].map(f=>f.map(P)),board:c.board?[c.board.outline,...c.board.counters].map(r=>r.map(P)):null,start:flat[0],end:flat.at(-1)};
  });
- return {parts,flat:view.flat,top:Boolean(view.top),box:{x:box.x-pad,y:box.y-pad,w:box.w+2*pad,h:box.h+2*pad},last};
+ return {parts,flat:view.flat&&mode!=='unroll',top:Boolean(view.top),unroll:mode==='unroll',detail:mode==='detail',box:{x:box.x-pad,y:box.y-pad,w:box.w+2*pad,h:box.h+2*pad},last};
 }
 
 // A short name for a prop inside its chain: the letter, the strand, the cane.
@@ -87,7 +96,7 @@ export const PIXEL_ORDER=WIRING.zones.map(z=>({
   let cards;
   if(port.group==='tree'){
    const strands=chain.filter(p=>p.id!=='tree-star'),star=chain.filter(p=>p.id==='tree-star');
-   cards=[{...card(port,strands,false,true),title:`Wireframe tree: the ${strands.length} strands, seen from above`,props:strands},
+   cards=[{...card(port,strands,false,'top'),title:`Wireframe tree: the ${strands.length} strands, seen from above`,props:strands},
     {...card(port,star,true),title:'Tree star',props:star}];
   }
   else{
@@ -96,7 +105,9 @@ export const PIXEL_ORDER=WIRING.zones.map(z=>({
     const g=groups.find(x=>sameShape(byId[x.props[0].id].bulbs,byId[p.id].bulbs));
     if(g)g.props.push(p);else groups.push({props:[p]});
    }
-   cards=groups.map(g=>({...card(port,[g.props[0]],g.props.at(-1)===chain.at(-1)),props:g.props,title:title(g.props)}));
+   cards=groups.map(g=>({...card(port,[g.props[0]],g.props.at(-1)===chain.at(-1),port.group==='minitrees'?'unroll':undefined),props:g.props,title:title(g.props)}));
+   // The house strips hang in loops too small to read at full length: add a close-up of the first three.
+   if(port.group==='upper'||port.group==='lower')cards.push({...card(port,chain,false,'detail'),props:chain,title:`${chain[0].name}: the first three loops, close up`});
   }
   return {n:port.n,name:port.name,color:port.color,pixels:port.pixels,chain,cards};
  }),
