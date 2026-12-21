@@ -71,3 +71,20 @@ test('the committed minitree-test.fseq is the current export, on facade port 1',
  }
  assert.ok(want.every(f=>f.subarray(TREE_PIXELS*3).every(v=>v===0)),'nothing outside the tree lights');
 });
+
+test('two chained trees: same show on both, the pixel and spoke checks run through both, spares 1–2 and 51–52 dark',()=>{
+ const two=Array.from({length:TEST_FRAMES},(_,k)=>testFrame(k,{trees:2}));
+ const own=new Set(['Pixel by pixel, in data order','Spoke by spoke']);
+ const seen=[];
+ two.forEach((f,k)=>{
+  for(const i of [0,1,50,51])assert.deepEqual(px(f,i),[0,0,0],`frame ${k}, pixel ${i+1}`);
+  const s=SECTIONS[sectionAt(k/TEST_FPS)];
+  if(s.name==='Pixel by pixel, in data order'){const full=[...Array(100).keys()].filter(i=>px(f,i).every(v=>v===255));assert.equal(full.length,1);if(seen.at(-1)!==full[0])seen.push(full[0]);}
+  else if(!own.has(s.name)&&!own.has(SECTIONS[sectionAt(k/TEST_FPS)-1]?.name))assert.deepEqual(f.subarray(150),f.subarray(0,150),`frame ${k}`);
+ });
+ assert.deepEqual(seen,[...Array(100).keys()].filter(i=>i%50>=2));
+ const back=decodeFseq(readFileSync(new URL('../outputs/fpp/minitree-test-2.fseq',import.meta.url)));
+ const want=renderTreeTest({trees:2,channels:TOTAL_CHANNELS,start:1});
+ assert.equal(back.count,TEST_FRAMES);
+ for(let k=0;k<TEST_FRAMES;k++)if(!Buffer.from(want[k]).equals(back.frame(k)))assert.fail(`frame ${k} differs: run node tools/fseq/minitree-test.mjs --trees 2`);
+});
