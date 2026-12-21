@@ -96,7 +96,7 @@ What plays, second by second:
 | 8–11 | Pastels to white, cool to warm | Colours washing out to white, then cool white to warm. |
 | 11–15 | Brightness steps | White at PWM 255, 128, 64 … 2, 1 (100% down to 0.4%), 0.4 s each. Flicker or a colour tint at the low steps is the pixels, not the file. |
 | 15–17 | Red, green, blue, white | Half a second each, full. Green where red should be means the port's colour order is wrong. |
-| 17–23 | Pixel by pixel, 1 to 50 | One white pixel at a time in data order, the passed ones left glowing in a rainbow. A dark pixel and everything after it dark: the fault is at that pixel. |
+| 17–23 | Pixel by pixel, 1 to 48 | One white pixel at a time in data order, the passed ones left glowing in a rainbow. A dark pixel and everything after it dark: the fault is at that pixel. |
 | 23–26 | Spoke by spoke | Each spoke alone in its own colour, in wiring order: up spoke 1, down spoke 2, … |
 | 26–29 | Rings up and down | One height at a time, bottom to apex and back. Shows the up-and-down wiring is modelled right. |
 | 29–32 | Spiral up: comet | A comet circling up the tree, one turn per row, from the bottom to the top. |
@@ -108,7 +108,7 @@ What plays, second by second:
 | 53–56 | Red and green, gold star | Alternating spokes swapping colour. |
 | 56–60 | Flashes, then spiral down | Three white flashes, all gold, then the spiral runs back down to dark. |
 
-The two spare pixels under the base take part in the whole-tree sections and the pixel-by-pixel run (they are pixels 49 and 50).
+The two spare pixels under the base (pixels 49 and 50) stay dark the whole minute.
 
 For a tree on another facade port, `--port 2` (and so on) puts it at that port's first channel. In the garden the mini trees are chained on one port, so this file is for the bench and for checking one tree at a time.
 

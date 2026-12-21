@@ -24,17 +24,21 @@ test('one minute that starts and ends dark, so it loops without a jump',()=>{
  assert.ok(frames.at(-1).every(v=>v<4));
 });
 
-test('every pixel gets lit on its own, in data order, and in pure red, green and blue',()=>{
+test('every spoke pixel gets lit on its own, in data order, and in pure red, green and blue',()=>{
  const pbp=SECTIONS.findIndex(s=>s.name.startsWith('Pixel by pixel'));
  const seen=new Set();
  frames.forEach((f,k)=>{if(sectionAt(k/TEST_FPS)!==pbp)return;
   const full=TREE.filter(p=>px(f,p.i).every(v=>v===255)).map(p=>p.i);
   assert.equal(full.length,1,`frame ${k}`);seen.add(full[0]);});
- assert.deepEqual([...seen],TREE.map(p=>p.i));
+ assert.deepEqual([...seen],TREE.filter(p=>!p.hidden).map(p=>p.i));
  for(const [c,want] of [[0,[255,0,0]],[1,[0,255,0]],[2,[0,0,255]],[3,[255,255,255]]]){
   const s=SECTIONS.find(x=>x.name.startsWith('Red, green')),k=Math.round((s.start+c*.5+.25)*TEST_FPS);
-  TREE.forEach(p=>assert.deepEqual(px(frames[k],p.i),want));
+  TREE.forEach(p=>assert.deepEqual(px(frames[k],p.i),p.hidden?[0,0,0]:want));
  }
+});
+
+test('the two spares under the base never light',()=>{
+ frames.forEach((f,k)=>TREE.filter(p=>p.hidden).forEach(p=>assert.deepEqual(px(f,p.i),[0,0,0],`frame ${k}, pixel ${p.i+1}`)));
 });
 
 test('the brightness steps halve the PWM down to 1',()=>{
