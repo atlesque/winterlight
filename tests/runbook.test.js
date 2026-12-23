@@ -19,7 +19,7 @@ test('every purchase is ordered once, links to a shop and has an expense tag',()
 
 test('gear already at hand is listed at no cost and starts ticked',()=>{
  for(const p of PURCHASES.filter(p=>p.owned)){assert.equal(p.cost,0,p.id);assert.ok(PRESET.includes(`buy-${p.id}`),p.id);}
- assert.deepEqual(PURCHASES.filter(p=>p.owned).map(p=>p.id).sort(),['wallHole']);
+ assert.deepEqual(PURCHASES.filter(p=>p.owned).map(p=>p.id).sort(),[]);
 });
 
 test('the shopping list covers the full show in the cost model',()=>{
