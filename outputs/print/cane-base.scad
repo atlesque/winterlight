@@ -1,7 +1,7 @@
 // Candy cane base: a tray for two paving bricks with a rib between them. The
 // bottom of the cane's coro stem drops into the slot in the rib; drill the coro
-// through the two holes and tie it. About 8 kg of brick keeps the cane up in
-// the wind. Print as is, no supports.
+// through the two holes and tie it. About 4 kg of brick (two Rupelblocks) holds
+// the base; tie the cane to the nearest ground strip post as well. Print as is, no supports.
 include <lib.scad>
 coro_t = 3;
 rib = 16;

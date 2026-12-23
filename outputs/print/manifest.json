@@ -23,17 +23,17 @@
    209.1,
    60
   ],
-  "volume": 156.3,
-  "grams": 159
+  "volume": 157.7,
+  "grams": 160
  },
  "tree-star-holder": {
   "size": [
    90,
-   42,
+   43.7,
    151.8
   ],
-  "volume": 130.5,
-  "grams": 133
+  "volume": 133.7,
+  "grams": 136
  },
  "tree-ring": {
   "size": [
@@ -46,30 +46,30 @@
  },
  "tree-ring-weight": {
   "size": [
-   156.9,
-   229.2,
+   136.9,
+   199.2,
    36.7
   ],
-  "volume": 76.2,
-  "grams": 77
+  "volume": 71.4,
+  "grams": 73
  },
  "cane-base": {
   "size": [
-   229.2,
-   251.2,
-   115
+   199.2,
+   211.2,
+   100
   ],
-  "volume": 190.9,
-  "grams": 194
+  "volume": 160.2,
+  "grams": 163
  },
  "fence-foot": {
   "size": [
-   229.2,
-   139.2,
+   199.2,
+   119.2,
    110
   ],
-  "volume": 86.1,
-  "grams": 87
+  "volume": 81.3,
+  "grams": 83
  },
  "fence-post": {
   "size": [
