@@ -60,10 +60,11 @@ module spoked_ring(r_out, r_in, t, n, boss_d, arm_w = 8) {
 
 // Bricks for ballast: the paving in front of the house is stone, so nothing
 // can be staked into it. The feet are trays that hold standard concrete paving
-// bricks (betonklinkers, 22 × 11 × 8 cm, about 4 kg each). Set your own size.
-brick_l = 220;
-brick_w = 110;
-brick_h = 80;
+// bricks. Set to the Rupelblock bought at GAMMA Brugge on 23 Dec (19 × 9 × 6.5 cm,
+// about 2 kg each); measure one and set your own size if it differs.
+brick_l = 190;
+brick_w = 90;
+brick_h = 65;
 brick_clr = 3;      // bricks vary a few millimetres
 tray_wall = 1.6;
 tray_h = 20;

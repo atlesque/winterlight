@@ -46,7 +46,7 @@ export const MEASURE=[
  {what:'Tree pole',has:'1-inch galvanised pipe from Hubo, 33.7 mm',drawn:'32 mm',where:'pole_d in tree-crown.scad and tree-star-holder.scad',parts:'Crown hub, star holder',warn:'Too small: the hole comes out 33.2 mm. Measure the pipe and set pole_d before printing these two.'},
  {what:'Mounting strip',has:'LEDshows strip, arrived: 30 mm wide',drawn:'30 × 1.54 mm',where:'strip_w and strip_t in lib.scad',parts:'Every strip channel'},
  {what:'Coro',has:'3 mm sheets, arrived 19 Nov',drawn:'3 mm',where:'coro_t in cane-base.scad and tree-star-holder.scad',parts:'Cane base, star holder'},
- {what:'Paving brick',has:'Borrowed, or the Brico 22 × 11 × 7 cm brick',drawn:'22 × 11 × 8 cm',where:'brick_l, brick_w and brick_h in lib.scad',parts:'Cane base, post foot, weighted ring segment',note:'A 7 cm brick fits as it is.'},
+ {what:'Brick',has:'Rupelblock from GAMMA Brugge-Sint-Pieters, 19 × 9 × 6.5 cm (decided 23 Dec)',drawn:'19 × 9 × 6.5 cm',where:'brick_l, brick_w and brick_h in lib.scad',parts:'Cane base, post foot, weighted ring segment',note:'Measure one brick before the test foot: they vary a few millimetres, and the trays allow 3 mm a side.'},
 ];
 
 const mm=v=>Math.round(v*1000);
@@ -67,7 +67,7 @@ export const MINI_SPOKE_CM=slope(mini.height-3-4,mini.r_base-42),STRAND_CM=slope
 // the tree, the canes and the ground strip stand on printed trays weighed down
 // with concrete paving bricks, and the tree's pole in a parasol base. Only the
 // mini trees, on top of the bushes, have something to push into.
-export const BRICK={name:'Concrete paving brick (betonklinker), grey, 22 × 11 × 8 cm',size:[220,110,80],kg:4};
+export const BRICK={name:'Rupelblock brick, red, 19 × 9 × 6.5 cm',size:[190,90,65],kg:2};
 export const PARASOL={name:'Parasol base, about 30 kg, whose tube or clamp takes the 34 mm pole',kg:30};
 const ringWeights=4;
 
@@ -121,7 +121,7 @@ export const PLATES=[
  {id:'hub',name:'Crown hub and star holder',plates:[{'tree-crown':1},{'tree-star-holder':1}],when:'By 28 Nov',needs:'pole',
   why:'Both slide over the pole. Measure the pipe first and set pole_d in both files to its size: as drawn (32 mm) the hole is too small for 1-inch pipe. Brim on the star holder. With the 30 mm strip the hub is too wide to share a plate, so they print one after the other.'},
  {id:'test-foot',name:'Test plate: one post foot',plates:times(1,{'fence-foot':1}),when:'Once the brick is known',test:true,needs:'brick',
-  why:'Checks that the brick drops into a tray and that a post fits the socket. If the brick isn\'t 22 × 11 cm or less, change brick_l, brick_w and brick_h in lib.scad and export this and the next steps again.'},
+  why:'Checks that the brick drops into a tray and that a post fits the socket. The trays are drawn for the 19 × 9 × 6.5 cm Rupelblock; if the measured brick differs, change brick_l, brick_w and brick_h in lib.scad and export this and the next steps again.'},
  {id:'ring-weight',name:'Ring segments with brick tray',plates:times(4,{'tree-ring-weight':1}),when:'By 4 Dec',needs:'brick',
   why:'The four segments that each hold a brick: front, back, left and right of the tree.'},
  {id:'foot',name:'Post feet',plates:times(9,{'fence-foot':1}),when:'By 4 Dec',needs:'brick',
