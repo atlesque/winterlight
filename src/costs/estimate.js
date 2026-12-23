@@ -6,17 +6,24 @@ import {PRICES as P,WATTS_PER_PIXEL,PSU_LOAD,PSU_WATTS,PORT_PIXELS,PORTS_PER_CON
 // The cost model: every prop on our house (one per channel of the original),
 // with its real pixel count and frame length from src/props.js, priced as
 // 12 V WS2811 pixels on the mounts below. The facade's controller box sits on
-// a wall board inside the garage, about a metre in from the brick jamb right
-// of the garage door (`box`), where every facade chain leaves the garage. The
+// a wall board low inside the garage, beside the door. Every cable leaves the garage along the floor
+// and out under the garage door's rubber flap at its right-hand end, with no
+// hole drilled; outside it turns onto the brick pier right of the door and goes
+// up from the ground (`box`), where every facade chain starts. The
 // garden's controller box stands outside in an IP65 box just inside the ground
 // strip, behind the front-left bush, so the garden chains start there; only a
-// mains and a network cable run to it from the garage, over the front door
-// and down beside it (`feed`), so the door and the path stay clear. Props of a
+// mains and a network cable run to it from the garage, out under the garage
+// door, up the pier, over the front door and down beside it (`feed`), so the
+// front door and the path stay clear. Props of a
 // group are wired in a chain, from where one prop's data ends to where the next
 // one's starts.
-const EXIT=[HOUSE.garageWidth-.15,1,.03],OVER_DOOR=2.55,GARDEN_X=HOUSE.entry.maxX+.1;
-// Metres of cable inside the garage, from the facade board to the hole.
-export const INDOOR=1;
+const EXIT=[HOUSE.garageWidth-.15,.04,.03],OVER_DOOR=2.55,GARDEN_X=HOUSE.entry.maxX+.1;
+// Metres of cable inside the garage: the facade board hangs low on the right-hand
+// wall, its front edge at the corner beside the garage door, so a lead drops
+// about 40 cm to the floor and runs about 20 cm to the door. This keeps the
+// facade's power injection runs within the 40 m of red and black 4 mm² and the
+// 22 m of 2 × 4 mm² rubber cable on hand (src/wiring/boxes.js INJECT).
+export const INDOOR=.6;
 export const GARDEN_BOX=[5.75,.3,2.2];
 export const ZONES={
  facade:{name:'Facade box',where:'in the garage, on a wall board',box:EXIT,via:[],indoor:INDOOR},

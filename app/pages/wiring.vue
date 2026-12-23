@@ -87,7 +87,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
             <title id="diagram-title">Wiring diagram: the garage with the show computer, switch and facade box, the garden box outdoors, and each controller port's chain of props</title>
             <rect :x="GARAGE.x" :y="GARAGE.y" :width="GARAGE.w" :height="GARAGE.h" rx="18" class="garage" />
             <text :x="GARAGE.x+16" :y="GARAGE.y+26" class="t-room">GARAGE</text>
-            <text :x="GARAGE.x+GARAGE.w-8" :y="GARAGE.y+26" class="t-dim" text-anchor="end">through the wall to the props →</text>
+            <text :x="GARAGE.x+GARAGE.w-8" :y="GARAGE.y+26" class="t-dim" text-anchor="end">under the garage door to the props →</text>
             <g v-for="(o,i) in yards" :key="`y${i}`">
               <rect :x="o.x" :y="o.y" :width="o.w" :height="o.h" rx="18" class="yard" />
               <text :x="o.x+16" :y="o.y+18" class="t-room yard-label">GARDEN · IP65 BOX</text>
@@ -154,7 +154,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
       <section v-for="z in zones" :id="z.id" :key="z.id" class="glass box-card">
         <h2>{{ z.name }}</h2>
         <p v-if="z.outdoor" class="led">Outdoors, for {{ z.feeds }}: one {{ parts.controller.split(' (')[0] }} and {{ z.psus.length }} power supplies in an IP65 box on two bricks behind the front-left bush, fed by an outdoor mains cable from the power strip and an outdoor network cable from the switch. Cable lengths run from the box.</p>
-        <p v-else class="led">In the garage, for {{ z.feeds }}: one {{ parts.controller.split(' (')[0] }} and {{ z.psus.length }} power supplies on a wall board, a patch cable to the switch and a plug in the power strip. Cable lengths run from the board, out through the jamb.</p>
+        <p v-else class="led">In the garage, for {{ z.feeds }}: one {{ parts.controller.split(' (')[0] }} and {{ z.psus.length }} power supplies on a wall board, a patch cable to the switch and a plug in the power strip. Cable lengths run from the board, down to the floor and out under the garage door's rubber flap.</p>
         <div class="table-scroll">
           <table>
             <thead><tr><th>Port</th><th>Chain, in data order</th><th class="num">Pixels</th><th class="num">Cable</th><th>Power injection</th><th class="num">Supply</th></tr></thead>
@@ -213,14 +213,14 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
         <p class="ends">{{ ENDS }}</p>
         <article id="run" class="glass box-card" aria-labelledby="h-run">
           <h3 id="h-run">The cables from the garage to the garden box</h3>
-          <p class="led">The mains cable and the Cat6 take the same route, about {{ cutRun }} m each, so the 15 m of 3G2.5 and the 20 m of Cat6 leave room to spare. Measure the route with a string before cutting, fit the mains plug only once the cable is through the gland and the jamb hole, and thread the Cat6 bare and fit its field plugs after.</p>
+          <p class="led">The mains cable and the Cat6 take the same route, about {{ cutRun }} m each, so the 15 m of 3G2.5 and the 20 m of Cat6 still fit, with about {{ 15-cutRun }} m and {{ 20-cutRun }} m to spare. Both go out under the garage door's rubber flap with the facade cables, so the door closes on bare cable only: keep plugs and joints off the threshold. Measure the route with a string before cutting, fit the mains plug only once the cable is through the gland and under the door, and thread the Cat6 bare and fit its field plugs after.</p>
           <div class="table-scroll"><table class="run-table">
             <caption class="sr-only">Cable route from the garage to the garden box, from the 3D model</caption>
             <thead><tr><th scope="col">Stretch</th><th scope="col" class="num">Length</th></tr></thead>
             <tbody>
               <tr v-for="r in RUN" :key="r.stretch"><td>{{ r.stretch }}</td><td class="num">{{ r.m.toFixed(1) }} m</td></tr>
               <tr class="sum"><td>Route</td><td class="num">{{ routeM.toFixed(1) }} m</td></tr>
-              <tr><td>Drip loops at the hole and under the box, and the tail inside the box</td><td class="num">about {{ RUN_SLACK }} m</td></tr>
+              <tr><td>Drip loops outside the garage door and under the box, and the tail inside the box</td><td class="num">about {{ RUN_SLACK }} m</td></tr>
               <tr class="sum"><th scope="row">Cut each cable to</th><td class="num">about {{ cutRun }} m</td></tr>
             </tbody>
           </table></div>
@@ -228,7 +228,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
       </section>
 
       <section class="wiring-notes">
-        <div class="glass"><UIcon name="i-lucide-cable" class="card-icon" /><h3>Data</h3><p>Each prop group is one chain on one port: out of its box to the first prop, then from where one prop's data ends to where the next starts, on xConnect 18 AWG extensions with a pigtail pair per prop. Facade chains leave the garage through the jamb and go up the wall; garden chains run along the ground strip from the box behind the bush. The longest lead is about {{ LONGEST_RUN }} m, well under the 15 m where a null pixel is needed. The tree strands and mini-tree spokes are wired up one and down the next, the outlines start at the garage door, and the eave strip at its right end.</p></div>
+        <div class="glass"><UIcon name="i-lucide-cable" class="card-icon" /><h3>Data</h3><p>Each prop group is one chain on one port: out of its box to the first prop, then from where one prop's data ends to where the next starts, on xConnect 18 AWG extensions with a pigtail pair per prop. Facade chains leave the garage under the garage door's rubber flap and go up the brick pier beside it; garden chains run along the ground strip from the box behind the bush. The longest lead is about {{ LONGEST_RUN }} m, well under the 15 m where a null pixel is needed. The tree strands and mini-tree spokes are wired up one and down the next, the outlines start at the garage door, and the eave strip at its right end.</p></div>
         <div class="glass"><UIcon name="i-lucide-zap" class="card-icon" /><h3>Power</h3><p>12 V, two Mean Well supplies per controller, each kept under {{ pct(parts.psuLoad) }} load at full white. Every {{ parts.injectEvery }} pixels a T-splitter takes a run from the chain's supply. On the facade that is red and black 4 mm² for the near points and 2 × 4 mm² outdoor cable for the upper strip and the S, joined with Wagos in a gel box; in the garden a short xConnect extension plugs straight in. The regulated strings go on the facade's strips, outlines and letters, which hold full brightness on their leads.</p></div>
         <div class="glass"><UIcon name="i-lucide-network" class="card-icon" /><h3>Network and music</h3><p>The Pi runs Falcon Player and sends E1.31/DDP to both controllers through the switch: a patch cable to the facade controller, and a 15 m outdoor cable to the garden box. Reserve fixed IP addresses for the Pi and both controllers. The car FM transmitter runs from a 12 V supply, on the street side of the garage and not in a metal box.</p></div>
         <div class="glass"><UIcon name="i-lucide-shield-alert" class="card-icon" /><h3>Mains</h3><p>Everything plugs into one power strip in the garage, and that into socket S through a plug-in 30 mA RCD (PRCD): the socket itself has no working 30 mA RCD. The garden box's 15 m of H07RN-F rubber cable plugs into the same strip, so it is behind the RCD too; no plug or coupler lies on the ground. Fuse every 12 V output, and keep the plug out while wiring.</p></div>
