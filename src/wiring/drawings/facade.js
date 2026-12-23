@@ -14,8 +14,8 @@ export function facadeDrawing(){
  k.trace('b58','PSU B → F5 (10 A) → the Baldrick\'s right input, ports 5–8');
  k.trace('tie','0 V tie between the two supplies');
  k.trace('lan','Network: Pi 4, Baldrick, switch, router and the Cat6 to the garden box');
- k.trace('garden','The garden box feed: 3G2.5 from the power strip through the jamb');
- for(const [id,[n,f,s,w]] of Object.entries(INJ))k.trace(id,id==='fm'?`FM transmitter lead: ${s} → ${f}, 0 V from ${w}`:`Power injection at ${n}: ${s} → ${f}, return to ${w}, out through the jamb`);
+ k.trace('garden','The garden box feed: 3G2.5 from the power strip, out under the garage door');
+ for(const [id,[n,f,s,w]] of Object.entries(INJ))k.trace(id,id==='fm'?`FM transmitter lead: ${s} → ${f}, 0 V from ${w}`:`Power injection at ${n}: ${s} → ${f}, return to ${w}, out under the garage door`);
  for(const [p,[n,b]] of Object.entries(PORT))k.trace(`p${p}`,`Port ${p} (${n}): its pigtail out to the extensions, powered from ${b==='a14'?'PSU A through F1':'PSU B through F5'}`);
  // Board
  k.rect(px(0),py(0),600*S,400*S,{rx:6,cls:'wood'});
@@ -129,13 +129,13 @@ export function facadeDrawing(){
  k.rect(px(0),py(sy),330*S,40*S,{rx:6,cls:'blk mains-blk',...M,label:'Power strip behind the RCD'});
  const plug={0:['mains'],1:['mains'],2:['garden'],3:['lan'],4:['lan']};
  ['PSU A','PSU B','garden box feed','Pi 4 USB-C','switch'].forEach((t,i)=>{const cx=20+i*62;k.circle(px(cx+20),py(sy+20),13*S,{cls:'socket',nets:plug[i],label:`Power strip socket: ${t}`});k.text(px(cx+20),py(sy+50),t,{anchor:'middle',size:11});});
- k.text(px(340),py(sy+24),'power strip, below the board · RCD into socket S',{size:13,cls:'tx muted'});
- k.path(pts([[164,sy],[164,sy-8],[600,sy-8]]),{cls:'w-mains',sw:6,nets:['garden'],label:'Garden box feed: H07RN-F 3G2.5 through the jamb'});
+ k.text(px(340),py(sy+24),'power strip, beside the board, off the floor · RCD into socket S',{size:13,cls:'tx muted'});
+ k.path(pts([[164,sy],[164,sy-8],[600,sy-8]]),{cls:'w-mains',sw:6,nets:['garden'],label:'Garden box feed: H07RN-F 3G2.5 out under the garage door'});
  k.text(px(603),py(sy-6),'3G2.5 to the garden box',{size:11,nets:['garden']});
  k.path(pts([[206,sy],[206,sy-14],[560,sy-14],[560,196]]),{cls:'w-thin',sw:2,dash:'4,3',...L,label:'Pi 4 USB-C power supply'});
  k.path(pts([[268,sy],[268,sy-20],[570,sy-20],[570,100]]),{cls:'w-thin',sw:2,dash:'4,3',...L,label:'Switch power adapter'});
  k.rect(px(600),py(-2),4,410*S,{cls:'edge'});
- k.text(px(600)+8,py(-14),'→ about 1 m to the two jamb holes',{size:13,weight:700,cls:'tx edge-tx'});
+ k.text(px(600)+8,py(-14),'→ down to the floor, about 0.5 m to the garage door, out under its flap',{size:13,weight:700,cls:'tx edge-tx'});
  // Notes column
  const LX=1255;
  k.text(LX,100,'Ports (new plan)',{size:19,weight:700});

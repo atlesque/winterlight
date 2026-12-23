@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {estimate,ALL} from '../src/costs/estimate.js';
 import {PSU_WATTS,PSU_LOAD,PORT_PIXELS,PORTS_PER_CONTROLLER} from '../src/costs/catalog.js';
 import {WIRING} from '../src/wiring/plan.js';
+import {INJECT,RUN,RUN_SLACK} from '../src/wiring/boxes.js';
 
 const e=estimate(ALL);
 test('the wiring plan wires every prop of the cost model once',()=>{
@@ -61,4 +62,13 @@ test('every letter is wired from its left half, so the lead from the previous le
   const xs=c.bulbs.map(b=>b.pos[0]),mid=(Math.min(...xs)+Math.max(...xs))/2;
   assert.ok(c.bulbs[0].pos[0]<=mid+1e-9,c.name);
  }
+});
+
+test('the facade power injection fits the cable on hand, with every cable out under the garage door',()=>{
+ // Two wires a run on the red and black, one two-core cable a run on the rubber cable.
+ assert.ok(INJECT.nearM<=INJECT.redBlack,`red and black: ${INJECT.nearM} of ${INJECT.redBlack} m`);
+ assert.ok(INJECT.farM<=INJECT.rubber,`2 × 4 mm² rubber cable: ${INJECT.farM} of ${INJECT.rubber} m`);
+ assert.ok(INJECT.near.length+INJECT.far.length>0);
+ // The garden feed still fits the 15 m of mains cable.
+ assert.ok(Math.ceil(RUN.reduce((s,r)=>s+r.m,0)+RUN_SLACK)<=15);
 });

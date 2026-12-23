@@ -3,20 +3,36 @@
 // fuses and cut list, and the cable run between them. Drawn on 18 Dec 2026
 // from the parts on hand; sizes marked "about" are estimates to check.
 
+import {estimate,ALL,DEFAULTS,ZONES} from '../costs/estimate.js';
+
+// The facade's power injection runs from the cost model, nearest first. The
+// 40 m of red and black 4 mm² (two wires a run) covers the nearest ones, as on
+// the runbook; the rest go on the 22 m of H07RN-F 2 × 4 mm² (one cable a run).
+const RED_BLACK_M=40,RUBBER_M=22;
+const FULL=estimate(ALL,DEFAULTS);
+const RUNS=FULL.groups.filter(g=>g.zone==='facade').flatMap(g=>g.injectRuns.map(r=>({...r,group:g.name}))).sort((a,b)=>a.m-b.m);
+const near=[];{let used=0;for(const r of RUNS){if(used+2*r.m>RED_BLACK_M)break;near.push(r);used+=2*r.m;}}
+const far=RUNS.slice(near.length);
+const runName=r=>/^Letter/.test(r.prop)?`letter ${r.prop.split('· ')[1]}`:r.group.toLowerCase();
+const list=rs=>rs.map(runName).join(', ').replace(/, ([^,]*)$/,' and $1');
+export const INJECT={near,far,nearM:near.reduce((t,r)=>t+2*r.m,0),farM:far.reduce((t,r)=>t+r.m,0),redBlack:RED_BLACK_M,rubber:RUBBER_M};
+const INJECT_CABLE=`${list(near)[0].toUpperCase()+list(near).slice(1)}: red and black 4 mm² (${INJECT.nearM} of ${RED_BLACK_M} m). ${list(far)[0].toUpperCase()+list(far).slice(1)}: H07RN-F 2 × 4 mm², brown +12 V, blue 0 V (${INJECT.farM} of ${RUBBER_M} m)`;
+const INJECT_CUTS=RUNS.map(r=>`${runName(r)} ${r.m} m`).join(', ');
+
 const R='red 4 mm²',B='black 4 mm²',P12='+12 V',Z='0 V';
 const w=(id,route,cable,volts,cut)=>({id,route,cable,volts,cut});
 
 export const BOXES=[
  {id:'facade',name:'Facade board in the garage',
-  alt:'Facade board drawn to scale: a 600 by 400 mm plywood board with two LRS-350-12 supplies side by side at the top left, an SD-6 fuse holder under each, the Baldrick 8 to their right, and the switch and Pi 4 at the top right. The power strip and RCD sit below the board, and every lead leaves on the right toward the jamb holes.',
-  lead:'A 600 × 400 mm plywood board on the garage wall, about 1 m left of the jamb holes, with the facade controller (192.168.1.201), its two supplies, the Pi 4 and the switch. Everything leaves on the right toward the holes. The power strip sits below the board behind the plug-in RCD and takes five plugs: both supplies, the garden box feed, the Pi and the switch.',
+  alt:'Facade board drawn to scale: a 600 by 400 mm plywood board with two LRS-350-12 supplies side by side at the top left, an SD-6 fuse holder under each, the Baldrick 8 to their right, and the switch and Pi 4 at the top right. The power strip and RCD sit beside the board, and every lead leaves on the right, down to the floor and out under the garage door.',
+  lead:'A 600 × 400 mm plywood board low on the garage\'s right-hand wall, its front edge at the corner beside the garage door and its bottom edge about 30 cm off the floor, with the facade controller (192.168.1.201), its two supplies, the Pi 4 and the switch. Everything drops to the floor and runs the half metre to the door, where it goes out under the door\'s rubber flap. No hole is drilled. The power strip sits beside the board, off the floor, behind the plug-in RCD and takes five plugs: both supplies, the garden box feed, the Pi and the switch.',
   parts:[
    {part:'PSU A and PSU B (LRS-350-12)',size:'215 × 115 × 30 each',where:'Top left, side by side, terminals pointing down'},
    {part:'SD-6 fuse holders',size:'about 95 × 38 each',where:'Under each supply, inputs on top'},
    {part:'Baldrick 8',size:'117 × 74',where:'Right of the fuse holders, ports at the bottom'},
    {part:'5-port switch',size:'depends on the model',where:'Top right'},
    {part:'Pi 4 in the FLIRC case, USB sound card',size:'92 × 66',where:'Under the switch'},
-   {part:'Power strip and RCD',size:'',where:'Below the board'},
+   {part:'Power strip and RCD',size:'',where:'Beside the board, off the floor'},
   ],
   fuses:'F1 20 A to the Baldrick input for ports 1–4, F2 5 A injection upper strip, F3 5 A injection windows, F4 5 A FM transmitter lead. F5 10 A to the Baldrick input for ports 5–8, F6 7.5 A injection letter P, F7 7.5 A injection letter L, F8 5 A injection letter S.',
   regroup:'PSU A: port 1 upper strip, 2 lower strip, 3 windows, 4 peace sign. PSU B: port 5 letters, 6 circles.',
@@ -40,8 +56,8 @@ export const BOXES=[
    w('D15','PSU B −V → Wago W−B (returns: letters)',B,Z,'25 cm'),
    w('D16','W−B → W−B2 (link for the third letter return)',B,Z,'10 cm'),
    w('D17','W−A → W−A2 (link for the FM transmitter\'s 0 V)',B,Z,'10 cm'),
-   w('Injection','Fuse output (+) and W−A or W−B (0 V) → out through the jamb to the T-splitters','Windows, letters P and L: red and black 4 mm². Upper strip, letter S: H07RN-F 2 × 4 mm², brown +12 V, blue 0 V','+12 V and 0 V','5, 6, 7, 11 and 9 m'),
-   w('Data','Port pigtails 1–6 → xConnect extensions through the jamb','xConnect 18 AWG','data and +12 V from the port','pigtail as is'),
+   w('Injection','Fuse output (+) and W−A or W−B (0 V) → down to the floor and out under the garage door to the T-splitters',INJECT_CABLE,'+12 V and 0 V',INJECT_CUTS),
+   w('Data','Port pigtails 1–6 → xConnect extensions out under the garage door','xConnect 18 AWG','data and +12 V from the port','pigtail as is'),
    w('FM lead','F4 and W−A2 → 12 V socket lead to the transmitter','the socket lead\'s own cable','+12 V, fused 5 A','as it comes'),
    w('Network','Pi and Baldrick → switch; switch → home router; switch → Cat6 to the garden box','patch cables, Cat6 burial cable','network','patch cables at hand'),
   ]},
@@ -89,8 +105,9 @@ export const BOXES=[
 
 // The two cables from the garage to the garden box, from the 3D model.
 export const RUN=[
- {stretch:'Power strip to the jamb hole, inside the garage',m:1.0},
- {stretch:'Up the facade from the hole to 2.55 m',m:1.6},
+ {stretch:'Power strip down to the floor and along it to the garage door, inside',m:ZONES.facade.indoor},
+ {stretch:'Out under the garage door\'s rubber flap to the foot of the pier',m:0.2},
+ {stretch:'Up the pier from the ground to 2.55 m',m:2.5},
  {stretch:'Across, over the front door',m:2.7},
  {stretch:'Down beside the door to the ground',m:2.5},
  {stretch:'Along the ground to the box behind the front-left bush',m:2.2},

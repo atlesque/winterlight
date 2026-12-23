@@ -8,8 +8,8 @@ import {OWN_CHANNELS} from '../props.js';
 // power supplies; every prop group is one chain on one controller port, wired
 // from the box to the first prop and prop to prop; a chain gets power injected
 // every INJECT_EVERY pixels. The facade box sits in the garage with the show
-// computer and switch, so its chains leave through the brick jamb next to the
-// garage door; the garden box stands outdoors behind the front-left bush, fed
+// computer and switch, so its chains leave along the floor and out under the
+// garage door's rubber flap, then go up the brick pier right of the door; the garden box stands outdoors behind the front-left bush, fed
 // with mains and network from the garage, and its chains start there.
 const FULL=estimate(ALL,DEFAULTS);
 const byId=Object.fromEntries(OWN_CHANNELS.map(c=>[c.id,c]));
@@ -18,8 +18,9 @@ const round1=v=>Math.round(v*10)/10;
 // One colour per controller port, shared by the 3D model and the diagram.
 export const PORT_COLORS=['#f6c75a','#5ec8f0','#b48cff','#ff8fb1','#7ee081','#ff9d4d','#4fd1c5','#e6e96b','#9fb4ff','#f07167'];
 export const WIRE_COLORS={power:'#ff4d3d',network:'#4a9dff',mains:'#ff9a2e'};
-// Where the cables leave the garage: through the brick jamb right of the
-// garage door, the cost model's start for every facade chain and for the garden box's feed.
+// Where the cables leave the garage: under the garage door's rubber flap at its
+// right-hand end, then onto the foot of the brick pier beside it, the cost
+// model's start for every facade chain and for the garden box's feed. No hole is drilled.
 export const HUB={name:'Garage',where:'the facade box, the show computer and the switch',exit:ZONES.facade.box};
 
 // Cables follow the walls and the ground in straight runs: on the facade they
@@ -37,7 +38,7 @@ function fromBox(zone,to,offset=0){
  const b=ZONES[zone].box,e=ZONES[zone].outdoor?[b[0]+offset,b[1],b[2]]:[b[0],b[1]+offset,b[2]];
  return route(e,to);
 }
-// The garden box's mains and network feed from the garage: over the front door and down beside it.
+// The garden box's mains and network feed from the garage: out under the garage door, up the pier, over the front door and down beside it.
 // Which port and power supply each chain gets. The Baldrick's left power input
 // feeds ports 1–4 and the right one ports 5–8, and a chain must share a supply
 // with its power injections, or the two supplies push current into each other

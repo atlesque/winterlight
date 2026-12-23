@@ -109,7 +109,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
             <path :d="curve(SWITCH.x+SWITCH.w,SWITCH.y+30,FACADE.x,FACADE.y+40)" :stroke="C.data" class="wire" />
             <text :x="SWITCH.x+SWITCH.w+6" :y="SWITCH.y+56" class="t-wire" :fill="C.data">patch</text>
             <path :d="toGarden" :stroke="C.data" class="wire" />
-            <text :x="(SWITCH.x+GARDEN.x)/2+60" :y="H-54" class="t-wire" :fill="C.data" text-anchor="middle">15 m network cable, out through the jamb · DDP</text>
+            <text :x="(SWITCH.x+GARDEN.x)/2+60" :y="H-54" class="t-wire" :fill="C.data" text-anchor="middle">20 m network cable, out under the garage door · DDP</text>
             <path :d="`M${PI.x+PI.w},${SOUND.y+30} H${SOUND.x}`" :stroke="C.audio" class="wire" />
             <text :x="PI.x+PI.w+6" :y="SOUND.y+24" class="t-wire" :fill="C.audio">USB</text>
             <path :d="`M${SOUND.x+60},${SOUND.y+SOUND.h} V${FM.y}`" :stroke="C.audio" class="wire" />
@@ -180,7 +180,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
                 <text :x="box.x+34" :y="p.y" class="t-port">{{ p.n }} · {{ p.name }}</text>
                 <text :x="box.x+box.w-14" :y="p.y" class="t-dim" text-anchor="end">{{ p.pixels }} px</text>
               </g>
-              <text :x="box.x+16" :y="box.y+box.h-12" class="t-dim">{{ ctrl.outdoor?'chains run along the ground strip':'chains leave through the jamb' }}</text>
+              <text :x="box.x+16" :y="box.y+box.h-12" class="t-dim">{{ ctrl.outdoor?'chains run along the ground strip':'chains leave under the garage door' }}</text>
             </g>
           </svg>
         </div>
