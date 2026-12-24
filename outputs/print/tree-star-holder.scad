@@ -3,7 +3,7 @@
 // notch's V; tie it through two 5 mm holes drilled in the coro. Print as is,
 // sleeve down, no supports.
 include <lib.scad>
-pole_d = 33.7;   // 1" galva pipe from GAMMA (B299635); measure yours and adjust
+pole_d = 33.0;   // hole = pole_d + 1.2 = 34.2 mm, the tightest ring of the 24 Dec fit test that slid over the GAMMA pipe
 coro_t = 3;
 star_r = 200;      // the star's outer radius (model)
 band = 50;         // width of the coro band round the star
