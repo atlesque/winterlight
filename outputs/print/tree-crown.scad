@@ -7,7 +7,7 @@ strands = 16;
 r_base = 420;    // strand radius on the ground (the model's 42 cm)
 r_hub = 100;     // strand radius at the hub: 16 channels of 30 mm strip need this much room
 height = 2500;   // ground to hub, the model's tree height
-pole_d = 33.7;   // 1" galva pipe from GAMMA (B299635); measure yours and adjust
+pole_d = 33.0;   // hole = pole_d + 1.2 = 34.2 mm, the tightest ring of the 24 Dec fit test that slid over the GAMMA pipe
 ch_h = 36;
 tilt = atan((r_base - r_hub)/height);
 plate = 5;

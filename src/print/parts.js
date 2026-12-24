@@ -43,7 +43,7 @@ export const GRAMS_PER_HOUR=25;
 // Measure these before printing; each part adds its own clearance (0.4 mm a side),
 // so enter the size as measured.
 export const MEASURE=[
- {what:'Tree pole',has:'1-inch galvanised pipe from GAMMA, 33.7 mm',drawn:'33.7 mm (hole 34.9 mm)',where:'pole_d in tree-crown.scad and tree-star-holder.scad',parts:'Crown hub, star holder'},
+ {what:'Tree pole',has:'1-inch galvanised pipe from GAMMA, measured about 34.4 mm',drawn:'hole 34.2 mm (pole_d 33.0), fitted on 24 Dec',where:'pole_d in tree-crown.scad and tree-star-holder.scad',parts:'Crown hub, star holder'},
  {what:'Mounting strip',has:'LEDshows strip, arrived: 30 mm wide',drawn:'30 × 1.54 mm',where:'strip_w and strip_t in lib.scad',parts:'Every strip channel'},
  {what:'Coro',has:'3 mm sheets, arrived 19 Nov',drawn:'3 mm',where:'coro_t in cane-base.scad and tree-star-holder.scad',parts:'Cane base, star holder'},
  {what:'Brick',has:'Rupelblock from GAMMA Brugge-Sint-Pieters, 19 × 9 × 6.5 cm (decided 23 Dec)',drawn:'19 × 9 × 6.5 cm',where:'brick_l, brick_w and brick_h in lib.scad',parts:'Cane base, post foot, weighted ring segment',note:'Measure one brick before the test foot: they vary a few millimetres, and the trays allow 3 mm a side.'},
@@ -119,7 +119,7 @@ export const PLATES=[
  {id:'ring',name:'Tree ring segments',plates:[{'tree-ring':5},{'tree-ring':5},{'tree-ring':3}],when:'By 28 Nov',
   why:'The plain segments of the tree\'s base ring, five to a plate: 12 needed and a spare.'},
  {id:'hub',name:'Crown hub and star holder',plates:[{'tree-crown':1},{'tree-star-holder':1}],when:'By 28 Nov',needs:'pole',
-  why:'Both slide over the pole. Drawn for the 33.7 mm 1-inch pipe from GAMMA (hole 34.9 mm); measure yours with a caliper and change pole_d in both files if it differs. Brim on the star holder. With the 30 mm strip the hub is too wide to share a plate, so they print one after the other.'},
+  why:'Both slide over the pole. The hole is 34.2 mm, the tightest ring of the pole-gauge fit test that slid over the GAMMA pipe on 24 Dec; for another pipe, print pole-gauge.scad first and set pole_d to the ring that fits minus 1.2 mm. Brim on the star holder. With the 30 mm strip the hub is too wide to share a plate, so they print one after the other.'},
  {id:'test-foot',name:'Test plate: one post foot',plates:times(1,{'fence-foot':1}),when:'Once the brick is known',test:true,needs:'brick',
   why:'Checks that the brick drops into a tray and that a post fits the socket. The trays are drawn for the 19 × 9 × 6.5 cm Rupelblock; if the measured brick differs, change brick_l, brick_w and brick_h in lib.scad and export this and the next steps again.'},
  {id:'ring-weight',name:'Ring segments with brick tray',plates:times(4,{'tree-ring-weight':1}),when:'By 4 Dec',needs:'brick',
