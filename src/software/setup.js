@@ -82,3 +82,11 @@ export const STEPS=[
 // site's Worker, which only stores ids it knows.
 export const SETUP_GUIDE_KEY='setup';
 export const SETUP_TICK_IDS=STEPS.flatMap(s=>s.tasks.map(t=>`${SETUP_GUIDE_KEY}/${s.id}/${t.id}`));
+// Done already, so these start ticked on the setup page (docs/raspberry-pi.md):
+// the Pi 4 flashed with FPP 10.5 on 12 Dec and set up on DHCP with a reserved
+// address, Brussels time and Player mode; its DDP outputs and the show file and
+// playlist in place; the facade Baldrick on .201 since 19 Dec, its ports in the
+// new order since 20 Dec. Still open: the audio card, the garden Baldrick, a
+// played show, the schedule, the FM tuning, the card backup and the test run.
+const SETUP_DONE={flash:['download','write','boot','open','wizard'],pi:['network','time','mode'],baldrick:['facade-ip','facade-ports'],outputs:['rows','restart','check'],show:['upload','playlist']};
+export const SETUP_PRESET=Object.entries(SETUP_DONE).flatMap(([s,ts])=>ts.map(t=>`${SETUP_GUIDE_KEY}/${s}/${t}`));

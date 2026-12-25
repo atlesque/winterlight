@@ -66,3 +66,12 @@ The web page talks to a small JSON API on the board. Useful for scripted tests (
 | `POST /turnip_ota/start_update` | Over-the-air firmware update, body `{"format_storage":false}`. The board is offline for a few minutes and keeps its settings and IP. |
 
 On firmware v3.1 the test endpoint was `/test_config` and `test_ports` took `"all"` or `"1,2,"`.
+
+## Tested so far
+
+Kept in step with `RESULTS` in `src/bench/bench.js` (the bench test page).
+
+* **19 Dec:** the facade Baldrick on 192.168.1.201 (firmware 3.8.17) lit the first strings: data male to female, colour order RGB.
+* **20 Dec:** the Pi 4 drove it over DDP with `show.fseq` in port order. Red, green and blue on the peace sign, the letters and the circles, each on its own; 300 packets, none dropped.
+* **22 Dec:** all 12 mini trees chained on one port (600 pixels) light with power injected every 3 trees (trees 4, 7 and 10, about every 150 pixels). Some trees are strung in reverse, which doesn't show. The show runs at 100%, with 70% as the fallback.
+* **Still to do:** the strings are tested prop by prop as they are built rather than in the five bench rounds, and the garden Baldrick still needs 192.168.1.202.

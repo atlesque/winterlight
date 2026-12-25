@@ -7,17 +7,21 @@
 // The Worker only takes ids listed in src/guides/index.js. Without it (not
 // signed in through Cloudflare Access, npm run dev, previews) ticks fall back
 // to this browser's storage. The open step is always kept per browser.
+//
+// `preset` lists tasks that start ticked (work already done, like the runbook's
+// orders). A stored untick, shared or in this browser, still wins over it.
 const API='/api/runbook',CHUNK=150;
 
-export function useGuideTicks(storageKey,ids){
- const valid=new Set(ids),LOCAL=`winterlight-guide-${storageKey}`;
+export function useGuideTicks(storageKey,ids,preset=[]){
+ const valid=new Set(ids),LOCAL=`winterlight-guide-${storageKey}`,PRESET=preset.filter(k=>valid.has(k));
  const done=reactive({});
  const step=ref(null);
  // 'loading', 'shared' (every device) or 'local' (this browser only).
  const mode=ref('loading'),status=ref('');
  const read=()=>{try{return JSON.parse(localStorage.getItem(LOCAL)||'null');}catch{return null;}};
- const save=()=>{try{localStorage.setItem(LOCAL,JSON.stringify({done:mode.value==='shared'?[]:Object.keys(done).filter(k=>done[k]),step:step.value}));}catch{}};
- const apply=state=>{for(const k of Object.keys(done))delete done[k];for(const [k,v] of Object.entries(state||{}))if(v&&valid.has(k))done[k]=true;};
+ const save=()=>{const local=mode.value!=='shared';try{localStorage.setItem(LOCAL,JSON.stringify({done:local?Object.keys(done).filter(k=>done[k]):[],off:local?PRESET.filter(k=>!done[k]):[],step:step.value}));}catch{}};
+ // state maps ids to true or false; an id it leaves out falls back to the preset.
+ const apply=state=>{state=state||{};for(const k of Object.keys(done))delete done[k];for(const k of valid)if(k in state?state[k]:PRESET.includes(k))done[k]=true;};
  async function send(change){
   const r=await fetch(API,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({done:change}),redirect:'manual'});
   if(!r.ok)throw new Error(`HTTP ${r.status}`);
@@ -30,7 +34,7 @@ export function useGuideTicks(storageKey,ids){
   return state;
  }
  async function change(c){
-  const before={...done};
+  const before=Object.fromEntries([...valid].map(k=>[k,!!done[k]]));
   for(const [k,v] of Object.entries(c))v?done[k]=true:delete done[k];
   if(mode.value!=='shared'){save();return;}
   try{apply(await sendAll(c));status.value='';}
@@ -51,7 +55,7 @@ export function useGuideTicks(storageKey,ids){
    save();
   }catch{
    mode.value='local';
-   apply(Object.fromEntries((local?.done||[]).map(k=>[k,true])));
+   apply({...Object.fromEntries((local?.off||[]).map(k=>[k,false])),...Object.fromEntries((local?.done||[]).map(k=>[k,true]))});
   }
  });
  const toggle=id=>{if(valid.has(id))change({[id]:!done[id]});};

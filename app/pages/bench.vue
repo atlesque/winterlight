@@ -1,6 +1,6 @@
 <script setup>
 import {benchDrawing} from '~~/src/wiring/drawings/bench.js';
-import {BAGS,STRING_FACTS,BOARD,WIRING,ROUNDS,EACH_ROUND,CHECKS,LISTING,LOG_FILE} from '~~/src/bench/bench.js';
+import {BAGS,STRING_FACTS,BOARD,WIRING,ROUNDS,EACH_ROUND,CHECKS,LISTING,LOG_FILE,RESULTS} from '~~/src/bench/bench.js';
 
 // The bench test: every pixel string through one Baldrick 8 on the table
 // before anything goes on the house. Content lives in src/bench/bench.js;
@@ -31,6 +31,13 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
       </section>
 
       <p class="callout warn" role="note"><UIcon name="i-lucide-triangle-alert" class="callout-icon" /><span><b>Set Test Mode's target to "configured".</b> With the target left empty the board shows test mode as running but sends black to every pixel: the string flashes for a moment when power arrives and then goes dark. It looks exactly like a wiring or direction fault, and cost us an afternoon on 19 Dec.</span></p>
+
+      <section class="glass card" aria-labelledby="h-results">
+        <h2 id="h-results">Tested so far</h2>
+        <dl class="facts">
+          <template v-for="r in RESULTS" :key="r.title"><dt>{{ r.date }}</dt><dd><b>{{ r.title }}.</b> <span v-html="r.html" /></dd></template>
+        </dl>
+      </section>
 
       <section class="glass card" aria-labelledby="h-strings">
         <h2 id="h-strings">The strings</h2>

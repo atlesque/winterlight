@@ -23,6 +23,14 @@ export const STRING_FACTS=[
  {term:'Spare end',html:'A string\'s far end can stay unplugged. Keep its contacts off metal: they carry 12 V.'},
 ];
 
+// What has been tested so far, newest last. Keep in step with docs/baldrick.md.
+export const RESULTS=[
+ {date:'19 Dec',title:'First controller up',html:'The facade Baldrick on <code>192.168.1.201</code>, firmware 3.8.17, lit the first strings: data runs male to female, and the colour order is <b>RGB</b>.'},
+ {date:'20 Dec',title:'Pi to controller',html:'The Pi 4 drove the facade Baldrick over DDP with <code>show.fseq</code> laid out in port order. Red, green and blue cycled on the peace sign, then the letters, then the circles, each on its own; the board took 300 packets and dropped none.'},
+ {date:'22 Dec',title:'Twelve mini trees in a chain',html:'All 12 trees, 600 pixels on one port, lit with power injected every 3 trees (about every 150 pixels, at trees 4, 7 and 10). Without injection the far trees dimmed at full white. A few trees were strung in reverse; each plays as one unit, so it doesn\'t show. The show runs at 100% brightness, with 70% as the fallback if it glares or the supplies run warm.'},
+ {date:'Still to do',title:'The other strings',html:'The five rounds below weren\'t run string by string: the strings are tested as each prop is built, and the test log fills in then. The garden Baldrick still needs its <code>.202</code> address.'},
+];
+
 // The controller as it was set up on the bench. No MAC addresses: the repo is public.
 export const BOARD=[
  {term:'Board',html:'ProPixeler Baldrick 8 v1.1, firmware <b>v3.8.17</b> (updated over the air from v3.1, settings kept)'},
