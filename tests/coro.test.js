@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {CORO_PROPS,CORO_SHEETS,CORO_PIECES,CORO_HOLES,SHEET} from '../src/coro.js';
+import {CORO_PROPS,CORO_SHEETS,CORO_PIECES,CORO_HOLES,SHEET,SHEET_GAP,BAND,coroPlaced} from '../src/coro.js';
 import {OWN_CHANNELS} from '../src/props.js';
 
 const byKind=k=>CORO_PROPS.find(p=>p.kind===k);
@@ -22,14 +22,33 @@ test('wire is soldered in only where the string can\'t reach',()=>{
  for(const k of ['peace','cane','star'])assert.deepEqual(byKind(k).extensions,[],k);
 });
 
-test('the pieces fit the sheets, and the sheets bought cover them',()=>{
+// Shortest distance between two segments (points are zero-length segments), in mm.
+const toSeg=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);};
+const segDist=([a,b],[c,d])=>Math.min(toSeg(a,c,d),toSeg(b,c,d),toSeg(c,a,b),toSeg(d,a,b));
+const segments=pl=>[...pl.lines.flatMap(l=>l.slice(1).map((q,i)=>[l[i],q])),...pl.bulbs.map(b=>[b,b])];
+
+test('the pieces fit the sheets without touching, and the sheets bought cover them',()=>{
  const placed=CORO_SHEETS.flatMap(s=>s.pieces).reduce((m,p)=>(m[p.kind]=(m[p.kind]||0)+1,m),{});
  for(const p of CORO_PROPS)assert.equal(placed[p.kind],p.cut,p.kind);
- for(const s of CORO_SHEETS){
-  assert.ok(s.width<=SHEET.w,`${s.width} mm`);
-  for(const p of s.pieces)assert.ok(p.h<=SHEET.h,p.kind);
- }
  assert.ok(CORO_SHEETS.length<=SHEET.bought);
+ CORO_SHEETS.forEach((s,si)=>{
+  const segs=s.pieces.map(p=>segments(coroPlaced(p.at)));
+  segs.forEach((a,i)=>{
+   const name=`sheet ${si+1} piece ${i+1}`;
+   for(const [x,y] of a.flat())assert.ok(x>=BAND/2+5&&y>=BAND/2+5&&x<=SHEET.w-BAND/2-5&&y<=SHEET.h-BAND/2-5,`${name} is off the sheet`);
+   for(let j=i+1;j<segs.length;j++){
+    let d=Infinity;for(const p of a)for(const q of segs[j])d=Math.min(d,segDist(p,q));
+    assert.ok(d-BAND>=SHEET_GAP-2,`${name} is ${Math.round(d-BAND)} mm from piece ${j+1}`);
+   }
+  });
+ });
+});
+
+test('the sheet plan gives four canes hooking each way',()=>{
+ // Cane 1 is the template (face up, drawn unflipped); even canes are traced face up
+ // (drawn as cane 1), odd ones face down (drawn flipped).
+ const canes=CORO_SHEETS.flatMap(s=>s.pieces).filter(p=>p.kind==='cane');
+ canes.forEach((c,i)=>assert.equal(c.at.flip,i>0&&i%2===0,`cane ${i+1}`));
 });
 
 test('every template has its full size and A4 PDF',()=>{

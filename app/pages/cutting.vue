@@ -105,11 +105,11 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
 
       <section class="block">
         <h2>Layout on the sheets</h2>
-        <p class="lead">Lay every template so the prop's up-down runs along the flutes: rain drains out of the channels, and the canes and the star are stiff where it counts. With the flutes along the {{ cm(SHEET.h) }} cm side, everything fits on {{ sheetsUsed }} sheets. If yours run along the {{ cm(SHEET.w) }} cm side, turn the layout: one circle per row, with canes in the gaps.</p>
+        <p class="lead">Lay every template so the prop's up-down runs along the flutes: rain drains out of the channels, and the canes and the star are stiff where it counts. With the flutes along the {{ cm(SHEET.h) }} cm side, everything fits on {{ sheetsUsed }} sheets: the circles sit diagonally, and pieces stand upside down or mirrored where that lets them nest into each other's gaps. That keeps the flutes right, and leaves one clean {{ cm(CORO_SHEETS.at(-1).offcut) }} × {{ cm(SHEET.h) }} cm offcut on the last sheet. If your flutes run along the {{ cm(SHEET.w) }} cm side instead, this plan doesn't fit as drawn: stand each prop along the flutes, nest the canes in the gaps, and use a third sheet rather than squeeze.</p>
         <div class="sheets">
           <figure v-for="(s,i) in CORO_SHEETS" :key="i" class="sheet glass">
             <CoroSheet :sheet="i" />
-            <figcaption><b>Sheet {{ i+1 }}</b> · {{ captions[i] }} · {{ cm(CORO_SHEETS[i].width) }} of {{ cm(SHEET.w) }} cm</figcaption>
+            <figcaption><b>Sheet {{ i+1 }}</b> · {{ captions[i] }} · {{ s.offcut>100?`${cm(s.offcut)} cm spare at the right`:'full' }}</figcaption>
           </figure>
         </div>
       </section>
@@ -203,7 +203,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
 .how{font-size:12px;line-height:1.6;color:#a3b3c3;margin:0 0 10px}
 .files{display:flex;flex-wrap:wrap;gap:8px;margin:0}
 .tip{font-size:12px;line-height:1.6;color:#8397a9;margin:12px 0 0;max-width:900px}
-.sheets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sheets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .sheet{margin:0;padding:12px}
 .guide-files{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12.5px;color:#a3b3c3}
 .guide-file{display:inline-flex;gap:8px;align-items:baseline}
