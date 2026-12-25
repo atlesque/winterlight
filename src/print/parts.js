@@ -6,7 +6,8 @@ import {OWN_CHANNELS} from '../props.js';
 // OpenSCAD source in tools/print/; `node tools/print/make.mjs` renders the STLs
 // into outputs/print/ with the sizes below, read off the same model as the show.
 export const BED={name:'Bambu Lab A1',x:256,y:256,z:256};
-export const FILAMENT={name:'Bambu Lab PETG Basic',density:1.27,rolls:6,grams:1000};
+// Six black rolls from the 6 Nov order, and a seventh from the Bambu Lab order of 20 Dec (arrived 23 Dec).
+export const FILAMENT={name:'Bambu Lab PETG Basic',density:1.27,rolls:7,grams:1000};
 // Slicer settings (Bambu Studio). The standard set is for the 0.4 mm nozzle the A1
 // ships with; the fast set swaps in the 0.6 mm nozzle, which cuts the print time by
 // about 40%. Three walls of a 0.6 mm line make the same 1.8 mm wall as four of 0.4 mm.
@@ -46,7 +47,7 @@ export const MEASURE=[
  {what:'Tree pole',has:'1-inch galvanised pipe from GAMMA, measured about 34.4 mm',drawn:'hole 34.2 mm (pole_d 33.0), fitted on 24 Dec',where:'pole_d in tree-crown.scad and tree-star-holder.scad',parts:'Crown hub, star holder'},
  {what:'Mounting strip',has:'LEDshows strip, arrived: 30 mm wide',drawn:'30 × 1.54 mm',where:'strip_w and strip_t in lib.scad',parts:'Every strip channel'},
  {what:'Coro',has:'3 mm sheets, arrived 19 Nov',drawn:'3 mm',where:'coro_t in cane-base.scad and tree-star-holder.scad',parts:'Cane base, star holder'},
- {what:'Brick',has:'Rupelblock from GAMMA Brugge-Sint-Pieters, 19 × 9 × 6.5 cm (decided 23 Dec)',drawn:'19 × 9 × 6.5 cm',where:'brick_l, brick_w and brick_h in lib.scad',parts:'Cane base, post foot, weighted ring segment',note:'Measure one brick before the test foot: they vary a few millimetres, and the trays allow 3 mm a side.'},
+ {what:'Brick',has:'Rupelblock from GAMMA Brugge-Sint-Pieters, bought 23 Dec, measured 25 Dec: 19 × 9 × 6.5 cm',drawn:'19 × 9 × 6.5 cm',where:'brick_l, brick_w and brick_h in lib.scad',parts:'Cane base, post foot, weighted ring segment',note:'The measured brick matches the trays, so nothing changes. The test foot checks the fit before the other brick parts.'},
 ];
 
 const mm=v=>Math.round(v*1000);
@@ -81,7 +82,7 @@ export const PRINT_PROPS=[
    {id:'minitree-top',name:'Top cap',per:1,spare:1,params:{...mini},how:'Prints upside down. Push onto the rod, spokes into the channels, drill through the tie holes and tie.'},
   ]},
  {id:'tree',name:'Wireframe tree',count:1,icon:'i-lucide-triangle',bricks:ringWeights,
-  points:[`Pole in a ${PARASOL.kg} kg parasol base, cut to about 2.6 m`,`${count('treeStrip')} strands of mounting strip, about ${STRAND_CM} cm each, from a ring on the ground up to a crown hub`,`The ring is ${count('treeStrip')} puzzle segments, ${mm(L.tree.radius)*2/10} cm across; ${ringWeights} of them hold a brick`,'The base and bricks hold it to about 60 km/h; four guy lines from the hub to the planting tiles\' soil hold it in a storm','The coro star sits on a holder on top of the pole'],
+  points:[`Pole in a ${PARASOL.kg} kg parasol base: the full 3 m pipe, so the star sits higher than drawn`,`${count('treeStrip')} strands of mounting strip, about ${STRAND_CM} cm each, from a ring on the ground up to a crown hub`,`The ring is ${count('treeStrip')} puzzle segments, ${mm(L.tree.radius)*2/10} cm across; ${ringWeights} of them hold a brick`,'The base and bricks hold it to about 60 km/h; four guy lines from the hub to the planting tiles\' soil hold it in a storm','The coro star sits on a holder on top of the pole'],
   parts:[
    {id:'tree-crown',name:'Crown hub',per:1,spare:0,params:{...tree},how:'Prints upside down. Slide onto the pole to 2.5 m and bolt or tie it.'},
    {id:'tree-star-holder',name:'Star holder',per:1,spare:0,params:{},how:'Push onto the pole top; tie the star into the slot.'},
@@ -110,26 +111,30 @@ export const BRICKS=PRINT_PROPS.reduce((s,p)=>s+p.bricks,0);
 // measure before that step; its `plates` are printed one by one and ticked off.
 const times=(n,parts)=>Array.from({length:n},()=>parts);
 export const PLATES=[
- {id:'test-mini',name:'Test plate: one mini tree',plates:times(1,{'minitree-base':1,'minitree-top':1}),when:'First',test:true,
+ {id:'test-mini',name:'Test plate: one mini tree',plates:times(1,{'minitree-base':1,'minitree-top':1}),when:'First',test:true,status:'Printed 26 Nov.',
   why:'Small and quick, and it checks the two fits most parts share: the mounting strip should sit snugly in a channel and lock with a cable tie through the holes in its back, and a bamboo cane should go through the rod hole. If both fit, print everything else as it is.'},
- {id:'minitree',name:'Mini trees',plates:times(count('minitree'),{'minitree-base':1,'minitree-top':1}),when:'By 28 Nov',
-  why:'The other 11 base rings and top caps: a short plate each, flat on the bed, nothing to measure.'},
- {id:'post',name:'Ground strip posts',plates:[{'fence-post':6},{'fence-post':5}],when:'By 28 Nov',
+ {id:'minitree',name:'Mini trees',plates:times(count('minitree'),{'minitree-base':1,'minitree-top':1}),when:'By 28 Nov',status:'All 12 printed: 11 by 26 Nov, the twelfth on 23 Dec.',
+  why:'The other base rings and top caps: a short plate each, flat on the bed, nothing to measure.'},
+ {id:'post',name:'Ground strip posts',plates:[{'fence-post':6},{'fence-post':5}],when:'By 28 Nov',status:'Both plates printed by 23 Dec: 11 posts.',
   why:'The posts lie flat, six to a plate. Each only plugs into its foot\'s socket, so the brick doesn\'t matter: 10 needed and a spare.'},
- {id:'ring',name:'Tree ring segments',plates:[{'tree-ring':5},{'tree-ring':5},{'tree-ring':3}],when:'By 28 Nov',
+ {id:'ring',name:'Tree ring segments',plates:[{'tree-ring':5},{'tree-ring':5},{'tree-ring':3}],when:'By 28 Nov',status:'All 13 printed by 23 Dec.',
   why:'The plain segments of the tree\'s base ring, five to a plate: 12 needed and a spare.'},
- {id:'hub',name:'Crown hub and star holder',plates:[{'tree-crown':1},{'tree-star-holder':1}],when:'By 28 Nov',needs:'pole',
+ {id:'hub',name:'Crown hub and star holder',plates:[{'tree-crown':1},{'tree-star-holder':1}],when:'24 Dec',needs:'pole',status:'Both printed 24 Dec with the 34.2 mm hole; the star holder came out well.',
   why:'Both slide over the pole. The hole is 34.2 mm, the tightest ring of the pole-gauge fit test that slid over the GAMMA pipe on 24 Dec; for another pipe, print pole-gauge.scad first and set pole_d to the ring that fits minus 1.2 mm. Brim on the star holder. With the 30 mm strip the hub is too wide to share a plate, so they print one after the other.'},
- {id:'test-foot',name:'Test plate: one post foot',plates:times(1,{'fence-foot':1}),when:'Once the brick is known',test:true,needs:'brick',
+ {id:'test-foot',name:'Test plate: one post foot',plates:times(1,{'fence-foot':1}),when:'25 Dec',test:true,needs:'brick',status:'Printing on 25 Dec (black PETG, about 2 h and 66 g).',
   why:'Checks that the brick drops into a tray and that a post fits the socket. The trays are drawn for the 19 × 9 × 6.5 cm Rupelblock; if the measured brick differs, change brick_l, brick_w and brick_h in lib.scad and export this and the next steps again.'},
- {id:'ring-weight',name:'Ring segments with brick tray',plates:times(4,{'tree-ring-weight':1}),when:'By 4 Dec',needs:'brick',
+ {id:'ring-weight',name:'Ring segments with brick tray',plates:times(4,{'tree-ring-weight':1}),when:'After the test foot',needs:'brick',
   why:'The four segments that each hold a brick: front, back, left and right of the tree.'},
- {id:'foot',name:'Post feet',plates:times(9,{'fence-foot':1}),when:'By 4 Dec',needs:'brick',
+ {id:'foot',name:'Post feet',plates:times(9,{'fence-foot':1}),when:'After the test foot',needs:'brick',
   why:'The other nine feet, one brick each. Hidden behind the strip, so they print coarser.'},
- {id:'cane',name:'Cane bases',plates:times(8,{'cane-base':1}),when:'By 4 Dec',needs:'brick',
+ {id:'cane',name:'Cane bases',plates:times(8,{'cane-base':1}),when:'After the test foot',needs:'brick',
   why:'The biggest prints, nearly the whole bed, two bricks each. Run them overnight.'},
 ];
 // Each plate is a task of its step: task id `p<n>`, saved by the step guide as
 // print/<stepId>/<taskId> (storageKey 'print'), which the site's Worker accepts.
 export const plateTaskId=i=>`p${i+1}`;
 export const PRINT_TICK_IDS=PLATES.flatMap(s=>s.plates.map((_,i)=>`print/${s.id}/${plateTaskId(i)}`));
+// Plates already printed (see each step's status): they start ticked on the print
+// page, like the runbook's orders, and an untick on the page still wins.
+const PRINTED=['test-mini','minitree','post','ring','hub'];
+export const PRINT_DONE=PRINT_TICK_IDS.filter(id=>PRINTED.includes(id.split('/')[1]));

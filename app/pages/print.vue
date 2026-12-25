@@ -1,5 +1,5 @@
 <script setup>
-import {PRINT_PROPS,PARTS,BED,FILAMENT,SETTINGS,MINI_SPOKE_CM,STRAND_CM,BRICK,BRICKS,PARASOL,NOZZLES,NOZZLE_STEPS,BASE_PARTS,BASE_SPEED,GRAMS_PER_HOUR,MEASURE,PLATES,plateTaskId} from '~~/src/print/parts.js';
+import {PRINT_PROPS,PARTS,BED,FILAMENT,SETTINGS,MINI_SPOKE_CM,STRAND_CM,BRICK,BRICKS,PARASOL,NOZZLES,NOZZLE_STEPS,BASE_PARTS,BASE_SPEED,GRAMS_PER_HOUR,MEASURE,PLATES,PRINT_DONE,plateTaskId} from '~~/src/print/parts.js';
 import {ASSEMBLIES} from '~~/src/print/assembly.js';
 import MANIFEST from '~~/outputs/print/manifest.json';
 
@@ -27,9 +27,9 @@ const plateHours=(st,nz)=>st.plates.reduce((s,pl)=>s+hours(pl,nz),0);
 const hoursFor=nz=>PLATES.reduce((s,st)=>s+plateHours(st,nz),0);
 const plateCount=PLATES.reduce((s,st)=>s+st.plates.length,0);
 // The print queue for the step guide: a step per kind of plate, a task per plate.
-const NEEDS={pole:'Measure the pole first',brick:'Needs the brick size'};
+const NEEDS={pole:'Pole measured: 34.2 mm hole',brick:'Brick measured: 19 × 9 × 6.5 cm'};
 const queue=computed(()=>PLATES.map(st=>({id:st.id,title:st.name,
- intro:`${st.needs?`<b>${NEEDS[st.needs]}.</b> `:''}${st.why}`,
+ intro:`${st.status?`<b>${st.status}</b> `:''}${st.needs?`<b>${NEEDS[st.needs]}.</b> `:''}${st.why}`,
  tasks:st.plates.map((pl,i)=>({id:plateTaskId(i),
   html:`<b>Plate ${i+1}${st.plates.length>1?` of ${st.plates.length}`:''}</b>: ${Object.entries(pl).map(([id,n])=>`${n} × ${PARTS.find(p=>p.id===id).name.toLowerCase()}`).join(', ')}`,
   note:`${grams(pl)} g of PETG, about ${fmtHours(hours(pl,currentNozzle.value))} on the ${currentNozzle.value.short} nozzle`}))})));
@@ -86,8 +86,8 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
             <button v-for="n in NOZZLES" :key="n.id" type="button" :aria-pressed="n.id===nozzle" @click="nozzle=n.id">{{ n.name }}</button>
           </div>
         </div>
-        <p class="lead">{{ plateCount }} plates, about {{ Math.round(hoursFor(currentNozzle)) }} hours on the {{ currentNozzle.short }} nozzle. One plate at a time: print it, tick it off, and the next one is waiting. The small flat parts come first; everything that holds a brick waits until a brick is measured.</p>
-        <StepGuide :steps="queue" storage-key="print">
+        <p class="lead">{{ plateCount }} plates, about {{ Math.round(hoursFor(currentNozzle)) }} hours on the {{ currentNozzle.short }} nozzle. One plate at a time: print it, tick it off, and the next one is waiting. The small flat parts came first; on 25 Dec everything up to the crown hub and star holder is printed, and the brick parts start with the test foot.</p>
+        <StepGuide :steps="queue" storage-key="print" :preset="PRINT_DONE">
           <template v-for="st in PLATES" :key="st.id" #[`step-${st.id}`]>
             <div class="plate-files">
               <span v-for="id in stepPartIds(st)" :key="id" class="plate-file">
@@ -216,9 +216,9 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
         <div class="glass">
           <UIcon name="i-lucide-cylinder" class="card-icon" /><h3>Filament</h3>
           <ul class="points">
-            <li><b>{{ FILAMENT.name }}</b>, 1.75 mm: {{ FILAMENT.rolls }} rolls of 1 kg, arrived 12 Nov. PETG rather than PLA: these stand out in the cold and wet carrying bricks.</li>
-            <li>The parts need about {{ kg(total.grams) }}, leaving only about {{ Math.round(spare/10)*10 }} g, less than two failed cane bases.</li>
-            <li>Slice one of each plate and add them up. Over about 5.8 kg, order <a href="https://eu.store.bambulab.com/products/petg-basic" target="_blank" rel="noopener">one more roll</a> by 25 Nov (it takes 3 to 7 days).</li>
+            <li><b>{{ FILAMENT.name }}</b>, 1.75 mm: {{ FILAMENT.rolls }} rolls of 1 kg in black: six arrived 12 Nov, the seventh with the Bambu Lab order of 20 Dec on 23 Dec. PETG rather than PLA: these stand out in the cold and wet carrying bricks.</li>
+            <li>The parts need about {{ kg(total.grams) }}, leaving about {{ Math.round(spare/10)*10 }} g spare.</li>
+            <li>The 20 Dec parcel also brought four rolls from a PETG mystery box and a grey PETG Matte: fine for hidden parts if black runs short, but keep one brand of black within a part.</li>
           </ul>
         </div>
         <div class="glass">

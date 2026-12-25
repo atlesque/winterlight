@@ -1,5 +1,5 @@
 <script setup>
-import {IPS,PORT_TABLES,OUTPUTS,PROP_RANGES,FILES,STEPS,SETUP_GUIDE_KEY} from '~~/src/software/setup.js';
+import {IPS,PORT_TABLES,OUTPUTS,PROP_RANGES,FILES,STEPS,SETUP_GUIDE_KEY,SETUP_PRESET} from '~~/src/software/setup.js';
 import {CONTROLLERS,TOTAL_CHANNELS} from '~~/src/software/plan.js';
 
 // Pi and controller setup: step by step from a blank card to the first test
@@ -54,7 +54,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
         </ul>
       </section>
 
-      <StepGuide :steps="STEPS" :storage-key="SETUP_GUIDE_KEY">
+      <StepGuide :steps="STEPS" :storage-key="SETUP_GUIDE_KEY" :preset="SETUP_PRESET">
         <template #step-baldrick>
           <div class="port-tables">
             <div v-for="t in PORT_TABLES" :key="t.id">

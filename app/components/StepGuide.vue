@@ -5,17 +5,17 @@
 // page carries on where you left off. Ticks are shared between devices through
 // the site's Worker when it can be reached (see useGuideTicks).
 //
-//   <StepGuide :steps="[{id,title,intro?,tasks:[{id,html,note?}]}]" storage-key="..." >
+//   <StepGuide :steps="[{id,title,intro?,tasks:[{id,html,note?}]}]" storage-key="..." :preset="[ids that start ticked]">
 //     <template #step-<id>>extra content under that step's tasks</template>
 //   </StepGuide>
 //
 // Task html is the site's own text (links, <b>, <code>), never user input.
-const props=defineProps({steps:{type:Array,required:true},storageKey:{type:String,required:true}});
+const props=defineProps({steps:{type:Array,required:true},storageKey:{type:String,required:true},preset:{type:Array,default:()=>[]}});
 const slots=useSlots();
 
 const key=(s,t)=>`${props.storageKey}/${s.id}/${t.id}`;
 const taskIds=new Set(props.steps.flatMap(s=>s.tasks.map(t=>key(s,t))));
-const {done,toggle:flip,reset:clear,step:openId,open,mode,status}=useGuideTicks(props.storageKey,[...taskIds]);
+const {done,toggle:flip,reset:clear,step:openId,open,mode,status}=useGuideTicks(props.storageKey,[...taskIds],props.preset);
 const current=computed(()=>Math.max(0,props.steps.findIndex(s=>s.id===openId.value)));
 const stepDone=s=>s.tasks.every(t=>done[key(s,t)]);
 const stepCount=s=>s.tasks.filter(t=>done[key(s,t)]).length;
