@@ -16,8 +16,9 @@ const slots=useSlots();
 const key=(s,t)=>`${props.storageKey}/${s.id}/${t.id}`;
 const taskIds=new Set(props.steps.flatMap(s=>s.tasks.map(t=>key(s,t))));
 const {done,toggle:flip,reset:clear,step:openId,open,mode,status}=useGuideTicks(props.storageKey,[...taskIds],props.preset);
-const current=computed(()=>Math.max(0,props.steps.findIndex(s=>s.id===openId.value)));
 const stepDone=s=>s.tasks.every(t=>done[key(s,t)]);
+// The step opened last in this browser; the first unfinished one when none was.
+const current=computed(()=>{const i=props.steps.findIndex(s=>s.id===openId.value);return i>=0?i:Math.max(0,props.steps.findIndex(s=>!stepDone(s)));});
 const stepCount=s=>s.tasks.filter(t=>done[key(s,t)]).length;
 const total=computed(()=>[...taskIds].filter(k=>done[k]).length);
 const step=computed(()=>props.steps[current.value]);
@@ -37,7 +38,7 @@ function reset(){if(!confirm('Untick every step and start again from step 1?'))r
     <nav class="pills" aria-label="Steps">
       <button v-for="(s,i) in steps" :key="s.id" type="button" class="pill" :class="{current:i===current,done:stepDone(s)}"
         :aria-current="i===current?'step':undefined" :title="s.title" @click="go(i)">
-        <UIcon v-if="stepDone(s)" name="i-lucide-check" class="pill-check" /><span v-else>{{ i+1 }}</span>
+        <span class="pill-badge"><UIcon v-if="stepDone(s)" name="i-lucide-check" class="pill-check" /><template v-else>{{ i+1 }}</template></span>
         <span class="pill-label">{{ s.title }}</span>
       </button>
     </nav>
@@ -76,11 +77,16 @@ function reset(){if(!confirm('Untick every step and start again from step 1?'))r
 .step-guide{margin-top:26px;scroll-margin-top:90px}
 .pills{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
 .pill{display:inline-flex;align-items:center;gap:8px;flex-shrink:0;height:36px;padding:0 14px 0 6px;border-radius:999px;border:1px solid var(--hairline);background:#ffffff06;color:#a3b3c3;font-size:12px;transition:border-color .2s,color .2s,background .2s}
-.pill>span:first-child,.pill-check{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:12px;font-weight:700;background:#ffffff10;color:#d6dfe6}
-.pill-check{padding:5px;background:#7ee08122;color:#7ee081}
+.pill-badge{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:12px;font-weight:700;background:#ffffff10;color:#d6dfe6}
+.pill-check{width:15px;height:15px}
 .pill:hover{color:#eef3f7;border-color:#efc19755}
+/* A finished step: green badge with a dark tick, green outline and label. */
+.pill.done{color:#a9e9ab;border-color:#7ee08166;background:#7ee08112}
+.pill.done .pill-badge{background:#7ee081;color:#10141c}
+.pill.done:hover{color:#d4f5d5;border-color:#7ee081aa}
 .pill.current{color:#fbf4e8;border-color:#efc19799;background:#efc19714}
-.pill.current>span:first-child{background:var(--gold);color:#10141c}
+.pill.current .pill-badge{background:var(--gold);color:#10141c}
+.pill.current.done .pill-badge{background:#7ee081}
 .progress{height:3px;border-radius:2px;background:#ffffff10;margin:10px 2px 0;overflow:hidden}
 .progress i{display:block;height:100%;background:linear-gradient(90deg,#7ee081,var(--gold));transition:width .3s}
 .step-card{padding:22px 24px;margin-top:14px}
