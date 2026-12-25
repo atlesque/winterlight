@@ -6,16 +6,18 @@ tenon_t = 16;      // and along it
 post_w = 22;       // the post itself, across the strip (its tenon is centred)
 socket_h = 110;
 socket_depth = 40;
-taper = 8;         // the socket's top narrows over this height on the strip-wise faces
+taper = 20;        // the socket's top narrows over this height on the strip-wise faces
 gusset = 25;       // buttresses either side of the socket, along the tray wall
 in = tray_inner(1);
 out = [in[0] + 2*tray_wall, in[1] + 2*tray_wall];
 // Socket block: flush with the post across the strip (Y); along the strip (X)
-// the tenon is the post's full 16 mm, so the block keeps a 2.6 mm wall there,
-// narrowing to 1.4 mm at the top so the step to the post is small.
-hole = [tenon_t + 2*clr, tenon_w + 2*clr];
+// the tenon is the post's full thickness, so the block keeps a 2.6 mm wall there,
+// narrowing to a 0.7 mm rim at the top so the step to the post is small.
+// Along the strip the pocket is 15.3 mm, a tight fit on the printed posts (their
+// 16 mm tenon came out thin; the 16.8 mm pocket of test foot v2 wobbled 1.5 mm).
+hole = [15.3, tenon_w + 2*clr];
 bx = hole[0] + 2*2.6;
-bx_top = hole[0] + 2*1.4;
+bx_top = hole[0] + 2*0.7;     // a 0.7 mm rim at the top, near flush with the post
 yc = out[1] + 5 + tenon_w/2;        // centre of the tenon, as on the printed posts
 
 module block() {
