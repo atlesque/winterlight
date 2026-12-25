@@ -54,13 +54,23 @@ async function assembly(id){
       const m=new THREE.Mesh(await load(it.stl),printed()),[r0,r1,r2]=it.m;
       m.matrixAutoUpdate=false;m.matrix.set(...r0,it.t[0],...r1,it.t[1],...r2,it.t[2],0,0,0,1);g.add(m);
     }else if(it.ground==='paving'){
-      const p=new THREE.Mesh(new THREE.BoxGeometry(2400,2400,20),material(COLORS.paving,{roughness:.95}));p.position.z=-10;p.userData.ground=true;g.add(p);
+      const p=new THREE.Mesh(new THREE.BoxGeometry(it.size??2400,it.size??2400,20),material(COLORS.paving,{roughness:.95}));p.position.z=-10;p.userData.ground=true;g.add(p);
     }else if(it.box){
-      const m=new THREE.Mesh(new THREE.BoxGeometry(...it.box),material(it.ground==='bush'?COLORS.bush:it.color,it.ground==='bush'?{roughness:1}:{}));
+      // The tree's bushes are see-through, so they don't hide the ring and the stakes.
+      const bush=it.ground==='bush',see=bush&&id==='tree';
+      const m=new THREE.Mesh(new THREE.BoxGeometry(...it.box),material(bush?COLORS.bush:it.ground==='soil'?COLORS.soil:it.color,bush?{roughness:1,...(see?{transparent:true,opacity:.32,depthWrite:false}:{})}:it.ground?{roughness:1}:{}));
       m.position.set(...it.c);m.rotation.z=(it.rz??0)*Math.PI/180;m.userData.ground=!!it.ground;g.add(m);
     }else if(it.cyl){
       const {r,z0,z1}=it.cyl,m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,z1-z0,24),material(it.color));
       m.rotation.x=Math.PI/2;m.position.set(it.at[0],it.at[1],(z0+z1)/2);g.add(m);
+    }else if(it.rod||it.beam){
+      // A bar from a to b: round (rod, radius r) or square (beam, w × t, its face towards n).
+      if(it.beam){const {a,b,n,w,t}=it.beam;g.add(slab(a,b,n,w,t,it.color));continue;}
+      const {a,b,r}=it.rod,A=V(a),B=V(b),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,A.distanceTo(B),10),material(it.color,{roughness:.8}));
+      m.position.copy(A.clone().add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),B.clone().sub(A).normalize());g.add(m);
+    }else if(it.torus){
+      const {r,tube,z}=it.torus,m=new THREE.Mesh(new THREE.TorusGeometry(r,tube,8,32),material(it.color,{roughness:.5}));
+      m.position.set(0,0,z);g.add(m);
     }else if(it.strip){
       const {a,b,n,w,t}=it.strip;g.add(slab(a,b,n,w,t,COLORS.strip));
     }else if(it.band){

@@ -110,7 +110,7 @@ export function createScene(host) {
       const m=new THREE.Mesh(new THREE.ShapeGeometry(shape),frameMats.coro);m.position.z=c.board.outline[0][2];m.receiveShadow=true;scene.add(m);
     }
   }
-  const tree=PROP_LAYOUT.tree;cylinder(.02,tree.height,tree.x,tree.height/2,tree.z,mats.frame);cylinder(.12,.06,tree.x,.03,tree.z,mats.frame);
+  const tree=PROP_LAYOUT.tree;cylinder(.02,tree.pole,tree.x,tree.pole/2,tree.z,mats.frame);cylinder(.12,.06,tree.x,.03,tree.z,mats.frame);
   // The wiring layer, hidden until switched on: each controller port's data
   // cable in its own colour from the garage, and the power injection points
   // with their feeds (src/wiring/plan.js).
