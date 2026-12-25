@@ -46,30 +46,30 @@
  },
  "tree-ring-weight": {
   "size": [
-   136.9,
-   199.2,
+   131.9,
+   196,
    36.7
   ],
-  "volume": 71.4,
-  "grams": 73
+  "volume": 78.2,
+  "grams": 79
  },
  "cane-base": {
   "size": [
-   199.2,
-   211.2,
+   194.2,
+   201.2,
    100
   ],
-  "volume": 160.2,
-  "grams": 163
+  "volume": 170.6,
+  "grams": 173
  },
  "fence-foot": {
   "size": [
-   199.2,
-   119.2,
+   194.2,
+   115.2,
    110
   ],
-  "volume": 81.3,
-  "grams": 83
+  "volume": 105.1,
+  "grams": 107
  },
  "fence-post": {
   "size": [

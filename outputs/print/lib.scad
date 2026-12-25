@@ -65,11 +65,13 @@ module spoked_ring(r_out, r_in, t, n, boss_d, arm_w = 8) {
 brick_l = 190;
 brick_w = 90;
 brick_h = 65;
-brick_clr = 3;      // bricks vary a few millimetres
+brick_clr = 0.5;    // per side; the 25 Dec test foot had about 1 cm of play with 3 mm
 tray_wall = 1.6;
 tray_h = 20;
-tray_lip = 10;      // the floor is only a ledge round the edge, to save PETG
-tray_floor = 1.6;
+tray_lip = 10;      // the floor is a ledge round the edge plus a grid of ribs, to save PETG
+tray_floor = 2.4;
+grid_rib = 4;       // width of the floor grid's ribs
+grid_pitch = 40;    // roughly this far apart, both ways
 
 // A tray for n bricks side by side along Y, its corner at the origin.
 // gap: extra room between the bricks (for a rib); returns nothing, see tray_size.
@@ -81,5 +83,13 @@ module tray(n = 1, gap = 0) {
     cube([out[0], out[1], tray_h]);
     translate([tray_wall, tray_wall, tray_floor]) cube([in[0], in[1], tray_h]);
     translate([tray_wall + tray_lip, tray_wall + tray_lip, -1]) cube([in[0] - 2*tray_lip, in[1] - 2*tray_lip, tray_floor + 2]);
+  }
+  // Floor grid across the open centre, so the tray doesn't twist.
+  open = [in[0] - 2*tray_lip, in[1] - 2*tray_lip];
+  nx = max(1, round(open[0]/grid_pitch) - 1);
+  ny = max(1, round(open[1]/grid_pitch) - 1);
+  translate([tray_wall + tray_lip, tray_wall + tray_lip, 0]) {
+    for (i = [1:nx]) translate([i*open[0]/(nx + 1) - grid_rib/2, 0, 0]) cube([grid_rib, open[1], tray_floor]);
+    for (j = [1:ny]) translate([0, j*open[1]/(ny + 1) - grid_rib/2, 0]) cube([open[0], grid_rib, tray_floor]);
   }
 }
