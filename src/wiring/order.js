@@ -110,6 +110,16 @@ export const PIXEL_ORDER=WIRING.zones.map(z=>({
    // The house strips hang in loops too small to read at full length: add a close-up of the first three.
    if(port.group==='upper'||port.group==='lower')cards.push({...card(port,chain,false,'detail'),props:chain,title:`${chain[0].name}: the first three loops, close up`});
   }
-  return {n:port.n,name:port.name,color:port.color,pixels:port.pixels,chain,cards};
+  // Power injection: which card and which pixel of its prop each T-splitter lands on.
+  const injections=port.injections.map(j=>{const p=chain.find(x=>x.id===j.propId);return {...j,short:p.short,pixel:j.at+1,supply:'AB'[j.psu-1]};});
+  for(const c of cards){
+   c.injections=injections.flatMap(j=>{
+    if(c.detail)return [];
+    if(c.parts.length>1){const k=c.props.findIndex(x=>x.id===j.propId);return k<0?[]:[{...j,part:k}];}
+    return c.props.some(x=>x.id===j.propId)?[{...j,part:0}]:[];
+   });
+  }
+  for(const p of chain)p.injections=injections.filter(j=>j.propId===p.id);
+  return {n:port.n,name:port.name,color:port.color,pixels:port.pixels,chain,cards,injections};
  }),
 }));

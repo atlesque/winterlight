@@ -32,7 +32,7 @@ const blocks=zones.map(z=>{
  const rows=z.ports.map((port,i)=>{
   const ry=top+HEAD+i*RH,scale=TRACK.w/parts.portPixels;let x=TRACK.x;
   const chips=port.props.map(p=>{const w=p.pixels*scale,c={x,w,label:short(port,p),title:`${p.name}: ${p.pixels} pixels, ${p.run} m of cable from the ${p===port.props[0]?'box':'previous prop'}`};x+=w;return c;});
-  return {port,y:ry,pin:ry+38,chips,injections:port.injections.map(j=>({x:TRACK.x+j.at*scale,title:`Power injection at pixel ${j.at} (${j.prop}), fed from power supply ${j.psu}`}))};
+  return {port,y:ry,pin:ry+38,chips,injections:port.injections.map(j=>({x:TRACK.x+j.at*scale,title:`Power injection after pixel ${j.at} (${j.local?`${j.prop}, after its pixel ${j.local}`:`${j.prop}'s IN plug`}), fed from power supply ${j.psu}`}))};
  });
  const psuH=40,psus=z.psus.map((s,i)=>({...s,y:top+HEAD+i*(psuH+12),h:psuH}));
  return {z,top,h,rows,psus,ctrl:{y:top+HEAD-6,h:z.ports.length*RH+2}};
@@ -164,7 +164,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
                 <td><strong>{{ p.name }}</strong><small v-if="p.props.length>1">{{ p.props.map(x=>short(p,x)).join(' → ') }}</small></td>
                 <td class="num">{{ p.pixels }}</td>
                 <td class="num">{{ p.cable }} m</td>
-                <td>{{ p.injections.length?p.injections.map(j=>`px ${j.at} (${j.prop})`).join(', '):'–' }}</td>
+                <td>{{ p.injections.length?p.injections.map(j=>j.local===j.at?`after px ${j.at}`:j.local?`after px ${j.at} (${j.prop}, after its pixel ${j.local})`:`after px ${j.at} (${j.prop} IN)`).join(', '):'–' }}</td>
                 <td class="num">PSU {{ p.psu }}</td>
               </tr>
             </tbody>

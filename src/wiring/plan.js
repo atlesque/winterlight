@@ -1,4 +1,4 @@
-import {estimate,ALL,GROUP_LIST,ZONES,DEFAULTS} from '../costs/estimate.js';
+import {estimate,ALL,GROUP_LIST,ZONES,DEFAULTS,injectionPoints} from '../costs/estimate.js';
 import {PRICES as P,WATTS_PER_PIXEL,PSU_WATTS,PSU_LOAD,PORT_PIXELS,PORTS_PER_CONTROLLER,INJECT_EVERY} from '../costs/catalog.js';
 import {OWN_CHANNELS} from '../props.js';
 
@@ -66,10 +66,10 @@ function buildZone(id,firstColor){
    segments.push(seg);from=c.bulbs.at(-1).pos;
    props.push({id:p.id,name:p.name,pixels:p.pixels,run:p.run,first:index});index+=p.pixels;
   }
-  // Power is injected at every INJECT_EVERY-th pixel along the chain.
+  // Power is injected about every INJECT_EVERY pixels, at a plug joint (injectionPoints).
   const bulbs=g.props.flatMap(p=>byId[p.id].bulbs.map(b=>b.pos));
-  const injections=Array.from({length:Math.floor((g.pixels-1)/INJECT_EVERY)},(_,k)=>{
-   const at=(k+1)*INJECT_EVERY,prop=props.findLast(p=>p.first<=at);return {at,pos:bulbs[at],prop:prop.name};});
+  const injections=injectionPoints(g.props).map(at=>{
+   const prop=props.findLast(p=>p.first<=at);return {at,local:at-prop.first,pos:bulbs[at],prop:prop.name,propId:prop.id};});
   const plan=PORT_PLAN[id][g.id];
   return {n:plan.port,psu:plan.psu,group:g.id,name:meta.name,color:PORT_COLORS[(firstColor+i)%PORT_COLORS.length],pixels:g.pixels,
    load:g.pixels/PORT_PIXELS,cable:props.reduce((s,p)=>s+p.run,0),props,segments,injections,watts:round1(g.pixels*WATTS_PER_PIXEL)};

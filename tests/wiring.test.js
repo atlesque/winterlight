@@ -72,3 +72,23 @@ test('the facade power injection fits the cable on hand, with every cable out un
  // The garden feed still fits the 15 m of mains cable.
  assert.ok(Math.ceil(RUN.reduce((s,r)=>s+r.m,0)+RUN_SLACK)<=15);
 });
+
+test('every power injection lands on a plug joint, at most 200 pixels after the last feed', async () => {
+ const {injectionPoints}=await import('../src/costs/estimate.js');
+ const {PIXEL_ORDER}=await import('../src/wiring/order.js');
+ assert.deepEqual(injectionPoints([{pixels:180}]),[150]);
+ assert.deepEqual(injectionPoints([{pixels:40},{pixels:40},{pixels:40},{pixels:40}]),[120]);
+ for(const z of WIRING.zones)for(const port of z.ports){
+  let fed=0;
+  for(const j of port.injections){
+   const prop=port.props.find(p=>p.id===j.propId);
+   assert.ok(j.local===0||j.local%50===0,`${port.name}: ${j.prop} pixel ${j.local} is not a joint`);
+   assert.equal(prop.first+j.local,j.at);
+   assert.ok(j.at-fed<=200,`${port.name}: ${j.at-fed} pixels between feeds`);
+   fed=j.at;
+  }
+  // Each injection is drawn on exactly one pixel order card.
+  const p=PIXEL_ORDER.find(x=>x.id===z.id).ports.find(x=>x.n===port.n);
+  assert.equal(p.cards.reduce((n,c)=>n+c.injections.length,0),port.injections.length);
+ }
+});

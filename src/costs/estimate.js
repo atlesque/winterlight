@@ -67,6 +67,20 @@ export const GROUP_LIST=PROPS.map(g=>({...g,...GROUPS[g.id],props:PROP_LIST.filt
 export const DEFAULTS={pixelPrice:P.pixels50.price,spare:5,contingency:10,audio:true};
 
 // Prices the selected props. `selected` is a Set of prop ids; options as DEFAULTS.
+// Where a chain gets its power injections, as chain pixel indexes: a T-splitter
+// goes in at pixel i means between pixel i and pixel i + 1, counted from 1. It
+// can only go in at a plug joint: where one prop ends and the next begins, or,
+// inside a prop longer than one string, where one 50-pixel string length ends
+// (build the strip from whole strings from its IN end). So every INJECT_EVERY
+// pixels the splitter moves back to the last joint at or before that pixel.
+export function injectionPoints(props){
+ const joints=[];let first=0;
+ for(const p of props){for(let i=0;i<p.pixels;i+=50)joints.push(first+i);first+=p.pixels;}
+ const out=[];
+ for(let k=1;k*INJECT_EVERY<first;k++){const j=joints.findLast(x=>x<=k*INJECT_EVERY);if(j>0&&!out.includes(j))out.push(j);}
+ return out;
+}
+
 export function estimate(selected,options={}){
  const o={...DEFAULTS,...options},pixelUnit=o.pixelPrice/50;
  const groups=[],zones={};
@@ -85,7 +99,7 @@ export function estimate(selected,options={}){
   if(props.length){
    // Power goes in every INJECT_EVERY pixels, on a run from the box's supplies to that
    // pixel: red and black 4 mm² from the garage, a short xConnect extension from the garden box.
-   const at=Array.from({length:Math.floor((pixels-1)/INJECT_EVERY)},(_,k)=>(k+1)*INJECT_EVERY),bulbs=props.flatMap(p=>OWN_CHANNELS.find(c=>c.id===p.id).bulbs.map(b=>b.pos));
+   const at=injectionPoints(props),bulbs=props.flatMap(p=>OWN_CHANNELS.find(c=>c.id===p.id).bulbs.map(b=>b.pos));
    const runs=at.map(i=>Math.ceil(lead+walk(leadEnd,bulbs[i])+.5));
    let first=0;const owner=props.map(p=>{const f=first;first+=p.pixels;return {name:p.name,f};});
    injectRuns=at.map((i,k)=>({at:i,prop:owner.findLast(o=>o.f<=i).name,m:runs[k]}));
