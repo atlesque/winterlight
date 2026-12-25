@@ -68,15 +68,35 @@ const byKind=Object.fromEntries(CORO_PROPS.map(p=>[p.kind,p]));
 export const CORO_PIECES=CORO_PROPS.reduce((s,p)=>s+p.cut,0);
 export const CORO_HOLES=CORO_PROPS.reduce((s,p)=>s+p.cut*p.holes,0);
 
-// How the pieces sit on the sheets, side by side across the 140 cm, with the
-// flutes along the 100 cm side so every prop's up-down runs along them.
-export const CORO_SHEETS=[
- ['wreath','wreath','cane'],
- ['peace','star','cane','cane'],
- ['cane','cane','cane','cane','cane'],
-].map(kinds=>{
- const pieces=kinds.map(k=>byKind[k]),gap=10;
- return {pieces,width:pieces.reduce((s,p)=>s+p.w,0)+gap*(pieces.length-1),gap};
+// How the pieces sit on the sheets, in the order they are cut. x and y (mm) are
+// the top left of the piece's box on the sheet. The flutes run along the 100 cm
+// side, so every prop keeps its up-down along them; turn stands it upside down
+// and flip mirrors it, which keeps the flutes right and lets the circles, the
+// star and the canes' hooks nest into each other's gaps. The circles, the star
+// and the peace sign are symmetric, so flip only matters for the canes: cane 1
+// is the paper template (face up), the even canes are traced with it face up
+// (drawn as cane 1) and the odd ones face down (drawn flipped), which gives
+// four canes hooking each way.
+export const SHEET_GAP=20;
+export const CORO_LAYOUT=[
+ [{kind:'wreath',x:10,y:10},{kind:'wreath',x:475,y:375,turn:true},{kind:'star',x:728,y:10,turn:true},
+  {kind:'cane',x:1020,y:430,turn:true},{kind:'cane',x:1210,y:160,turn:true},{kind:'cane',x:1090,y:10,flip:true}],
+ [{kind:'cane',x:95,y:145,turn:true},{kind:'cane',x:20,y:10,flip:true},{kind:'cane',x:170,y:290,turn:true},
+  {kind:'cane',x:10,y:390,turn:true,flip:true},{kind:'cane',x:245,y:430,turn:true},{kind:'peace',x:389,y:10,flip:true}],
+];
+
+// A placed piece's lines, bulbs and hole spots in sheet millimetres.
+export function coroPlaced(at){
+ const p=byKind[at.kind],o=coroOutline(p);
+ const T=([x,y])=>[at.x+((at.flip?1:0)^(at.turn?1:0)?o.w-x:x),at.y+(at.turn?o.h-y:y)];
+ return {lines:o.lines.map(l=>l.map(T)),bulbs:o.bulbs.map(T),spots:o.spots.map(T)};
+}
+
+export const CORO_SHEETS=CORO_LAYOUT.map(list=>{
+ const pieces=list.map(at=>({...byKind[at.kind],at:{turn:false,flip:false,...at}}));
+ // The offcut: what is left right of the last piece, across the full height.
+ const right=Math.max(...pieces.map(p=>p.at.x+p.w));
+ return {pieces,right,offcut:SHEET.w-right-SHEET_GAP};
 });
 
 // The piece in millimetres, with (0,0) at the top left of its cut edge: the
