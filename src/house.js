@@ -46,7 +46,10 @@ export const PROP_LAYOUT = {
   wreaths:{'wreath-left':{x:4.1,y:4.4,radius:.27,z:.26},'wreath-right':{x:7.15,y:4.4,radius:.27,z:.26}},
   // The peace sign hangs on the front door at eye height, in front of its upper glass and clear of the handle.
   peace:{x:HOUSE.door.x,y:1.62,radius:.25,z:.27},
-  tree:{x:6.81,z:2.17,radius:.42,height:2.5,star:{radius:.2,gap:.06}},
+  // The tree's pole is the full 3 m pipe, standing on the floor of the parasol
+  // base's tube; the crown hub stays at 2.5 m, so the star on its holder at the
+  // pole top sits 52 cm above the hub (see src/print/assembly.js).
+  tree:{x:6.81,z:2.17,radius:.42,height:2.5,pole:3,star:{radius:.2,gap:.52}},
   canes:{xs:tick(5.75,8.34,8),z:3.51,height:.6,hook:.12},
   // Eleven short trees standing on the bush tops: a row of three across each
   // bush, two on the back right one. Listed left to right so chases still run across.

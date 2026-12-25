@@ -141,7 +141,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
           <div class="stage-label">
             <template v-if="mode==='prop'">
               <strong>{{ currentProp.name }}</strong>
-              <span class="legend"><i class="sw gold" />printed <i class="sw strip" />strip <i class="sw coro" />coro <i class="sw brick" />brick</span>
+              <span class="legend"><i class="sw gold" />printed <i class="sw strip" />strip <i class="sw coro" />coro <i class="sw brick" />brick<template v-if="prop==='tree'"> <i class="sw rope" />guy line</template></span>
             </template>
             <template v-else>
               <strong>{{ currentPart.name }}</strong>
@@ -198,6 +198,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
             </div>
           </article>
         </div>
+        <GuyLines v-if="p.id==='tree'" id="guy-lines" />
       </section>
       <section class="wiring-notes">
         <div class="glass">
@@ -210,7 +211,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
             <li><b>{{ BRICKS }} bricks</b>, Rupelblock 19 × 9 × 6.5 cm (about {{ BRICK.kg }} kg each): 2 per cane, 1 per post, 4 for the tree</li>
             <li><b>A parasol base</b> of about {{ PARASOL.kg }} kg whose clamp takes the pole</li>
             <li><b>Rods of about 1.2 m</b> (fibreglass, bamboo or galvanised), one per mini tree, down through the bush into the soil</li>
-            <li><b>Guy rope and four ground anchors</b> for the tree, into the soil of the planting tiles</li>
+            <li><b>Guy rope, four hardwood stakes with a screw eye each, and a stainless hose clamp</b> for the tree: see <a href="#guy-lines">Guy lines</a></li>
           </ul>
         </div>
         <div class="glass">
@@ -266,7 +267,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
 .tip{font-size:12px!important;color:#8397a9!important}
 .legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:-6px}
-.sw.gold{background:#f0c49a}.sw.strip{background:#16181d;border:1px solid #ffffff44}.sw.coro{background:#f2f2ee}.sw.brick{background:#7c8288}
+.sw.gold{background:#f0c49a}.sw.strip{background:#16181d;border:1px solid #ffffff44}.sw.coro{background:#f2f2ee}.sw.brick{background:#7c8288}.sw.rope{background:#5fd0ff}
 .prop-thumb{width:200px;flex-shrink:0}
 .prop-block .led{color:#a3b3c3;font-size:13.5px;line-height:1.7;max-width:820px;margin:0}
 .part-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}

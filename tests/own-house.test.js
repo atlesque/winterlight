@@ -71,7 +71,7 @@ test('the mini trees stand on the bush tops, where the bushes cannot hide them',
  const xs=trees.map(c=>Math.min(...c.bulbs.map(b=>b.pos[0])));assert.deepEqual(xs,[...xs].sort((a,b)=>a-b));
 });
 
-test('the star sits just above the tree, with a small gap',()=>{
- const top=Math.max(...bulbs('treeStrip').map(p=>p[1])),star=Math.min(...bulbs('star').map(p=>p[1]));
- assert.ok(star>top&&star-top<.25);assert.ok(PROP_LAYOUT.tree.height>2);
+test('the star sits on the pole top, above the hub',()=>{
+ const {height,pole}=PROP_LAYOUT.tree,top=Math.max(...bulbs('treeStrip').map(p=>p[1])),star=Math.min(...bulbs('star').map(p=>p[1]));
+ assert.ok(star>top&&Math.abs(star-pole)<.12);assert.ok(height>2&&pole>height);
 });
