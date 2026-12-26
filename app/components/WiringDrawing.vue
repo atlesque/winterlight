@@ -3,8 +3,10 @@
 // a wire, port, fuse or part to light up its whole trace and dim the rest; tap
 // again or press Escape to let go. `focus` lights traces from outside, for
 // example from a hovered row in a wire table. What is pointed at shows in a
-// floating tip over the drawing, so a long or wrapping label never moves the
-// page.
+// tip next to the pointer, so a long or wrapping label never moves the page.
+// The legend, a one-line summary with its notes in an info popover, and any
+// port or fuse lists are HTML around the drawing, at the page's type size, so
+// the SVG holds only the drawing and can take the full width.
 import {computed,nextTick,ref,watch} from 'vue';
 
 const props=defineProps({
@@ -13,10 +15,10 @@ const props=defineProps({
  label:{type:String,default:''},
 });
 const items=props.drawing.items;
-const hover=ref(-1),pinned=ref(-1);
+const hover=ref(-1),pinned=ref(-1),rowNets=ref(null);
 const netsOf=i=>i<0?null:(items[i].hl||items[i].nets);
 const active=computed(()=>{
- const n=netsOf(pinned.value)||netsOf(hover.value)||(props.focus?.length?props.focus:null);
+ const n=netsOf(pinned.value)||netsOf(hover.value)||rowNets.value||(props.focus?.length?props.focus:null);
  return n?new Set(n):null;
 });
 const lit=it=>it.nets?.some(n=>active.value.has(n));
@@ -54,6 +56,9 @@ const place=async()=>{
  if(y+h>H-8)y=Math.max(8,a.y-gap-h);
  tipStyle.value={left:`${x}px`,top:`${y}px`};
 };
+watch([hover,pinned,at,pinAt],place);
+const rowOn=r=>{rowNets.value=r.hl||r.nets;};
+const rowOff=()=>{rowNets.value=null;};
 // The info line: what is pointed at, and the traces it lights.
 const info=computed(()=>{
  const i=pinned.value>=0?pinned.value:hover.value;
@@ -67,7 +72,23 @@ const info=computed(()=>{
 
 <template>
   <div class="wd" :class="{pinned:pinned>=0}" @keydown.esc="clear">
-    <p class="wd-hint">Point at or tap a wire, port, fuse or part to follow its trace.</p>
+    <ul v-if="drawing.key?.length" class="wd-key" aria-label="Wire colours and voltages">
+      <li v-for="r in drawing.key" :key="r.text">
+        <svg class="wd-swatch" viewBox="0 0 40 12" width="40" height="12" aria-hidden="true"><path :class="['wire',r.cls]" d="M3,6 L37,6" :stroke-width="r.sw" :stroke="r.stroke" /></svg>
+        <span>{{ r.text }}</span>
+      </li>
+    </ul>
+    <p v-if="drawing.about" class="wd-about">
+      <span>{{ drawing.about }}</span>
+      <InfoTip v-if="drawing.notes?.length" :label="`About the ${drawing.title.toLowerCase()} layout`">
+        <div class="wd-notes">
+          <section v-for="n in drawing.notes" :key="n.title" :class="n.tone">
+            <h4>{{ n.title }}</h4>
+            <p>{{ n.text }}</p>
+          </section>
+        </div>
+      </InfoTip>
+    </p>
     <div ref="stage" class="wd-stage">
     <div v-if="info" ref="tip" class="wd-tip" :class="{pinned:pinned>=0}" :style="tipStyle" aria-live="polite">
       <b v-if="info.label">{{ info.label }}</b>
@@ -84,6 +105,16 @@ const info=computed(()=>{
           @focus="it.nets?onFocus($event,i):null" @blur="it.nets?hover=-1:null" @keydown="it.nets?onKey($event,i):null">{{ it.text }}</component>
       </svg>
     </div>
+    </div>
+    <div v-if="drawing.lists?.length" class="wd-lists">
+      <section v-for="l in drawing.lists" :key="l.title">
+        <h4>{{ l.title }}<small v-if="l.sub">{{ l.sub }}</small></h4>
+        <ul>
+          <li v-for="r in l.rows" :key="r.text" tabindex="0" :aria-label="r.label" @mouseenter="rowOn(r)" @mouseleave="rowOff" @focus="rowOn(r)" @blur="rowOff">
+            <i v-if="r.swatch" class="wd-dot" :style="{background:r.swatch}" />{{ r.text }}
+          </li>
+        </ul>
+      </section>
     </div>
   </div>
 </template>
@@ -111,7 +142,22 @@ const info=computed(()=>{
  --d-holder:#fffbe6;--d-fuse-empty:#eee;--d-ac:#fde7c8;--d-pe:#e3f3dc;--d-neg:#e5e7eb;--d-pos:#fde2e0;
  --w-neg:#111;--w-neg-halo:transparent;--d-carried:#c7f0d0;--d-new:#fff;
 }
-.wd-hint{margin:0 0 8px;font-size:13px;line-height:1.45;color:var(--d-muted)}
+.wd-key{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 10px;padding:0;list-style:none;font-size:13px;line-height:1.5;color:var(--d-text)}
+.wd-key li{display:inline-flex;align-items:center;gap:8px}
+.wd-swatch{display:block;width:40px;min-width:0;height:12px;flex-shrink:0;overflow:visible}
+.wd-about{display:flex;align-items:center;gap:6px;margin:0 0 12px;font-size:13px;line-height:1.55;color:var(--d-muted)}
+.wd-notes{max-width:380px;padding:12px 14px;display:grid;gap:10px;font-size:13px;line-height:1.55;color:var(--ui-text-toned)}
+.wd-notes h4{margin:0 0 2px;font-size:13px;font-weight:650;color:var(--ui-text-highlighted)}
+.wd-notes p{margin:0}
+.wd-notes .warn h4{color:var(--d-warn)}
+.wd-notes .muted{opacity:.8}
+.wd-lists{display:flex;flex-wrap:wrap;gap:14px 40px;margin-top:12px;font-size:13px;line-height:1.5;color:var(--d-text)}
+.wd-lists h4{margin:0 0 4px;font-size:13px;font-weight:650}
+.wd-lists h4 small{margin-left:8px;font-weight:400;color:var(--d-muted)}
+.wd-lists ul{margin:0;padding:0;list-style:none}
+.wd-lists li{display:flex;align-items:center;gap:8px;padding:2px 6px;margin:0 -6px;border-radius:6px;cursor:default}
+.wd-lists li:hover,.wd-lists li:focus-visible{background:var(--d-panel);outline:none}
+.wd-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
 /* Floats over the drawing, so its size never moves the page. */
 .wd-stage{position:relative}
 .wd-tip{position:absolute;z-index:2;max-width:min(360px,calc(100% - 16px));display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;border-radius:10px;background:var(--d-panel);border:1px solid var(--d-panel-line);box-shadow:0 6px 24px rgb(0 0 0 / .35);font-size:13px;line-height:1.45;color:var(--d-text);pointer-events:none}
@@ -121,8 +167,8 @@ const info=computed(()=>{
 .wd-clear{margin-top:6px;font-size:12px;padding:4px 10px;min-height:30px;border-radius:8px;border:1px solid var(--d-panel-line);background:transparent;color:var(--d-text)}
 .wd-clear:focus-visible{outline:2px solid var(--gold,#efc197);outline-offset:2px}
 .wd-scroll{overflow-x:auto;border-radius:12px;scrollbar-width:thin;background:var(--d-panel);border:1px solid var(--d-panel-line)}
-svg{display:block;width:100%;min-width:760px;height:auto}
-svg :deep(*){transition:opacity .15s ease}
+.wd-scroll>svg{display:block;width:100%;min-width:760px;height:auto}
+.wd-scroll>svg :deep(*){transition:opacity .15s ease}
 .hot{cursor:pointer}
 .hot:focus{outline:none}
 .hot:focus-visible{outline:2px solid var(--gold,#efc197);outline-offset:2px}

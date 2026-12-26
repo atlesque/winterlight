@@ -1,13 +1,14 @@
 <script setup>
 // A small (i) button that opens a short explanation, so the panels stay minimal.
-defineProps({text:{type:String,required:true},label:{type:String,default:'More info'}});
+// Pass `text`, or put richer content in the default slot.
+defineProps({text:{type:String,default:''},label:{type:String,default:'More info'}});
 </script>
 
 <template>
   <UPopover :content="{side:'top',align:'center',sideOffset:6}" arrow>
     <button type="button" class="info-tip" :aria-label="label" @click.stop><UIcon name="i-lucide-info" /></button>
     <template #content>
-      <p class="info-tip-text">{{ text }}</p>
+      <slot><p class="info-tip-text">{{ text }}</p></slot>
     </template>
   </UPopover>
 </template>
