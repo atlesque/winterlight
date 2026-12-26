@@ -97,7 +97,7 @@ export const BOXES=[
    w('D14','PSU A −V → Wago W−A',B,Z,'20 cm'),
    w('D15','PSU B −V → Wago W−B',B,Z,'20 cm'),
    w('D16','W−A → W−A2 (link for the third ground)',B,Z,'10 cm'),
-   w('I1–I3','Injection tails for mini trees 4, 7, 10: + core → F2, F3, F4; ground core → W−A, W−A2','xConnect pigtail, 18 AWG','+12 V and 0 V','15–20 cm outside'),
+   w('I1–I3','Injection tails for mini trees 4, 7, 10: + core → F2, F3, F4; ground core → W−A2, W−A2, W−A','xConnect pigtail, 18 AWG','+12 V and 0 V','15–20 cm outside'),
    w('I4, I5','Injection tails for tree strips 8, 15: + core → F6, F7; ground core → W−B','xConnect pigtail, 18 AWG','+12 V and 0 V','15–20 cm outside'),
    w('P1, P3, P4, P5','Data tails: G, D, + into the plugs of ports 1, 3, 4 and 5','xConnect pigtail, 18 AWG','data and +12 V from the port','15–20 cm outside'),
    w('LAN','Cat6 burial cable → Baldrick LAN','F/UTP Cat6, field plug fitted inside','network','20 cm inside'),

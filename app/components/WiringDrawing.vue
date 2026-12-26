@@ -74,7 +74,7 @@ const info=computed(()=>{
   <div class="wd" :class="{pinned:pinned>=0}" @keydown.esc="clear">
     <ul v-if="drawing.key?.length" class="wd-key" aria-label="Wire colours and voltages">
       <li v-for="r in drawing.key" :key="r.text">
-        <svg class="wd-swatch" viewBox="0 0 40 12" width="40" height="12" aria-hidden="true"><path :class="['wire',r.cls]" d="M3,6 L37,6" :stroke-width="r.sw" :stroke="r.stroke" /></svg>
+        <svg class="wd-swatch" viewBox="0 0 40 12" width="40" height="12" aria-hidden="true"><path :class="['wire',r.cls]" d="M3,6 L37,6" :stroke-width="r.sw" :stroke="r.stroke" :stroke-dasharray="r.dash" /></svg>
         <span>{{ r.text }}</span>
       </li>
     </ul>
@@ -170,6 +170,8 @@ const info=computed(()=>{
 .wd-scroll>svg{display:block;width:100%;min-width:760px;height:auto}
 .wd-scroll>svg :deep(*){transition:opacity .15s ease}
 .hot{cursor:pointer}
+/* Plain labels let the pointer through to the part under them. */
+text:not(.hot){pointer-events:none}
 .hot:focus{outline:none}
 .hot:focus-visible{outline:2px solid var(--gold,#efc197);outline-offset:2px}
 .off{opacity:.12}
@@ -222,6 +224,8 @@ text.on{font-weight:700}
 .wago{fill:#f4f4f4;stroke-width:3}
 .wago.w-brown{stroke:var(--w-brown)}.wago.w-blue{stroke:var(--w-blue)}.wago.w-pe{stroke:var(--w-pe)}
 .wago-tag{fill:#fff;stroke-width:2}
+.core-dot{fill:#1b1f24;stroke:#fff;stroke-width:1}
+.on-gel{fill:#1b1f24}
 .wago-tag.pos{stroke:var(--w-pos)}.wago-tag.neg{stroke:#111}
 .gland{fill:#555}
 .gland-blank{fill:none;stroke:var(--d-muted);stroke-width:2;stroke-dasharray:5 4}
