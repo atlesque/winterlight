@@ -1,5 +1,7 @@
 import {PROP_LAYOUT as L} from '../house.js';
 import {OWN_CHANNELS} from '../props.js';
+import {CLAMP_TOP} from './guys.js';
+const m2=v=>`${v.toFixed(2)} m`;
 // The PETG parts still to print on the Bambu Lab A1 (3D prints page, print.html):
 // the frames, hubs and weighted feet the garden props stand on. The facade props hang on
 // coro and ready-made letters, so they have nothing to print. Each part has an
@@ -58,11 +60,15 @@ export const POST_SPACING=.75;
 const fenceSegments=L.fence.path.slice(1).map((p,i)=>Math.ceil(Math.hypot(p[0]-L.fence.path[i][0],p[2]-L.fence.path[i][2])/POST_SPACING));
 export const FENCE_POSTS=fenceSegments.reduce((a,b)=>a+b,0)+1;
 
-const tree={r_base:mm(L.tree.radius),height:mm(L.tree.height)};
+// The crown hub and ring were printed (24 Dec) with their channels leaning for a
+// 2.5 m hub. The hub now sits at 2.72 m, which leans the strands half a degree less; the
+// strip flexes that much, so the printed parts keep their 2.5 m lean.
+const tree={r_base:mm(L.tree.radius),height:2500};
+const treeHeight=mm(L.tree.height);
 const mini={r_base:mm(L.minitrees.radius),height:mm(L.minitrees.height)};
 // Spoke and strand cut lengths: from channel floor to channel floor along the slope.
 const slope=(rise,run)=>Math.round(Math.hypot(rise,run)/10);
-export const MINI_SPOKE_CM=slope(mini.height-3-4,mini.r_base-42),STRAND_CM=slope(tree.height-5-35,tree.r_base-100);
+export const MINI_SPOKE_CM=slope(mini.height-3-4,mini.r_base-42),STRAND_CM=slope(treeHeight-5-35,tree.r_base-100);
 
 // The paving in front of the house is stone, so nothing stands on a stake:
 // the tree, the canes and the ground strip stand on printed trays weighed down
@@ -82,9 +88,9 @@ export const PRINT_PROPS=[
    {id:'minitree-top',name:'Top cap',per:1,spare:1,params:{...mini},how:'Prints upside down. Push onto the rod, spokes into the channels, drill through the tie holes and tie.'},
   ]},
  {id:'tree',name:'Wireframe tree',count:1,icon:'i-lucide-triangle',bricks:ringWeights,
-  points:[`Pole in a ${PARASOL.kg} kg parasol base: the full 3 m pipe, so the star sits higher than drawn`,`${count('treeStrip')} strands of mounting strip, about ${STRAND_CM} cm each, from a ring on the ground up to a crown hub`,`The ring is ${count('treeStrip')} puzzle segments, ${mm(L.tree.radius)*2/10} cm across; ${ringWeights} of them hold a brick`,'The base and bricks hold it to about 60 km/h; four guy lines from the hub to the planting tiles\' soil hold it in a storm','The coro star sits on a holder on top of the pole'],
+  points:[`Pole in a ${PARASOL.kg} kg parasol base: the full 3 m pipe, with the star holder on top`,`${count('treeStrip')} strands of mounting strip, about ${STRAND_CM} cm each, from a ring on the ground up to a crown hub`,`The ring is ${count('treeStrip')} puzzle segments, ${mm(L.tree.radius)*2/10} cm across; ${ringWeights} of them hold a brick`,'The base and bricks hold it to about 55 km/h; four guy lines from the hub to the planting tiles\' soil hold it in a storm','The coro star sits on a holder on top of the pole'],
   parts:[
-   {id:'tree-crown',name:'Crown hub',per:1,spare:0,params:{...tree},how:'Prints upside down. Slide it down the pole onto the guy lines\' hitches, which sit on a hose clamp at 2.39 m, so its top is at 2.5 m.'},
+   {id:'tree-crown',name:'Crown hub',per:1,spare:0,params:{...tree},how:`Prints upside down. Slide it down the pole onto the guy lines' hitches, which sit on a hose clamp at ${m2(CLAMP_TOP)}, so its top is at ${m2(L.tree.height)}.`},
    {id:'tree-star-holder',name:'Star holder',per:1,spare:0,params:{},how:'Push onto the pole top; tie the star into the slot.'},
    {id:'tree-ring',name:'Ring segment',per:count('treeStrip')-ringWeights,spare:1,params:{...tree},how:'Puzzle the segments into a ring round the parasol base.'},
    {id:'tree-ring-weight',scad:'tree-ring',name:'Ring segment with brick tray',per:ringWeights,spare:0,params:{...tree,weighted:true},how:'Same, with a tray for one brick. Put these front, back, left and right.'},
