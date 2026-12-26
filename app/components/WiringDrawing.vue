@@ -2,8 +2,10 @@
 // An interactive wiring drawing (src/wiring/drawings). Point at, tap or tab to
 // a wire, port, fuse or part to light up its whole trace and dim the rest; tap
 // again or press Escape to let go. `focus` lights traces from outside, for
-// example from a hovered row in a wire table.
-import {computed,ref} from 'vue';
+// example from a hovered row in a wire table. What is pointed at shows in a
+// floating tip over the drawing, so a long or wrapping label never moves the
+// page.
+import {computed,nextTick,ref,watch} from 'vue';
 
 const props=defineProps({
  drawing:{type:Object,required:true},
@@ -25,12 +27,33 @@ const cls=it=>{
  else if(active.value)c.push('rest');
  return c;
 };
+// The tip's anchor, in px from the stage's top left; null puts it at the top.
+const stage=ref(null),tip=ref(null),at=ref(null),pinAt=ref(null);
+const pointAt=(x,y)=>{const r=stage.value?.getBoundingClientRect();return r?{x:x-r.left,y:y-r.top}:null;};
+const elAt=el=>{const b=el.getBoundingClientRect();return pointAt(b.left+b.width/2,b.top+b.height/2);};
 const indexOf=e=>{const el=e.target.closest?.('[data-i]');return el?Number(el.dataset.i):-1;};
 const onOver=e=>{hover.value=indexOf(e);};
+const onMove=e=>{if(e.pointerType==='mouse'||e.pointerType==='pen')at.value=pointAt(e.clientX,e.clientY);};
 const onLeave=()=>{hover.value=-1;};
-const onClick=e=>{const i=indexOf(e);pinned.value=i<0||i===pinned.value?-1:i;};
-const onKey=(e,i)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pinned.value=pinned.value===i?-1:i;}};
-const clear=()=>{pinned.value=-1;hover.value=-1;};
+const onClick=e=>{const i=indexOf(e);pinned.value=i<0||i===pinned.value?-1:i;pinAt.value=pinned.value<0?null:pointAt(e.clientX,e.clientY);};
+const onKey=(e,i)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pinned.value=pinned.value===i?-1:i;pinAt.value=pinned.value<0?null:elAt(e.currentTarget);}};
+const onFocus=(e,i)=>{hover.value=i;at.value=elAt(e.currentTarget);};
+const clear=()=>{pinned.value=-1;hover.value=-1;pinAt.value=null;};
+// Keep the tip inside the stage: right of and below the anchor, flipped left
+// or above when it would run off the edge.
+const tipStyle=ref({});
+const place=async()=>{
+ await nextTick();
+ const a=pinned.value>=0?pinAt.value:(hover.value>=0?at.value:null);
+ const s=stage.value,t=tip.value;
+ if(!s||!t)return;
+ const W=s.clientWidth,H=s.clientHeight,w=t.offsetWidth,h=t.offsetHeight,gap=14;
+ if(!a){tipStyle.value={left:'8px',top:'8px'};return;}
+ let x=a.x+gap,y=a.y+gap;
+ if(x+w>W-8)x=Math.max(8,a.x-gap-w);
+ if(y+h>H-8)y=Math.max(8,a.y-gap-h);
+ tipStyle.value={left:`${x}px`,top:`${y}px`};
+};
 // The info line: what is pointed at, and the traces it lights.
 const info=computed(()=>{
  const i=pinned.value>=0?pinned.value:hover.value;
@@ -44,23 +67,23 @@ const info=computed(()=>{
 
 <template>
   <div class="wd" :class="{pinned:pinned>=0}" @keydown.esc="clear">
-    <div class="wd-info" aria-live="polite">
-      <template v-if="info">
-        <b v-if="info.label">{{ info.label }}</b>
-        <span v-for="t in info.traces" :key="t" class="wd-trace">{{ t }}</span>
-        <button v-if="pinned>=0" type="button" class="wd-clear" @click="clear">Clear</button>
-      </template>
-      <span v-else class="wd-hint">Point at or tap a wire, port, fuse or part to follow its trace.</span>
+    <p class="wd-hint">Point at or tap a wire, port, fuse or part to follow its trace.</p>
+    <div ref="stage" class="wd-stage">
+    <div v-if="info" ref="tip" class="wd-tip" :class="{pinned:pinned>=0}" :style="tipStyle" aria-live="polite">
+      <b v-if="info.label">{{ info.label }}</b>
+      <span v-for="t in info.traces" :key="t" class="wd-trace">{{ t }}</span>
+      <button v-if="pinned>=0" type="button" class="wd-clear" @click="clear">Clear</button>
     </div>
     <div class="wd-scroll" tabindex="-1">
       <svg :viewBox="`0 0 ${drawing.width} ${drawing.height}`" :width="drawing.width" :height="drawing.height"
         role="group" :aria-label="label||drawing.title" font-family="DM Sans Variable, ui-sans-serif, system-ui, sans-serif"
-        @pointerover="onOver" @pointerleave="onLeave" @click="onClick">
+        @pointerover="onOver" @pointermove="onMove" @pointerleave="onLeave" @click="onClick">
         <component :is="it.tag" v-for="(it,i) in items" :key="i" v-bind="it.attrs" :class="cls(it)"
           :data-i="it.nets?i:undefined" :tabindex="it.nets&&it.label?0:undefined" :role="it.nets&&it.label?'button':undefined"
           :aria-label="it.nets&&it.label?it.label:undefined" :aria-pressed="it.nets&&it.label?pinned===i:undefined"
-          @focus="it.nets?hover=i:null" @blur="it.nets?hover=-1:null" @keydown="it.nets?onKey($event,i):null">{{ it.text }}</component>
+          @focus="it.nets?onFocus($event,i):null" @blur="it.nets?hover=-1:null" @keydown="it.nets?onKey($event,i):null">{{ it.text }}</component>
       </svg>
+    </div>
     </div>
   </div>
 </template>
@@ -88,13 +111,14 @@ const info=computed(()=>{
  --d-holder:#fffbe6;--d-fuse-empty:#eee;--d-ac:#fde7c8;--d-pe:#e3f3dc;--d-neg:#e5e7eb;--d-pos:#fde2e0;
  --w-neg:#111;--w-neg-halo:transparent;--d-carried:#c7f0d0;--d-new:#fff;
 }
-.wd-info{min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 12px;margin-bottom:8px;border-radius:10px;background:var(--d-panel);border:1px solid var(--d-panel-line);font-size:13px;line-height:1.45;color:var(--d-text)}
-.wd-info b{font-weight:650}
+.wd-hint{margin:0 0 8px;font-size:13px;line-height:1.45;color:var(--d-muted)}
+/* Floats over the drawing, so its size never moves the page. */
+.wd-stage{position:relative}
+.wd-tip{position:absolute;z-index:2;max-width:min(360px,calc(100% - 16px));display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;border-radius:10px;background:var(--d-panel);border:1px solid var(--d-panel-line);box-shadow:0 6px 24px rgb(0 0 0 / .35);font-size:13px;line-height:1.45;color:var(--d-text);pointer-events:none}
+.wd-tip.pinned{pointer-events:auto}
+.wd-tip b{font-weight:650}
 .wd-trace{color:var(--d-muted)}
-.wd-trace::before{content:'·';margin-right:8px;color:var(--d-muted)}
-.wd-info b+.wd-trace::before,.wd-info>.wd-trace:first-child::before{content:none}
-.wd-hint{color:var(--d-muted)}
-.wd-clear{margin-left:auto;font-size:12px;padding:4px 10px;min-height:30px;border-radius:8px;border:1px solid var(--d-panel-line);background:transparent;color:var(--d-text)}
+.wd-clear{margin-top:6px;font-size:12px;padding:4px 10px;min-height:30px;border-radius:8px;border:1px solid var(--d-panel-line);background:transparent;color:var(--d-text)}
 .wd-clear:focus-visible{outline:2px solid var(--gold,#efc197);outline-offset:2px}
 .wd-scroll{overflow-x:auto;border-radius:12px;scrollbar-width:thin;background:var(--d-panel);border:1px solid var(--d-panel-line)}
 svg{display:block;width:100%;min-width:760px;height:auto}
