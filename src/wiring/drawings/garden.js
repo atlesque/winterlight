@@ -40,7 +40,7 @@ export function gardenDrawing(){
  };
  const TA=psu(3,'PSU A',['port 5: mini trees','+ injections at mini trees 4, 7, 10','600 px · 180 W max (52%)'],{hl:['mains','a58','i1','i2','i3','tie'],label:'PSU A'},
   [['mains'],['mains'],['mains'],['a58'],['tie'],['i1','i2','i3'],['a58'],['i1'],['i2','i3']]);
- const TB=psu(132,'PSU B',['ports 1, 3, 4: canes, ground strip, tree','+ injections at tree strips 8, 15','620 px · 186 W max (53%)'],{hl:['mains','b14','i4','i5','tie'],label:'PSU B'},
+ const TB=psu(132,'PSU B',['ports 1, 3, 4: canes, ground strip, tree','+ injections at tree strips 8, 15','732 px · 220 W max (63%)'],{hl:['mains','b14','i4','i5','tie'],label:'PSU B'},
   [['mains'],['mains'],['mains'],['b14'],['tie'],['i4','i5'],['b14'],['i4'],['i5']]);
  // Fuse holders, upright
  const holder=(x0,y0,fuses,title,hl)=>{
@@ -206,7 +206,7 @@ export function gardenDrawing(){
   .forEach(([c,w,t,st,d])=>k.keyRow(c,w,t,st,d));
  k.about='Supplies at the top, a fuse holder under each, the Baldrick at the bottom facing the glands.';
  k.note('Layout','Supplies flat at the top, terminals down, 14 mm apart. Fuse holders upright below each supply: feeds in on the outer side, outputs on the side facing the Baldrick. Baldrick at the bottom, ports facing the glands, so the 50 cm pigtail tails reach with slack. Mains joint in a spare WAGO gel box under fuse holder A; the feed comes in from gland M. Mains crosses the 12 V wires only in the band under the supplies; keep the rubber sheath on up to 3 cm from the terminals.');
- k.note('One chain, one supply','The Baldrick\'s left input feeds ports 1–4, the right one ports 5–8. Each chain and its injections must sit on the same supply, so the mini trees move from port 2 to port 5: 600 pixels, start channel 1861. The show file stays as it is. D13 ties the two 0 V sides together.','warn');
+ k.note('One chain, one supply','The Baldrick\'s left input feeds ports 1–4, the right one ports 5–8. Each chain and its injections must sit on the same supply, so the mini trees move from port 2 to port 5: 600 pixels, start channel 2197. The show file stays as it is. D13 ties the two 0 V sides together.','warn');
  k.note('Estimates to check on the real parts','SD-6 size (drawn 38 × 92 mm), where the Baldrick\'s power inputs, ports and LAN socket sit, and the plate size. Lay the parts out on the plate before drilling; the wiring order stays the same.','muted');
  return k;
 }

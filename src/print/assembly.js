@@ -1,5 +1,5 @@
 import {PROP_LAYOUT as L} from '../house.js';
-import {OWN_CHANNELS} from '../props.js';
+import {OWN_CHANNELS,TREE_STRAND} from '../props.js';
 import {BRICK} from './parts.js';
 import {GUYS,STAKE,CLAMP_TOP,hitchZ,STRAND_ANGLES} from './guys.js';
 import {HOUSE} from '../house.js';
@@ -64,7 +64,7 @@ function tree(){
   items.push({stl:weighted?'tree-ring-weight':'tree-ring',m:rz(deg),t:[0,0,0]});
   if(weighted)items.push({box:[BW,BL,BH],c:[...scale(d,R+10+WALL+CLR+BW/2).slice(0,2),FLOOR+BH/2],rz:deg,color:COLORS.brick});
   const from=[...scale(d,R-1.4).slice(0,2),8],to=[...scale(d,hub-1.4).slice(0,2),H-3];
-  items.push({strip:{a:from,b:to,n:d,w:30,t:1.54}});yellow.push(...onStrip(from,to,d,120,.03,.97));
+  items.push({strip:{a:from,b:to,n:d,w:30,t:1.54}});yellow.push(...onStrip(from,to,d,Math.hypot(...to.map((v,j)=>v-from[j]))*.94/(TREE_STRAND-1),.03,.97));
  });
  GUYS.forEach((g,k)=>{
   const out=[-g.dx/g.run,g.dz/g.run,0],lean=STAKE.lean*Math.PI/180;
@@ -114,7 +114,7 @@ function mm(v){return Math.round(v*1000);}
 
 export const ASSEMBLIES={
  minitrees:{items:miniTree(),caption:'One mini tree on top of its bush: base ring, six strip spokes, top cap and the rod down into the bush.'},
- tree:{items:tree(),caption:'The wireframe tree: the 3 m pole in a parasol base, the ring of 16 segments with four bricks, the strands up to the crown hub at 2.5 m, the star on its holder at the pole top, and the four guy lines (blue, drawn thicker than they are) down to stakes beside the bushes.'},
+ tree:{items:tree(),caption:`The wireframe tree: the 3 m pole in a parasol base, the ring of 16 segments with four bricks, the strands up to the crown hub at ${L.tree.height} m, just under the star on its holder at the pole top, and the four guy lines (blue, drawn thicker than they are) down to stakes beside the bushes.`},
  canes:{items:cane(),caption:'One candy cane in its base, two bricks either side of the rib.'},
  fence:{items:fence(),caption:'A 2 m stretch of the ground strip: posts in brick feet, the strip in their slots.'},
 };
