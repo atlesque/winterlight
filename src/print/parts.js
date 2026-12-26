@@ -121,12 +121,12 @@ export const PLATES=[
   why:'The plain segments of the tree\'s base ring, five to a plate: 12 needed and a spare.'},
  {id:'hub',name:'Crown hub and star holder',plates:[{'tree-crown':1},{'tree-star-holder':1}],when:'24 Dec',needs:'pole',status:'Both printed 24 Dec with the 34.2 mm hole; the star holder came out well.',
   why:'Both slide over the pole. The hole is 34.2 mm, the tightest ring of the pole-gauge fit test that slid over the GAMMA pipe on 24 Dec; for another pipe, print pole-gauge.scad first and set pole_d to the ring that fits minus 1.2 mm. Brim on the star holder. With the 30 mm strip the hub is too wide to share a plate, so they print one after the other.'},
- {id:'test-foot',name:'Test plate: one post foot',plates:times(1,{'fence-foot':1}),when:'25 Dec',test:true,needs:'brick',status:'Printing on 25 Dec (black PETG, about 2 h and 66 g).',
+ {id:'test-foot',name:'Test plates: post feet',plates:times(2,{'fence-foot':1}),when:'25 Dec',test:true,needs:'brick',status:'Both printed 25 Dec and kept as feet. The first had about 1 cm of play round the brick and a socket that didn\'t line up with the post; the second has 0.5 mm of brick play, a rib grid in the floor and a 22 mm socket flush with the post. A pocket gauge (15.0, 15.4 and 15.8 mm) then picked the 15.8 mm pocket for the rest, with a 1.2 mm rim at the top of the socket.',
   why:'Checks that the brick drops into a tray and that a post fits the socket. The trays are drawn for the 19 × 9 × 6.5 cm Rupelblock; if the measured brick differs, change brick_l, brick_w and brick_h in lib.scad and export this and the next steps again.'},
- {id:'ring-weight',name:'Ring segments with brick tray',plates:times(4,{'tree-ring-weight':1}),when:'After the test foot',needs:'brick',
+ {id:'ring-weight',name:'Ring segments with brick tray',plates:times(4,{'tree-ring-weight':1}),when:'26 Dec',needs:'brick',status:'All 4 printed 26 Dec.',
   why:'The four segments that each hold a brick: front, back, left and right of the tree.'},
- {id:'foot',name:'Post feet',plates:times(9,{'fence-foot':1}),when:'After the test foot',needs:'brick',
-  why:'The other nine feet, one brick each. Hidden behind the strip, so they print coarser.'},
+ {id:'foot',name:'Post feet',plates:times(4,{'fence-foot':2}),when:'From 26 Dec',needs:'brick',status:'Plate 1 of 4 printing on 26 Dec.',
+  why:'The other eight feet, one brick each, two to a plate: side by side they just fit the bed with a 10 mm brim. Hidden behind the strip, so they print coarser.'},
  {id:'cane',name:'Cane bases',plates:times(8,{'cane-base':1}),when:'After the test foot',needs:'brick',
   why:'The biggest prints, nearly the whole bed, two bricks each. Run them overnight.'},
 ];
@@ -136,5 +136,6 @@ export const plateTaskId=i=>`p${i+1}`;
 export const PRINT_TICK_IDS=PLATES.flatMap(s=>s.plates.map((_,i)=>`print/${s.id}/${plateTaskId(i)}`));
 // Plates already printed (see each step's status): they start ticked on the print
 // page, like the runbook's orders, and an untick on the page still wins.
-const PRINTED=['test-mini','minitree','post','ring','hub'];
-export const PRINT_DONE=PRINT_TICK_IDS.filter(id=>PRINTED.includes(id.split('/')[1]));
+// A step id ticks all its plates; 'step/pN' ticks one plate of a step still printing.
+const PRINTED=['test-mini','minitree','post','ring','hub','test-foot','ring-weight'];
+export const PRINT_DONE=PRINT_TICK_IDS.filter(id=>PRINTED.includes(id.split('/')[1])||PRINTED.includes(id.slice(6)));
