@@ -27,6 +27,7 @@ test('letters hang on two laths no longer than the ones bought', () => {
     assert.ok(l.length <= LATH.length + 1e-9);
     assert.equal(l.eyes.length, new Set(l.eyes.map(e => e[0])).size);
   }
-  assert.equal(EYES.filter(h => h.prop === 'peace').length, 2);
+  assert.equal(HOOKS.filter(h => h.prop === 'peace' && h.kind === 'adhesive').length, 2, 'the peace sign is on the door glass: adhesive hooks, never drilled');
+  assert.ok(!EYES.some(h => h.prop === 'peace'));
   assert.ok(!HOOKS.some(h => h.prop.startsWith('wreath')), 'the circles hang indoors and need none');
 });

@@ -2,8 +2,8 @@
 import {createScene} from '~~/src/scene.js';
 import {createOriginalScene} from '~~/src/original/scene.js';
 import {HOUSES} from '~/composables/useShowPlayer.js';
-import {EYES,S_HOOKS} from '~~/src/hooks.js';
-const HOOKS_TIP=`Shows what holds the facade props up. Cyan rings are the ${EYES.length} screw eyes drilled into the wall: every outline corner and end plus the middle of long top runs, the two letter laths and the peace sign. Magenta rings are the ${S_HOOKS.length} S-hooks over the gutter that carry the upper strip and the garage eave strip.`;
+import {EYES,S_HOOKS,ADHESIVE} from '~~/src/hooks.js';
+const HOOKS_TIP=`Shows what holds the facade props up. Cyan rings are the ${EYES.length} screw eyes drilled into the wall: every outline corner and end plus the middle of long top runs, and the two letter laths. Magenta rings are the ${S_HOOKS.length} S-hooks over the gutter that carry the upper strip and the garage eave strip. Green rings are the ${ADHESIVE.length} outdoor adhesive hooks that hold the peace sign on the door's glass.`;
 
 // One page, both houses: the original filmed house and ours run the same
 // channels, the same detected cue file and the same video clock. The toggle

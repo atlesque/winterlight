@@ -11,8 +11,9 @@ import { OWN_CHANNELS } from './props.js';
 // - The letters are zip-tied to two planed spruce laths (LATH), one per word.
 //   Each lath is tied to screw eyes in the gaps between letters or at its bare
 //   ends: 3 on a short lath, 4 on a long one.
-// - The peace sign takes two.
-// The circles hang indoors and need none. kind is 'eye' (drilled) or 's-hook'.
+// - The peace sign sits on the front door's glass, which can't be drilled: two
+//   outdoor adhesive hooks near the top of its ring.
+// The circles hang indoors and need none. kind is 'eye' (drilled), 's-hook' or 'adhesive'.
 export const LONG_SPAN=1.2;
 // The two laths bought at GAMMA on 23 Dec: 18 × 119 mm, 270 cm long.
 export const LATH={length:2.7,height:.119,thickness:.018};
@@ -58,10 +59,11 @@ export const HOOKS=[
     if(STRIPS.has(c.prop))return c.frames.flatMap(f=>gutterHooks(f).map(pos=>({prop:c.id,kind:'s-hook',pos})));
     if(c.prop==='windows')return c.frames.flatMap(f=>outlineEyes(f).map(pos=>({prop:c.id,kind:'eye',pos})));
     if(c.kind==='peace'){const ring=c.frames[0],xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,r=(Math.max(...ys)-Math.min(...ys))/2,y=Math.max(...ys)-r,z=ring[0][2];
-      return [60,120].map(d=>({prop:c.id,kind:'eye',pos:[x+Math.cos(d*Math.PI/180)*r,y+Math.sin(d*Math.PI/180)*r,z]}));}
+      return [60,120].map(d=>({prop:c.id,kind:'adhesive',pos:[x+Math.cos(d*Math.PI/180)*r,y+Math.sin(d*Math.PI/180)*r,z]}));}
     return [];
   }),
   ...LETTER_LATHS.flatMap((b,i)=>b.eyes.map(pos=>({prop:`letter-lath-${i+1}`,kind:'eye',pos}))),
 ];
 export const EYES=HOOKS.filter(h=>h.kind==='eye');
 export const S_HOOKS=HOOKS.filter(h=>h.kind==='s-hook');
+export const ADHESIVE=HOOKS.filter(h=>h.kind==='adhesive');
