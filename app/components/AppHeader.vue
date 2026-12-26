@@ -15,7 +15,8 @@
 </template>
 
 <style scoped>
-.app-header{position:relative;z-index:3;flex-shrink:0;background:linear-gradient(180deg,#0b1324f2,#0b1324c4);backdrop-filter:blur(10px);border-bottom:1px solid #ffffff0d}
+/* The header (brand and menu) stays at the top of the window while the page scrolls. */
+.app-header{position:sticky;top:0;z-index:5;flex-shrink:0;background:linear-gradient(180deg,#0b1324f2,#0b1324c4);backdrop-filter:blur(10px);border-bottom:1px solid #ffffff0d}
 .bar{height:68px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .bar-end{display:flex;align-items:center;gap:12px;min-width:0}
 .brand{display:flex;flex-shrink:0;align-items:center;gap:12px;color:inherit;text-decoration:none}
