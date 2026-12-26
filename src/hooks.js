@@ -7,13 +7,13 @@ import { OWN_CHANNELS } from './props.js';
 // The circles hang indoors and need none.
 const SPACING=.5;
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
-// n points spread evenly along a polyline: both ends included on an open run,
-// equal gaps all the way round on a closed one.
+// n points spread evenly along a polyline, each covering an equal share of it:
+// on an open run the first and last sit half a gap in from the ends.
 function spread(path,n){
   const closed=dist(path[0],path.at(-1))<1e-6,len=path.slice(1).reduce((s,p,i)=>s+dist(path[i],p),0);
-  const gap=closed?len/n:len/Math.max(1,n-1),out=[];
+  const gap=len/n,out=[];
   for(let k=0;k<n;k++){
-    let d=k*gap;
+    let d=(k+(closed?0:.5))*gap;
     for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],l=dist(a,b);
       if(d<=l+1e-9||i===path.length-1){const t=Math.min(1,d/l);out.push(a.map((v,j)=>v+(b[j]-v)*t));break;}
       d-=l;}
