@@ -62,7 +62,7 @@ export const BOXES=[
    w('Network','Pi and Baldrick → switch; switch → home router; switch → Cat6 to the garden box','patch cables, Cat6 burial cable','network','patch cables at hand'),
   ]},
  {id:'garden',name:'Garden box',
-  alt:'Garden box drawn to scale with its door open: two LRS-350-12 supplies lying flat across the top, an SD-6 fuse holder upright under each, the Baldrick 8 at the bottom with its ports facing the cable glands, and a WAGO gel box for the mains joint in the bottom-left corner. Below it, the box bottom seen from underneath with 13 M20 glands in two rows.',
+  alt:'Garden box drawn to scale with its door open: two LRS-350-12 supplies lying flat across the top, an SD-6 fuse holder upright under each, the Baldrick 8 at the bottom with its ports facing the cable glands, and a WAGO gel box for the mains joint in the bottom-left corner. Below it, the box bottom seen from underneath, to scale, with the 11 M20 glands as drilled in three rows and the blank holes at the row ends.',
   lead:'A Boxexpert Fleet, 300 × 400 × 170 mm outside, behind the front-left bush, with the garden controller (192.168.1.202). The supplies lie flat across the top, a fuse holder upright under each, and the Baldrick sits at the bottom facing the glands so the 50 cm pigtail tails reach it. The plate is drawn as 250 × 350 mm: measure the real one and lay the parts out before drilling.',
   parts:[
    {part:'PSU A (LRS-350-12)',size:'215 × 115 × 30',where:'Top left, terminals pointing down'},
@@ -74,7 +74,8 @@ export const BOXES=[
   ],
   fuses:'F1 10 A, F2–F4 7.5 A, F5 20 A, F6 7.5 A, F7 5 A (tree strip 15 feeds only 66 pixels). Seven Wago 221-413: three in the gel box (L, N, ⏚), plus W+A, W−A, W−A2 and W−B.',
   regroup:'PSU A: port 5 mini trees (600 pixels, 12 trees), with their injections. PSU B: ports 1 canes, 3 ground strip and 4 tree. Port 2 stays free.',
-  glands:'13 × M20 in two rows. Back row, left to right: mains, injection mini tree 4, data ports 1, 3, 4 and 5, injection tree strip 8. Front row: injection mini trees 7 and 10, two spares, network, injection tree strip 15.',
+  glands:'11 × M20 as drilled, at a 32 mm pitch. Back row, left to right: data ports 1, 3, 4 and 5, then network. Middle row: injections mini trees 4, 7 and 10, then tree strip 8. Third row: mains (left) and injection tree strip 15. The row ends sat too close to the inner wall for a locknut: three are closed with printed push-in plugs and one pilot hole with silicone.',
+  glandsPdf:'/outputs/templates/garden-box-glands-a4.pdf',
   copper:'2 m of red and 1.6 m of black 4 mm² and 60 cm of 3G1.5, measured along the drawn routes plus 8 cm of slack each. Cut, offer each wire up, then trim and fit the ferrule or spade.',
   wires:[
    w('M1','Mains feed from the garage → gel box Wagos','H07RN-F 3G2.5: brown L, blue N, green/yellow ⏚','230 V AC','25 cm inside, 12 cm of sheath off'),

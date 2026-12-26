@@ -5,7 +5,7 @@ import {drawing,PORT_COLOURS} from './kit.js';
 
 export function gardenDrawing(){
  const S=2.4,OX=80,OY=70;
- const k=drawing(1720,1240,'Garden box');
+ const k=drawing(1720,1500,'Garden box');
  const X=mm=>OX+mm*S,Y=mm=>OY+mm*S,P=[25,25];
  const px=x=>X(P[0]+x),py=y=>Y(P[1]+y);
  const pts=a=>a.map(([x,y])=>[px(x),py(y)]);
@@ -102,10 +102,14 @@ export function gardenDrawing(){
  W('D15',[[TB[5],BOT],[TB[5],236],[201,236],[201,318]],'w-neg',3,['i4','i5'],'PSU B −V → Wago W−B, the injection returns');
  k.rect(px(196),py(318),10*S,9*S,{cls:'wago-tag neg',nets:['i4','i5'],label:'Wago W−B: injection returns for tree strips 8 and 15'});k.text(px(201),py(324.5),'W−B',{anchor:'middle',size:10,weight:700,cls:'tx on-wago'});
  k.wires.D16=['i2','i3'];
- // Glands (box coordinates)
- const BACK=[['M',45],['I1',80],['D-1',115],['D-3',150],['D-4',185],['D-5',220],['I4',255]];
- const FRONT=[['I2',62],['I3',97],['–',132],['–',167],['LAN',202],['I5',237]];
- const gxm=b=>b-25,BK=Object.fromEntries(BACK),FR=Object.fromEntries(FRONT);
+ // Glands as drilled (box coordinates, seen from the front): the first drilling
+ // template's 7 + 6 slots at a 32 mm pitch with the row ends blank, plus a third
+ // row of two. Rows 34, 62 and 90 mm from the outside back edge.
+ const ROWS=[34,62,90];
+ const GL=[['blank',246,0],['LAN',214,0],['D-5',182,0],['D-4',150,0],['D-3',118,0],['D-1',86,0],['pilot',54,0],
+  ['blank',230,1],['I4',198,1],['I3',166,1],['I2',134,1],['I1',102,1],['blank',70,1],
+  ['I5',182,2],['M',118,2]];
+ const gxm=b=>b-25,BK=Object.fromEntries(GL.map(([g,x])=>[g,x])),FR=BK;
  // Data tails
  [['D-1',0],['D-3',2],['D-4',3],['D-5',4]].forEach(([g,i])=>{
   const p=i+1,x=gxm(BK[g]);
@@ -120,24 +124,34 @@ export function gardenDrawing(){
  // Network and mains feed
  const lx=gxm(FR.LAN);
  k.path(pts([[lx,372],[lx,366],[192,366],[192,by+47],[bx+117,by+47]]),{cls:'w-net',sw:5,nets:['lan'],label:'Cat6 from the garage, field plug fitted inside the box',wire:'LAN'});
- k.path(pts([[gxm(45),372],[gxm(45),gy+30]]),{cls:'w-mains',sw:10,nets:['mains'],label:'M1: mains feed from the garage, H07RN-F 3G2.5, 230 V',wire:'M1'});
- // Box bottom from below
- const gyb=418;
- k.text(X(0),Y(gyb)-10,'Box bottom from below: 13 M20 glands (back row nearest the wall)',{size:16,weight:700});
- k.rect(X(0),Y(gyb),300*S,58*S,{rx:10,cls:'shell'});
- const G={M:['mains 3G2.5','#ff9a2e',['mains']],I1:['injection mini tree 4','#e6e96b',['i1']],I2:['injection mini tree 7','#e6e96b',['i2']],I3:['injection mini tree 10','#e6e96b',['i3']],I4:['injection tree strip 8','#f07167',['i4']],I5:['injection tree strip 15','#f07167',['i5']],'D-1':['data port 1, canes',PORT_COLOURS[1],['p1']],'D-3':['data port 3, ground strip',PORT_COLOURS[5],['p3']],'D-4':['data port 4, tree','#f07167',['p4']],'D-5':['data port 5, mini trees','#e6e96b',['p5']],LAN:['network, Cat6','#4a9dff',['lan']],'–':['spare','#777',null]};
- for(const [row,yy] of [[BACK,gyb+17],[FRONT,gyb+41]])for(const [g,cx] of row){
-  const [lab,c,nets]=G[g],o=nets?{nets,hl:nets[0].startsWith('p')?[nets[0],PORT[nets[0].slice(1)][1]]:nets,label:`Gland ${g}: ${lab}`}:{};
+ k.path(pts([[gxm(BK.M),372],[gxm(BK.M),368],[gx+28,368],[gx+28,gy+30]]),{cls:'w-mains',sw:10,nets:['mains'],label:'M1: mains feed from the garage, H07RN-F 3G2.5, 230 V',wire:'M1'});
+ // Box bottom from below, to scale
+ const gyb=418,DEPTH=170;
+ k.text(X(0),Y(gyb)-10,'Box bottom from below: 11 M20 glands as drilled (back row nearest the wall)',{size:16,weight:700});
+ k.rect(X(0),Y(gyb),300*S,DEPTH*S,{rx:10,cls:'shell'});
+ k.text(X(150),Y(gyb+DEPTH)-10,'door side',{anchor:'middle',size:13,cls:'tx muted'});
+ k.text(X(4),Y(gyb)+18,'wall side',{size:13,cls:'tx muted'});
+ const G={M:['mains 3G2.5','#ff9a2e',['mains']],I1:['injection mini tree 4','#e6e96b',['i1']],I2:['injection mini tree 7','#e6e96b',['i2']],I3:['injection mini tree 10','#e6e96b',['i3']],I4:['injection tree strip 8','#f07167',['i4']],I5:['injection tree strip 15','#f07167',['i5']],'D-1':['data port 1, canes',PORT_COLOURS[1],['p1']],'D-3':['data port 3, ground strip',PORT_COLOURS[5],['p3']],'D-4':['data port 4, tree','#f07167',['p4']],'D-5':['data port 5, mini trees','#e6e96b',['p5']],LAN:['network, Cat6','#4a9dff',['lan']]};
+ for(const [g,cx,r] of GL){
+  const yy=gyb+ROWS[r];
+  if(g==='pilot'){k.circle(X(cx),Y(yy),1.75*S,{cls:'gland-pilot',label:'Pilot hole only, sealed with silicone'});continue;}
+  if(g==='blank'){
+   k.circle(X(cx),Y(yy),10*S,{cls:'gland-blank',label:'Blank hole: too close to the inner wall for a locknut, closed with a printed push-in plug'});
+   k.line(X(cx-6),Y(yy-6),X(cx+6),Y(yy+6),{cls:'gland-blank'});k.line(X(cx-6),Y(yy+6),X(cx+6),Y(yy-6),{cls:'gland-blank'});
+   continue;
+  }
+  const [lab,c,nets]=G[g],o={nets,hl:nets[0].startsWith('p')?[nets[0],PORT[nets[0].slice(1)][1]]:nets,label:`Gland ${g}: ${lab}`};
   k.circle(X(cx),Y(yy),11*S,{cls:'gland',stroke:c,sw:4,...o});
   k.text(X(cx),Y(yy)+5,g,{anchor:'middle',size:13,weight:700,cls:'tx on-board',...o});
  }
+ k.line(X(150),Y(gyb+ROWS[0]-17),X(150),Y(gyb+ROWS[2]+17),{cls:'dim'});
  // Notes column
  const LX=850;
  k.text(LX,95,'Wire colours and voltages',{size:21,weight:700});
  [['w-mains',7,'230 V AC · H07RN-F rubber cable: brown L, blue N, green/yellow earth'],['w-pos',4,'+12 V DC · red 4 mm² wire'],['w-neg',4,'0 V · black 4 mm² wire'],['w-inj',3,'Injection tails: xConnect 18 AWG, + core to the fuse, ground to W−A/W−B'],['w-data',5,'Data tails: xConnect 18 AWG, G · D · + into the port plug (colour = port)'],['w-net',5,'Network: Cat6 burial cable, field plug fitted inside the box']]
   .forEach(([c,w,t],i)=>{const y=125+i*27;k.path([[LX,y],[LX+52,y]],{cls:c,sw:w,...(c==='w-data'?{stroke:'#e6e96b'}:{})});k.text(LX+64,y+5,t,{size:14});});
  k.text(LX,310,'Layout',{size:21,weight:700});
- ['Supplies flat at the top, terminals down, 14 mm apart.','Fuse holders upright below each supply, inputs facing the supply.','Baldrick at the bottom, ports facing the glands, so the 50 cm','pigtail tails reach with slack. Mains joint in a spare WAGO gel box','in the bottom-left corner, right above the mains gland.','Mains crosses the 12 V wires only in the band under the supplies;','keep the rubber sheath on up to 3 cm from the terminals.'].forEach((t,i)=>k.text(LX,338+i*22,t,{size:15}));
+ ['Supplies flat at the top, terminals down, 14 mm apart.','Fuse holders upright below each supply, inputs facing the supply.','Baldrick at the bottom, ports facing the glands, so the 50 cm','pigtail tails reach with slack. Mains joint in a spare WAGO gel box','in the bottom-left corner; the feed comes up from gland M.','Mains crosses the 12 V wires only in the band under the supplies;','keep the rubber sheath on up to 3 cm from the terminals.'].forEach((t,i)=>k.text(LX,338+i*22,t,{size:15}));
  k.text(LX,510,'One chain, one supply',{size:21,weight:700,cls:'tx warn'});
  ['The Baldrick\'s left input feeds ports 1–4, the right one ports 5–8.','Each chain and its injections must sit on the same supply, so the','mini trees move from port 2 to port 5: 600 pixels, start channel 1861.','The show file stays as it is. D13 ties the two 0 V sides together.'].forEach((t,i)=>k.text(LX,538+i*22,t,{size:15}));
  k.text(LX,650,'Estimates to check on the real parts',{size:17,weight:700,cls:'tx muted'});
