@@ -55,7 +55,7 @@ export const SHOPS={
  conrad:{name:'Conrad.be',days:[2,4],tip:'Sells to businesses: pick the business option at checkout. Free shipping from €100 excluding VAT.'},
  elektramat:{name:'Elektramat',days:[1,3],tip:'Electrical wholesaler; check shipping to Belgium at checkout.'},
  kiwi:{name:'Kiwi Electronics',days:[2,4],tip:'Raspberry Pi reseller in the Netherlands; free PostNL shipping on this order.'},
- amazon:{name:'Amazon.com.be',days:[2,4],tip:'Prime delivery; both 26 Dec orders (the 25 items, and the circles' wire kit with the bolt cutter) are due Tuesday 29 Dec.'},
+ amazon:{name:'Amazon.com.be',days:[2,4],tip:'Prime delivery; both 26 Dec orders (the 25 items, and the circles\' wire kit with the bolt cutter) are due Tuesday 29 Dec.'},
  thomann:{name:'Thomann',days:[3,6],tip:'Ships from Germany; enter the VAT number at checkout to buy VAT-free. 25 and 26 Dec are holidays there.'},
 };
 // The 6 Nov Pixel-Imperium order, fixed: 24 standard and 27 regulated strings.
