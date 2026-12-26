@@ -13,7 +13,7 @@ test('every purchase is ordered once, links to a shop and has an expense tag',()
  assert.deepEqual([...buys].sort(),PURCHASES.map(p=>p.id).sort());
  for(const p of PURCHASES){
   assert.match(p.url,/^https:\/\//,p.id);assert.ok(SHOPS[p.shop],p.id);
-  assert.ok(['private','business'].includes(p.expense),p.id);assert.ok(p.qty>0&&(p.owned?p.cost===0:p.cost>0),p.id);
+  assert.ok(['private','business'].includes(p.expense),p.id);assert.ok(p.qty>0&&(p.owned?p.cost===0:p.discount?p.cost<0:p.cost>0),p.id);
  }
 });
 
@@ -72,7 +72,19 @@ test('the orders placed on 6 Nov start ticked and add up to what was paid',async
  assert.ok(PRESET.includes('buy-treeFrame'),'the tree pole came in the 23 Dec GAMMA order');
  const gamma=PURCHASES.filter(p=>p.ordered==='2026-12-23').map(p=>p.id).sort();
  assert.deepEqual(gamma,['bricks','caneStiffeners','guyLines','letterLaths','minitreeRods','stake','treeFrame']);
- for(const id of ['powerconInlet','powerconCable','spadeConnectors'])assert.ok(!PRESET.includes(`buy-${id}`),`${id} is not confirmed ordered`);
+ for(const id of ['powerconInlet','powerconCable'])assert.ok(!PRESET.includes(`buy-${id}`),`${id} is not confirmed ordered`);
+});
+
+test('the 26 Dec Amazon order is ordered, ticked and adds up to what was paid',()=>{
+ const amazon=PURCHASES.filter(p=>p.shop==='amazon'&&p.ordered==='2026-12-26');
+ for(const p of amazon)assert.ok(PRESET.includes(`buy-${p.id}`),p.id);
+ for(const p of amazon.filter(p=>p.id.startsWith('amz')))assert.equal(p.expense,'private',p.id);
+ // 25 items for €383.94, less the €11.39 promotion. The facade box (€54.80), the Pi box
+ // (€34.99) and the gland set (€10.99) are in the order too, in rows of their own.
+ const own=amazon.filter(p=>p.id.startsWith('amz'));
+ assert.equal(own.filter(p=>!p.discount).length,22);
+ assert.equal(Math.round(own.reduce((s,p)=>s+p.cost,0)*100)/100,Math.round((372.55-54.8-34.99-10.99)*100)/100);
+ assert.ok(!PURCHASES.some(p=>p.id==='spadeConnectors'),'the spade connectors, M3 screws and hose clamp come in the Amazon order');
 });
 
 test('the runbook API needs an Access sign-in, reads defaults and validates changes',async()=>{
@@ -140,8 +152,9 @@ test('measured values flow into the runbook: outlines, ground strip, pixel strin
  assert.equal(same.windows,BASELINE.windows,'the guesses rebuild the model\'s outlines');
  assert.equal(same.fence,BASELINE.fence,'and its ground strip');
  // Since then the mini trees went from 54 to one uncut string of 50 each, and
- // from 11 to 12, three on each bush (21 Dec).
- assert.equal(same.pixels,BASELINE.pixels-11*4+50);
+ // from 11 to 12, three on each bush (21 Dec). The tree's 16 strands went from
+ // 21 to an estimated 25 pixels when the hub moved up to 2.72 m (26 Dec).
+ assert.equal(same.pixels,BASELINE.pixels-11*4+50+16*4);
  assert.ok(PURCHASES.filter(p=>p.pixelsEach&&!p.outside).reduce((n,p)=>n+p.qty*p.pixelsEach/50,0)>=BASELINE.strings,'the strings ordered for the show');
  assert.equal(BASELINE.rolls,PURCHASES.filter(p=>p.id.startsWith('mountStrip')).reduce((n,p)=>n+p.qty,0),'the rolls bought');
  assert.deepEqual(applyMeasures({}).steps,{},'nothing measured, nothing changes');
@@ -149,11 +162,12 @@ test('measured values flow into the runbook: outlines, ground strip, pixel strin
  const {MODEL}=await import('../src/measures/measures.js');
  const taped=applyMeasures({smallWindowHeight:.76,doorHeight:2.1,kitchenWindowHeight:1.21,garageDoorHeight:2.12,gardenDepth:3.91});
  assert.deepEqual([taped.windows,taped.fence,taped.pixels,taped.stripMetres],[MODEL.windows,MODEL.fence,MODEL.pixels,MODEL.stripMetres]);
- assert.ok(taped.strings<=BASELINE.strings&&taped.rolls<=BASELINE.rolls,'the order still covers the measured house');
+ // The taller tree (26 Dec) eats into the 5% spare, but the pixels on hand still cover the show.
+ assert.ok(taped.pixels<=BASELINE.strings*50&&taped.rolls<=BASELINE.rolls,'the order still covers the measured house');
  const taller=applyMeasures({doorHeight:2.5,garageDoorHeight:2.45});
  assert.ok(taller.windows>BASELINE.windows,'taller openings need more outline pixels');
  assert.match(taller.steps['build-windows'].text,new RegExp(String(taller.windows)));
- assert.ok(taller.steps['count-pixels'].notes[0].text.includes('still cover'));
+ assert.match(taller.steps['count-pixels'].notes[0].text,/still (cover|reach)/);
  const deep=applyMeasures({gardenDepth:6});
  assert.ok(deep.fence>BASELINE.fence);assert.match(deep.steps['build-fence'].text,new RegExp(String(deep.fence)));
  const huge=applyMeasures({smallWindowHeight:2,doorHeight:3,kitchenWindowHeight:2.5,garageDoorHeight:3,gardenDepth:8});
@@ -230,7 +244,7 @@ test('a delivery is only expected once every order in it is placed: most install
  const steps=CHAPTERS.find(c=>c.id==='deliveries').steps.filter(s=>s.buys);
  const placed=s=>s.buys.every(id=>PRESET.includes(id));
  const expected=steps.filter(placed).map(s=>s.id).sort(),waiting=steps.filter(s=>!placed(s)).map(s=>s.id).sort();
- assert.deepEqual(expected,['arrive-aliexpress-1','arrive-aliexpress-cables','arrive-bambu-1','arrive-bol-1','arrive-elektramat-1','arrive-elektramat-reorder','arrive-kunststofshop-1','arrive-ledshows-1','arrive-pixelimperium-1','arrive-propixeler-1','arrive-audiophonics-1','arrive-aliexpress-2','arrive-ledshows-2','arrive-kiwi-2','arrive-aliexpress-pixels','arrive-zelektro-2','arrive-elektramat-2','arrive-conrad-2'].sort());
+ assert.deepEqual(expected,['arrive-aliexpress-1','arrive-aliexpress-cables','arrive-bambu-1','arrive-bol-1','arrive-elektramat-1','arrive-elektramat-reorder','arrive-kunststofshop-1','arrive-ledshows-1','arrive-pixelimperium-1','arrive-propixeler-1','arrive-audiophonics-1','arrive-aliexpress-2','arrive-ledshows-2','arrive-kiwi-2','arrive-aliexpress-pixels','arrive-zelektro-2','arrive-elektramat-2','arrive-conrad-2','arrive-amazon-2'].sort());
  assert.deepEqual(waiting,['arrive-thomann-2'],'only the powerCON connector is still to order');
  for(const s of steps.filter(s=>!placed(s)))assert.ok(!PRESET.includes(s.id),`${s.id} has not arrived`);
 });
