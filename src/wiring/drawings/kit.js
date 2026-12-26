@@ -24,7 +24,7 @@ export function drawing(width,height,title){
  const k={
   width,height,title,items,traces,wires,key,notes,lists,about:'',
   // A legend row: a short wire sample in class `cls`, `sw` wide, and its text.
-  keyRow(cls,sw,text,stroke){key.push({cls,sw,text,...(stroke?{stroke}:{})});},
+  keyRow(cls,sw,text,stroke,dash){key.push({cls,sw,text,...(stroke?{stroke}:{}),...(dash?{dash}:{})});},
   // A note for the info popover: a heading, its lines, and an optional tone.
   note(title,text,tone){notes.push({title,text,...(tone?{tone}:{})});},
   // A list of pointable rows: [{text, nets, hl, swatch}].
