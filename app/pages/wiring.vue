@@ -99,7 +99,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
             <g class="hub">
               <rect :x="HUB.x" :y="HUB.y" :width="HUB.w" :height="HUB.h" rx="14" class="card" />
               <text :x="HUB.x+16" :y="HUB.y+28" class="t-title">Show computer</text>
-              <text :x="HUB.x+16" :y="HUB.y+44" class="t-dim">on a shelf next to the facade box</text>
+              <text :x="HUB.x+16" :y="HUB.y+44" class="t-dim">in its own box next to the facade box</text>
               <text :x="HUB.x+16" :y="HUB.y+70" class="t-body">Raspberry Pi 4 · Falcon Player</text>
               <text :x="HUB.x+16" :y="HUB.y+90" class="t-body">5-port switch</text>
               <text :x="HUB.x+16" :y="HUB.y+116" class="t-body">Power strip on a plug-in 30 mA RCD</text>
@@ -154,7 +154,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
       <section v-for="z in zones" :id="z.id" :key="z.id" class="glass box-card">
         <h2>{{ z.name }}</h2>
         <p v-if="z.outdoor" class="led">Outdoors, for {{ z.feeds }}: one {{ parts.controller.split(' (')[0] }} and {{ z.psus.length }} power supplies in an IP65 box on two bricks behind the front-left bush, fed by an outdoor mains cable from the power strip and an outdoor network cable from the switch. Cable lengths run from the box.</p>
-        <p v-else class="led">In the garage, for {{ z.feeds }}: one {{ parts.controller.split(' (')[0] }} and {{ z.psus.length }} power supplies on a wall board, a patch cable to the switch and a plug in the power strip. Cable lengths run from the board, down to the floor and out under the garage door's rubber flap.</p>
+        <p v-else class="led">In the garage, for {{ z.feeds }}: one {{ parts.controller.split(' (')[0] }} and {{ z.psus.length }} power supplies in a box on the wall, a patch cable to the switch in the Pi box beside it and a plug in the power strip. Cable lengths run from the box, down to the floor and out under the garage door's rubber flap.</p>
         <div class="table-scroll">
           <table>
             <thead><tr><th>Port</th><th>Chain, in data order</th><th class="num">Pixels</th><th class="num">Cable</th><th>Power injection</th><th class="num">Supply</th></tr></thead>
@@ -181,7 +181,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
 
       <section id="boxes" class="boxes" aria-labelledby="h-boxes">
         <h2 id="h-boxes">Inside the boxes</h2>
-        <p class="intro-text">Both boxes drawn to scale with the parts on hand, every wire numbered with its cable, colour, voltage and cut length. The bench test that comes first is on the <a href="/bench.html">bench test</a> page.</p>
+        <p class="intro-text">All three boxes drawn to scale with the parts on hand, every wire numbered with its cable, colour, voltage and cut length. The bench test that comes first is on the <a href="/bench.html">bench test</a> page.</p>
         <p class="callout" role="note"><UIcon name="i-lucide-split" class="callout-icon" /><span><b>The ports are grouped by supply.</b> The Baldrick's left input feeds ports 1–4 and the right one ports 5–8, and a chain must share a supply with its power injections, or the two supplies push current into each other through the string. So the peace sign is on facade port 4, ahead of the letters and circles, and the mini trees are on garden port 5. The show file follows the same port order, since the Baldrick hands its channels to its ports one after another.</span></p>
         <article v-for="b in BOXES" :id="`box-${b.id}`" :key="b.id" class="glass box-card" :aria-labelledby="`h-box-${b.id}`">
           <h3 :id="`h-box-${b.id}`">{{ b.name }}</h3>
