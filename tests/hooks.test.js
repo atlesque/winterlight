@@ -42,4 +42,8 @@ test('each circle hangs outside on a top and a bottom wire, from four eyes in th
     assert.equal(CIRCLE_WIRES.filter(w => w.prop === id).length, 2);
   }
   assert.ok(CIRCLE_WIRES.every(w => w.length > .5 && w.length < 2.5));
+  for (const w of CIRCLE_WIRES) {
+    assert.ok(Math.abs(w.path[0][0] - w.path[1][0]) < .005, 'the wire hangs plumb from the eye to the bridge');
+    assert.ok(Math.abs(w.path[3][0] - w.path[2][0]) < .005);
+  }
 });

@@ -63,8 +63,10 @@ export const LETTER_LATHS=letterLaths();
 // The circles' wires: per circle a top wire (eye, upper bridges, eye) and a
 // bottom one (eye, lower bridges, eye). The eyes sit CIRCLE_EYE.above over the
 // window opening and CIRCLE_EYE.below under the sill, CIRCLE_EYE.dx either side
-// of the circle's centre; the wire rides the outer band at the bridges.
-export const CIRCLE_EYE={above:.15,below:.1,dx:.22,band:.025,loop:.15};
+// of the circle's centre, straight above and below the 45° bridges where the
+// wire rides the outer band, so each wire hangs plumb.
+const BAND=.025,BRIDGE=Math.PI/4;
+export const CIRCLE_EYE={above:.15,below:.1,band:BAND,loop:.15,dx:+((PROP_LAYOUT.wreaths['wreath-left'].radius+BAND)*Math.cos(BRIDGE)).toFixed(3)};
 export const CIRCLE_WIRES=Object.entries(PROP_LAYOUT.wreaths).flatMap(([id,{x,y,radius,z}])=>{
   const win=HOUSE.windows.find(w=>Math.abs(w.x-x)<w.width/2),top=win.y+win.height/2,sill=win.y-win.height/2,R=radius+CIRCLE_EYE.band;
   const at=d=>[x+Math.cos(d*Math.PI/180)*R,y+Math.sin(d*Math.PI/180)*R,z];
