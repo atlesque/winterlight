@@ -48,7 +48,7 @@ export const WIRING=[
  {title:'Mains side',html:'Set the input switch on the side of the LRS-350-12 to <b>230 V</b>. Power lead into the screw terminals with a ferrule on every core: brown to L, blue to N, green/yellow to ⏚. Always connect the earth, the case is metal. Close the terminal cover.'},
  {title:'12 V side',html:'Red 4 mm² from the first +V to fuse F1, and from F1 to the Baldrick\'s left input +. Red from the second +V to F2, and from F2 to the right input +. Black from one −V to the left input −, and from another −V to the right input −. Go by the + and − printed on the board.'},
  {title:'Check the voltage',html:'Before the Baldrick\'s plugs go in: plug the lead into the strip behind the RCD, press the RCD\'s test button, reset it, and measure +V to −V. Turn the V.ADJ screw to 12.0–12.3 V. Unplug, then fit the Baldrick\'s power plugs.'},
- {title:'Test leads',html:'Eight pigtail halves that mate with a string\'s male input plug, one per port: ground to G, data to D, + to +. Tape-label them T1–T8; they become the facade board\'s port leads afterwards.'},
+ {title:'Test leads',html:'Eight pigtail halves that mate with a string\'s male input plug, one per port: ground to G, data to D, + to +. Tape-label them T1–T8; they become the facade box\'s port leads afterwards.'},
  {title:'Network',html:'Patch cable from the Baldrick to the switch, where the Pi 4 already is. Open <code>http://baldrickboard.local</code>, update the firmware, set the static IP, and reserve it in the router.'},
 ];
 
