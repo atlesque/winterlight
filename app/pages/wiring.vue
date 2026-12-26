@@ -198,7 +198,7 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
           <dl class="box-facts">
             <dt>Ports by supply</dt><dd>{{ b.regroup }}</dd>
             <dt>Fuses</dt><dd>{{ b.fuses }}</dd>
-            <template v-if="b.glands"><dt>Glands</dt><dd>{{ b.glands }}</dd></template>
+            <template v-if="b.glands"><dt>Glands</dt><dd>{{ b.glands }}<a v-if="b.glandsPdf" :href="b.glandsPdf" download class="gland-pdf"><UIcon name="i-lucide-download" class="file-icon" />A4 drilling template, to scale (PDF)</a></dd></template>
             <dt>Wire to cut</dt><dd>{{ b.copper }}</dd>
           </dl>
           <details class="wires">
@@ -307,6 +307,9 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
 .box-facts{display:grid;grid-template-columns:140px 1fr;gap:8px 18px;margin:14px 0 4px;font-size:13px;line-height:1.65;max-width:860px}
 .box-facts dt{color:#e3e9ee;font-weight:600}
 .box-facts dd{margin:0;color:#a3b3c3}
+.gland-pdf{display:flex;align-items:center;gap:7px;width:fit-content;min-height:32px;margin-top:4px;color:var(--gold-soft)}
+.gland-pdf:hover{color:var(--gold)}
+.gland-pdf .file-icon{width:15px;height:15px;flex-shrink:0}
 .wires{margin-top:12px}
 .wires summary{cursor:pointer;font-size:13px;color:#e3e9ee;padding:6px 0;min-height:32px}
 .wires summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
