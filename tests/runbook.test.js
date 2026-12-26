@@ -13,7 +13,7 @@ test('every purchase is ordered once, links to a shop and has an expense tag',()
  assert.deepEqual([...buys].sort(),PURCHASES.map(p=>p.id).sort());
  for(const p of PURCHASES){
   assert.match(p.url,/^https:\/\//,p.id);assert.ok(SHOPS[p.shop],p.id);
-  assert.ok(['private','business'].includes(p.expense),p.id);assert.ok(p.qty>0&&(p.owned?p.cost===0:p.cost>0),p.id);
+  assert.ok(['private','business'].includes(p.expense),p.id);assert.ok(p.qty>0&&(p.owned?p.cost===0:p.discount?p.cost<0:p.cost>0),p.id);
  }
 });
 
@@ -72,7 +72,19 @@ test('the orders placed on 6 Nov start ticked and add up to what was paid',async
  assert.ok(PRESET.includes('buy-treeFrame'),'the tree pole came in the 23 Dec GAMMA order');
  const gamma=PURCHASES.filter(p=>p.ordered==='2026-12-23').map(p=>p.id).sort();
  assert.deepEqual(gamma,['bricks','caneStiffeners','guyLines','minitreeRods','stake','treeFrame']);
- for(const id of ['powerconInlet','powerconCable','spadeConnectors'])assert.ok(!PRESET.includes(`buy-${id}`),`${id} is not confirmed ordered`);
+ for(const id of ['powerconInlet','powerconCable'])assert.ok(!PRESET.includes(`buy-${id}`),`${id} is not confirmed ordered`);
+});
+
+test('the 26 Dec Amazon order is ordered, ticked and adds up to what was paid',()=>{
+ const amazon=PURCHASES.filter(p=>p.shop==='amazon'&&p.ordered==='2026-12-26');
+ for(const p of amazon)assert.ok(PRESET.includes(`buy-${p.id}`),p.id);
+ for(const p of amazon.filter(p=>p.id.startsWith('amz')))assert.equal(p.expense,'private',p.id);
+ // 25 items for €383.94, less the €11.39 promotion. The facade box (€54.80), the Pi box
+ // (€34.99) and the gland set (€10.99) are in the order too, in rows of their own.
+ const own=amazon.filter(p=>p.id.startsWith('amz'));
+ assert.equal(own.filter(p=>!p.discount).length,22);
+ assert.equal(Math.round(own.reduce((s,p)=>s+p.cost,0)*100)/100,Math.round((372.55-54.8-34.99-10.99)*100)/100);
+ assert.ok(!PURCHASES.some(p=>p.id==='spadeConnectors'),'the spade connectors, M3 screws and hose clamp come in the Amazon order');
 });
 
 test('the runbook API needs an Access sign-in, reads defaults and validates changes',async()=>{
