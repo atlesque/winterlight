@@ -67,6 +67,9 @@ export const STRIP=.1,DENSE=.05;
 // The spares are real pixels in the chain, so the next tree's data starts after
 // them, but they are marked hidden and the show keeps them dark.
 export const MINITREE_SPOKE=8,MINITREE_HIDDEN=2;
+// Pixels on each tree strand. An estimate for the 2.72 m hub (about 2.7 m of strip
+// at the string's 10 cm pitch, bottom 20 cm bare) until a mounted strand is counted.
+export const TREE_STRAND=25;
 const L=PROP_LAYOUT;
 const geometry={
   upper(){const {from,to,y,z}=L.upper,path=[[from,y,z],[to,y,z]];return {bulbs:festoon(multiRun(path,DENSE,true),path),frames:[[[from,y,z-.02],[to,y,z-.02]]]};},
@@ -132,7 +135,7 @@ const geometry={
   // Odd strands are wired top down, so the data goes up one strand and down the next.
   treeStrip(channel,index){
     const {x,z,radius:R,height}=L.tree,theta=channel.model.theta,base=[x+Math.sin(theta)*R,.03,z+Math.cos(theta)*R],apex=[x,height,z];
-    const pts=along([base,apex],.12).slice(0,-1);
+    const pts=Array.from({length:TREE_STRAND},(_,k)=>lerp(base,apex,k/TREE_STRAND));
     return {bulbs:(index%2?pts.reverse():pts).map(p=>bulb(p,COLORS.yellow,0,.85)),frames:[[base,apex]]};
   },
   star(){
