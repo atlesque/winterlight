@@ -24,7 +24,7 @@ export function useShowPlayer({houses,modes,debugName='winterlight'}){
   ready:false,playing:false,time:'0:00',duration:'3:05',frame:'–',frameLabel:'',
   cueInfo:'Loading detected timing…',cueChip:'VIDEO',rangeName:'Detected range',rangeStart:'0:00',rangeEnd:'',
   videoStatus:'Looking for the original video…',videoEmpty:false,videoChange:false,playbackError:'',
-  brightness:100,allOn:false,wiring:false,volume:35,sceneError:'',
+  brightness:100,allOn:false,wiring:false,hooks:false,volume:35,sceneError:'',
   // Channels picked on the prop board: they light at full brightness on the
   // houses while every other channel keeps the show but drops to FOCUS_DIM.
   focus:[],
@@ -142,6 +142,8 @@ export function useShowPlayer({houses,modes,debugName='winterlight'}){
  watch(()=>state.brightness,()=>{for(const s of Object.values(scenes))s.setBrightness();});
  // Our house's wiring layer, off by default; ?wiring=1 (the wiring page's link) opens with it on.
  watch(()=>state.wiring,on=>scenes.ours?.setWiring?.(on));
+ // Where the screw eyes go on our facade, off by default; ?hooks=1 opens with them on.
+ watch(()=>state.hooks,on=>scenes.ours?.setHooks?.(on));
 
  const states=new Uint8Array(CHANNELS.length),levels=new Uint8Array(CHANNELS.length),ALL_ON=new Uint8Array(CHANNELS.map(c=>c.palette==='multi'?3:1)),FULL=new Uint8Array(CHANNELS.length).fill(100);
  // With props picked, the houses draw from these: picked channels fully on in
@@ -176,6 +178,7 @@ export function useShowPlayer({houses,modes,debugName='winterlight'}){
   const query=new URLSearchParams(location.search);
   setMode(query.get('house'));
   if(query.get('wiring')==='1')state.wiring=true;
+  if(query.get('hooks')==='1')state.hooks=true;
   // During hydration the router briefly reports the prerendered path without its query; follow it once it settles.
   watch(()=>route.query.house,house=>{if((house||'ours')!==state.mode)setMode(house);});
   load();

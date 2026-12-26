@@ -2,6 +2,8 @@
 import {createScene} from '~~/src/scene.js';
 import {createOriginalScene} from '~~/src/original/scene.js';
 import {HOUSES} from '~/composables/useShowPlayer.js';
+import {EYES,S_HOOKS,ADHESIVE} from '~~/src/hooks.js';
+const HOOKS_TIP=`Shows what holds the facade props up. Cyan rings are the ${EYES.length} screw eyes drilled into the wall: every outline corner and end plus the middle of long top runs, and the two letter laths. Magenta rings are the ${S_HOOKS.length} S-hooks over the gutter that carry the upper strip and the garage eave strip. Green rings are the ${ADHESIVE.length} outdoor adhesive hooks that hold the peace sign on the door's glass.`;
 
 // One page, both houses: the original filmed house and ours run the same
 // channels, the same detected cue file and the same video clock. The toggle
@@ -115,6 +117,10 @@ useSeoMeta({
             <USwitch id="wiring" v-model="state.wiring" aria-label="Show wiring" />
           </div>
           <p v-show="player.shows('ours')&&state.wiring" class="note wiring-note"><a href="/wiring.html">Open the wiring plan</a> · <a href="/pixels.html">Pixel order</a></p>
+          <div v-show="player.shows('ours')" class="switch-row">
+            <span class="label-with-tip">Hook positions <InfoTip :text="HOOKS_TIP" label="About the hook positions" /></span>
+            <USwitch id="hooks" v-model="state.hooks" aria-label="Show hook positions" />
+          </div>
         </div>
         <div class="field-title">Props <span id="frame-label" class="note">{{ state.frameLabel }}</span>
           <button v-if="state.focus.length" id="clear-picks" type="button" class="text-button clear-picks" @click="player.clearPicks">Show all ({{ state.focus.length }} picked)</button></div>
