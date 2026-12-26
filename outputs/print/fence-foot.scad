@@ -15,9 +15,9 @@ out = [in[0] + 2*tray_wall, in[1] + 2*tray_wall];
 // narrowing to a 0.7 mm rim at the top so the step to the post is small.
 // Along the strip the pocket is 15.3 mm, a tight fit on the printed posts (their
 // 16 mm tenon came out thin; the 16.8 mm pocket of test foot v2 wobbled 1.5 mm).
-hole = [15.3, tenon_w + 2*clr];
+hole = [15.8, tenon_w + 2*clr];
 bx = hole[0] + 2*2.6;
-bx_top = hole[0] + 2*0.7;     // a 0.7 mm rim at the top, near flush with the post
+bx_top = hole[0] + 2*1.2;            // 1.2 mm wall at the top: two lines with the 0.6 nozzle
 yc = out[1] + 5 + tenon_w/2;        // centre of the tenon, as on the printed posts
 
 module block() {
