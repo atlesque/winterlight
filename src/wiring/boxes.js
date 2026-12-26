@@ -27,7 +27,7 @@ const w=(id,route,cable,volts,cut)=>({id,route,cable,volts,cut});
 export const BOXES=[
  {id:'facade',name:'Facade box in the garage',
   alt:'Facade box drawn to scale with its door open, laid out like the garden box: two LRS-350-12 supplies lying flat across the top, an SD-6 fuse holder upright under each, the Baldrick 8 at the bottom with its ports facing the cable glands, and a WAGO gel box for the mains joint in the bottom-left corner. Each injection leaves as a red and a black wire through its own gland. Below it, the box bottom seen from underneath, to scale, with 14 glands in three rows.',
-  lead:'A second 400 × 300 × 170 mm box, the same size as the garden box, low on the garage\'s right-hand wall beside the garage door, with the facade controller (192.168.1.201), its two supplies and their fuses. Every cable comes out of the bottom through a gland, drops to the floor and runs the half metre to the door, where it goes out under the door\'s rubber flap. The Pi and the switch sit in their own small box beside it. Not ordered yet: the plate is drawn as 250 × 350 mm, as in the garden box, so measure the real one and lay the parts out before drilling.',
+  lead:'A second 400 × 300 × 170 mm box, the same size as the garden box, low on the garage\'s right-hand wall beside the garage door, with the facade controller (192.168.1.201), its two supplies and their fuses. Every cable comes out of the bottom through a gland, drops to the floor and runs the half metre to the door, where it goes out under the door\'s rubber flap. The Pi and the switch sit in their own small box beside it. Ordered 26 Dec, due 29 Dec. The plate is drawn as 250 × 350 mm, as in the garden box, so measure the real one and lay the parts out before drilling.',
   parts:[
    {part:'Box, 400 × 300 × 170 mm, with mounting plate',size:'400 × 300 × 170',where:'Garage wall beside the door, bottom about 30 cm off the floor'},
    {part:'PSU A (LRS-350-12)',size:'215 × 115 × 30',where:'Top left, terminals pointing down'},
@@ -46,7 +46,7 @@ export const BOXES=[
   wires:[]},
  {id:'pi',name:'Pi and switch box in the garage',
   alt:'Pi and switch box drawn to scale with its door open: the 5-port switch at the top with its ports facing down, the Pi 4 in its FLIRC case under it with its network end facing the switch and the USB sound card in a USB port. The power, audio and network leads come up from six glands in the bottom. Below it, the box bottom from underneath with the glands in two rows.',
-  lead:'An EYPINS IP67 box, 300 × 200 × 160 mm, on the wall beside the facade box, with the Pi 4 (Falcon Player) and the 5-port switch. Only low-voltage leads go in: the Pi\'s USB-C supply and the switch\'s adapter stay plugged into the power strip. Not ordered yet: the plate is drawn as 160 × 260 mm, so measure the real one.',
+  lead:'An EYPINS IP67 box, 300 × 200 × 160 mm, on the wall beside the facade box, with the Pi 4 (Falcon Player) and the 5-port switch. Only low-voltage leads go in: the Pi\'s USB-C supply and the switch\'s adapter stay plugged into the power strip. Ordered 26 Dec, due 29 Dec. The plate is drawn as 160 × 260 mm, so measure the real one.',
   parts:[
    {part:'EYPINS IP67 box with mounting plate',size:'300 × 200 × 160',where:'Garage wall, beside the facade box'},
    {part:'5-port switch',size:'depends on the model',where:'Top, ports facing down, DC socket on the back edge'},
