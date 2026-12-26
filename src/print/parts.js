@@ -88,7 +88,7 @@ export const PRINT_PROPS=[
    {id:'minitree-top',name:'Top cap',per:1,spare:1,params:{...mini},how:'Prints upside down. Push onto the rod, spokes into the channels, drill through the tie holes and tie.'},
   ]},
  {id:'tree',name:'Wireframe tree',count:1,icon:'i-lucide-triangle',bricks:ringWeights,
-  points:[`Pole in a ${PARASOL.kg} kg parasol base: the full 3 m pipe, with the star holder on top`,`${count('treeStrip')} strands of mounting strip, about ${STRAND_CM} cm each, from a ring on the ground up to a crown hub`,`The ring is ${count('treeStrip')} puzzle segments, ${mm(L.tree.radius)*2/10} cm across; ${ringWeights} of them hold a brick`,'The base and bricks hold it to about 50 km/h; four guy lines from the hub to the planting tiles\' soil hold it in a storm','The coro star sits on a holder on top of the pole'],
+  points:[`Pole in a ${PARASOL.kg} kg parasol base: the full 3 m pipe, with the star holder on top`,`${count('treeStrip')} strands of mounting strip, about ${STRAND_CM} cm each, from a ring on the ground up to a crown hub`,`The ring is ${count('treeStrip')} puzzle segments, ${mm(L.tree.radius)*2/10} cm across; ${ringWeights} of them hold a brick`,'The base and bricks hold it to about 55 km/h; four guy lines from the hub to the planting tiles\' soil hold it in a storm','The coro star sits on a holder on top of the pole'],
   parts:[
    {id:'tree-crown',name:'Crown hub',per:1,spare:0,params:{...tree},how:`Prints upside down. Slide it down the pole onto the guy lines' hitches, which sit on a hose clamp at ${m2(CLAMP_TOP)}, so its top is at ${m2(L.tree.height)}.`},
    {id:'tree-star-holder',name:'Star holder',per:1,spare:0,params:{},how:'Push onto the pole top; tie the star into the slot.'},
