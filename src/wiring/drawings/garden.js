@@ -5,7 +5,7 @@ import {drawing,PORT_COLOURS} from './kit.js';
 
 export function gardenDrawing(){
  const S=2.4,OX=80,OY=70;
- const k=drawing(1720,1500,'Garden box');
+ const k=drawing(835,1500,'Garden box');
  const X=mm=>OX+mm*S,Y=mm=>OY+mm*S,P=[25,25];
  const px=x=>X(P[0]+x),py=y=>Y(P[1]+y);
  const pts=a=>a.map(([x,y])=>[px(x),py(y)]);
@@ -166,16 +166,12 @@ export function gardenDrawing(){
   k.text(X(cx),Y(yy)+5,g,{anchor:'middle',size:13,weight:700,cls:'tx on-board',...o});
  }
  k.line(X(150),Y(gyb+ROWS[0]-17),X(150),Y(gyb+ROWS[2]+17),{cls:'dim'});
- // Notes column
- const LX=850;
- k.text(LX,95,'Wire colours and voltages',{size:21,weight:700});
- [['w-mains',7,'230 V AC · H07RN-F rubber cable: brown L, blue N, green/yellow earth'],['w-pos',4,'+12 V DC · red 4 mm² wire'],['w-neg',4,'0 V · black 4 mm² wire'],['w-inj',3,'Injection tails: xConnect 18 AWG, + core to the fuse, ground to W−A/W−B'],['w-data',5,'Data tails: xConnect 18 AWG, G · D · + into the port plug (colour = port)'],['w-net',5,'Network: Cat6 burial cable, field plug fitted inside the box']]
-  .forEach(([c,w,t],i)=>{const y=125+i*27;k.path([[LX,y],[LX+52,y]],{cls:c,sw:w,...(c==='w-data'?{stroke:'#e6e96b'}:{})});k.text(LX+64,y+5,t,{size:14});});
- k.text(LX,310,'Layout',{size:21,weight:700});
- ['Supplies flat at the top, terminals down, 14 mm apart.','Fuse holders upright below each supply: feeds in on the outer side,','outputs on the side facing the Baldrick.','Baldrick at the bottom, ports facing the glands, so the 50 cm','pigtail tails reach with slack. Mains joint in a spare WAGO gel box','under fuse holder A; the feed comes in from gland M.','Mains crosses the 12 V wires only in the band under the supplies;','keep the rubber sheath on up to 3 cm from the terminals.'].forEach((t,i)=>k.text(LX,338+i*22,t,{size:15}));
- k.text(LX,510,'One chain, one supply',{size:21,weight:700,cls:'tx warn'});
- ['The Baldrick\'s left input feeds ports 1–4, the right one ports 5–8.','Each chain and its injections must sit on the same supply, so the','mini trees move from port 2 to port 5: 600 pixels, start channel 1861.','The show file stays as it is. D13 ties the two 0 V sides together.'].forEach((t,i)=>k.text(LX,538+i*22,t,{size:15}));
- k.text(LX,650,'Estimates to check on the real parts',{size:17,weight:700,cls:'tx muted'});
- ['SD-6 size (drawn 38 × 92 mm), where the Baldrick\'s power inputs,','ports and LAN socket sit, and the plate size. Lay the parts out','on the plate before drilling; the wiring order stays the same.'].forEach((t,i)=>k.text(LX,674+i*20,t,{size:14,cls:'tx muted'}));
+ // Legend and notes, shown beside the drawing in HTML
+ [['w-mains',7,'230 V AC · H07RN-F rubber cable: brown L, blue N, green/yellow earth'],['w-pos',4,'+12 V DC · red 4 mm² wire'],['w-neg',4,'0 V · black 4 mm² wire'],['w-inj',3,'Injection tails: xConnect 18 AWG, + core to the fuse, ground to W−A/W−B'],['w-data',5,'Data tails: xConnect 18 AWG, G · D · + into the port plug (colour = port)','#e6e96b'],['w-net',5,'Network: Cat6 burial cable, field plug fitted inside the box']]
+  .forEach(([c,w,t,st])=>k.keyRow(c,w,t,st));
+ k.about='Supplies at the top, a fuse holder under each, the Baldrick at the bottom facing the glands.';
+ k.note('Layout','Supplies flat at the top, terminals down, 14 mm apart. Fuse holders upright below each supply: feeds in on the outer side, outputs on the side facing the Baldrick. Baldrick at the bottom, ports facing the glands, so the 50 cm pigtail tails reach with slack. Mains joint in a spare WAGO gel box under fuse holder A; the feed comes in from gland M. Mains crosses the 12 V wires only in the band under the supplies; keep the rubber sheath on up to 3 cm from the terminals.');
+ k.note('One chain, one supply','The Baldrick\'s left input feeds ports 1–4, the right one ports 5–8. Each chain and its injections must sit on the same supply, so the mini trees move from port 2 to port 5: 600 pixels, start channel 1861. The show file stays as it is. D13 ties the two 0 V sides together.','warn');
+ k.note('Estimates to check on the real parts','SD-6 size (drawn 38 × 92 mm), where the Baldrick\'s power inputs, ports and LAN socket sit, and the plate size. Lay the parts out on the plate before drilling; the wiring order stays the same.','muted');
  return k;
 }

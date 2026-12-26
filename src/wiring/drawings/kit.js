@@ -3,9 +3,13 @@
 // component themes them; `nets` says which electrical traces an item belongs
 // to, `hl` which traces light up when it is pointed at (defaults to `nets`),
 // and `label` names it for the info line and for screen readers.
+// What reads as text rather than drawing sits beside the SVG in HTML, at the
+// page's own type size: `key` (the wire colour legend), `about` (a one-line
+// summary, with `notes` opening from an info button) and `lists` (pointable
+// rows, such as ports and fuses, that light their traces).
 
 export function drawing(width,height,title){
- const items=[],traces={},wires={};
+ const items=[],traces={},wires={},key=[],notes=[],lists=[];
  const push=(tag,attrs,o={})=>{
   const it={tag,attrs};
   if(o.cls)it.cls=o.cls;
@@ -18,7 +22,13 @@ export function drawing(width,height,title){
  };
  const r1=v=>Math.round(v*10)/10;
  const k={
-  width,height,title,items,traces,wires,
+  width,height,title,items,traces,wires,key,notes,lists,about:'',
+  // A legend row: a short wire sample in class `cls`, `sw` wide, and its text.
+  keyRow(cls,sw,text,stroke){key.push({cls,sw,text,...(stroke?{stroke}:{})});},
+  // A note for the info popover: a heading, its lines, and an optional tone.
+  note(title,text,tone){notes.push({title,text,...(tone?{tone}:{})});},
+  // A list of pointable rows: [{text, nets, hl, swatch}].
+  list(title,rows,sub){lists.push({title,rows,...(sub?{sub}:{})});},
   trace(id,name){traces[id]=name;},
   rect(x,y,w,h,o={}){return push('rect',{x:r1(x),y:r1(y),width:r1(w),height:r1(h),...(o.rx?{rx:o.rx}:{}),...(o.fill?{fill:o.fill}:{}),...(o.stroke?{stroke:o.stroke}:{}),...(o.sw?{'stroke-width':o.sw}:{})},o);},
   circle(cx,cy,r,o={}){return push('circle',{cx:r1(cx),cy:r1(cy),r:r1(r),...(o.fill?{fill:o.fill}:{}),...(o.stroke?{stroke:o.stroke}:{}),...(o.sw?{'stroke-width':o.sw}:{})},o);},

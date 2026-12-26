@@ -5,7 +5,7 @@ import {drawing,PORT_COLOURS as PC} from './kit.js';
 
 export function facadeDrawing(){
  const S=1.55,OX=70,OY=80;
- const k=drawing(1720,910,'Facade board');
+ const k=drawing(1255,850,'Facade board');
  const px=x=>OX+x*S,py=y=>OY+y*S,pts=a=>a.map(([x,y])=>[px(x),py(y)]);
  const PORT={1:['upper strip','a14'],2:['lower strip','a14'],3:['windows','a14'],4:['peace sign','a14'],5:['HAPPY HOLIDAYS letters','b58'],6:['Christmas circles','b58']};
  const INJ={iu:['upper strip','F2','PSU A','W−A'],iw:['windows','F3','PSU A','W−A'],fm:['the FM transmitter','F4','PSU A','W−A2'],iP:['letter P','F6','PSU B','W−B'],iL:['letter L','F7','PSU B','W−B'],iS:['letter S','F8','PSU B','W−B2']};
@@ -135,20 +135,15 @@ export function facadeDrawing(){
  k.path(pts([[206,sy],[206,sy-14],[560,sy-14],[560,196]]),{cls:'w-thin',sw:2,dash:'4,3',...L,label:'Pi 4 USB-C power supply'});
  k.path(pts([[268,sy],[268,sy-20],[570,sy-20],[570,100]]),{cls:'w-thin',sw:2,dash:'4,3',...L,label:'Switch power adapter'});
  k.rect(px(600),py(-2),4,410*S,{cls:'edge'});
- k.text(px(600)+8,py(-14),'→ down to the floor, about 0.5 m to the garage door, out under its flap',{size:13,weight:700,cls:'tx edge-tx'});
- // Notes column
- const LX=1255;
- k.text(LX,100,'Ports (new plan)',{size:19,weight:700});
- k.text(LX,126,'port · chain · pixels · start ch. · supply',{size:12,cls:'tx muted'});
- [['1','Upper floor strip','180','1','A'],['2','Lower floor strip','148','541','A'],['3','Window strips','222','985','A'],['4','Peace sign','45','3379','A'],['5','HAPPY HOLIDAYS','488','1651','B'],['6','Christmas circles','88','3115','B']].forEach(([p,n,x,st,s],i)=>{
-  const o={nets:[`p${p}`],hl:[`p${p}`,PORT[p][1]],label:`Port ${p}: ${n}, ${x} pixels, start channel ${st}, PSU ${s}`};
-  k.rect(LX,138+i*24,14,14,{fill:pc[i],cls:'swatch',...o});k.text(LX+22,150+i*24,`${p} · ${n} · ${x} · ${st} · PSU ${s}`,{size:13,...o});
- });
- ['Peace sign moves from port 6 to 4,','letters from 4 to 5, circles 5 to 6.','The show file stays the same.'].forEach((t,i)=>k.text(LX,300+i*18,t,{size:13,cls:'tx warn'}));
- k.text(LX,376,'Fuses',{size:19,weight:700});
- [['F1 20 A → Baldrick input, ports 1–4',['a14']],['F2 5 A → injection upper strip',['iu']],['F3 5 A → injection windows',['iw']],['F4 5 A → FM transmitter lead',['fm']],['F5 10 A → Baldrick input, ports 5–8',['b58']],['F6 7.5 A → injection letter P',['iP']],['F7 7.5 A → injection letter L',['iL']],['F8 5 A → injection letter S',['iS']]]
-  .forEach(([t,n],i)=>k.text(LX,402+i*21,t,{size:13,nets:n,label:t}));
- k.text(LX,592,'Colours',{size:19,weight:700});
- [['w-mains',6,'230 V AC rubber cable'],['w-pos',4,'+12 V red 4 mm²'],['w-neg',4,'0 V black 4 mm²'],['w-net',4,'network'],['w-data',4,'data pigtail (port colour)']].forEach(([c,w,t],i)=>{k.path([[LX,616+i*22],[LX+40,616+i*22]],{cls:c,sw:w,...(c==='w-data'?{stroke:PC[0]}:{})});k.text(LX+50,621+i*22,t,{size:13});});
+ k.text(px(600)+8,py(-30),'→ down to the floor, about 0.5 m',{size:13,weight:700,cls:'tx edge-tx'});
+ k.text(px(600)+8,py(-30)+17,'to the garage door, out under its flap',{size:13,weight:700,cls:'tx edge-tx'});
+ // Legend, notes and the pointable port and fuse lists, beside the drawing in HTML
+ [['w-mains',6,'230 V AC rubber cable'],['w-pos',4,'+12 V red 4 mm²'],['w-neg',4,'0 V black 4 mm²'],['w-net',4,'network'],['w-data',4,'data pigtail (port colour)',PC[0]]].forEach(([c,w,t,st])=>k.keyRow(c,w,t,st));
+ k.about='The two supplies and the Baldrick on a plywood board, the power strip beside it, every cable out under the garage door.';
+ k.note('Ports (new plan)','Peace sign moves from port 6 to 4, letters from 4 to 5, circles 5 to 6. The show file stays the same.','warn');
+ k.list('Ports',[['1','Upper floor strip','180','1','A'],['2','Lower floor strip','148','541','A'],['3','Window strips','222','985','A'],['4','Peace sign','45','3379','A'],['5','HAPPY HOLIDAYS','488','1651','B'],['6','Christmas circles','88','3115','B']].map(([p,n,x,st,s],i)=>({
+  text:`${p} · ${n} · ${x} px · ch. ${st} · PSU ${s}`,swatch:pc[i],nets:[`p${p}`],hl:[`p${p}`,PORT[p][1]],label:`Port ${p}: ${n}, ${x} pixels, start channel ${st}, PSU ${s}`})),'port · chain · pixels · start channel · supply');
+ k.list('Fuses',[['F1 20 A → Baldrick input, ports 1–4',['a14']],['F2 5 A → injection upper strip',['iu']],['F3 5 A → injection windows',['iw']],['F4 5 A → FM transmitter lead',['fm']],['F5 10 A → Baldrick input, ports 5–8',['b58']],['F6 7.5 A → injection letter P',['iP']],['F7 7.5 A → injection letter L',['iL']],['F8 5 A → injection letter S',['iS']]]
+  .map(([t,n])=>({text:t,nets:n,label:t})));
  return k;
 }
