@@ -16,8 +16,8 @@ export function gardenDrawing(){
  T('b14','PSU B → F5 (20 A) → the Baldrick\'s left input, ports 1–4');
  T('tie','0 V tie between the two supplies');
  T('lan','Network: Cat6 from the garage to the Baldrick');
- const INJ={i1:['mini tree 4','F2','PSU A'],i2:['mini tree 7','F3','PSU A'],i3:['mini tree 10','F4','PSU A'],i4:['tree strip 8','F6','PSU B'],i5:['tree strip 15','F7','PSU B']};
- for(const [id,[n,f,s]] of Object.entries(INJ))T(id,`Power injection at ${n}: ${s} → ${f} → injection tail`);
+ const INJ={i1:['mini tree 4','F2','PSU A','W−A'],i2:['mini tree 7','F3','PSU A','W−A2'],i3:['mini tree 10','F4','PSU A','W−A2'],i4:['tree strip 8','F6','PSU B','W−B'],i5:['tree strip 15','F7','PSU B','W−B']};
+ for(const [id,[n,f,s,w]] of Object.entries(INJ))T(id,`Power injection at ${n}: ${s} +V → ${f} → tail's + core; back on its ground core → ${w} → ${s} −V`);
  const PORT={1:['canes','b14'],3:['ground strip','b14'],4:['tree','b14'],5:['mini trees','a58']};
  for(const [p,[n,b]] of Object.entries(PORT))T(`p${p}`,`Port ${p} (${n}): data tail from its gland, powered from ${b==='a58'?'PSU A through F1':'PSU B through F5'}`);
  // Box, plate, grid, dimensions
@@ -99,7 +99,7 @@ export function gardenDrawing(){
  W('D1',[[TA[6],BOT],[TA[6],228],[2,228],[2,fin(HA,'F1')[1]],fin(HA,'F1')],'w-pos',4,['a58'],'PSU A +V → F1, red 4 mm²',[38,229.5],['a58','p5']);
  W('D4',[[TA[7],BOT],[TA[7],225],[0,225],[0,fin(HA,'F2')[1]],fin(HA,'F2')],'w-pos',4,['i1'],'PSU A +V → F2, red 4 mm²');
  W('D5',[[TA[8],BOT],[TA[8],222],[WPA[0]+5,222],[WPA[0]+5,WPA[1]]],'w-pos',4,['i2','i3'],'PSU A +V → Wago W+A, red 4 mm²');
- k.rect(px(WPA[0]),py(WPA[1]),10*S,9*S,{cls:'wago-tag pos',nets:['i2','i3'],label:'Wago W+A'});k.text(px(WPA[0]+5),py(WPA[1]+6.5),'W+A',{anchor:'middle',size:10,weight:700,cls:'tx on-wago'});
+ k.rect(px(WPA[0]),py(WPA[1]),10*S,9*S,{cls:'wago-tag pos',nets:['i2','i3'],label:'Wago W+A'});k.text(px(WPA[0]+5),py(WPA[1]+6.5),'W+A',{anchor:'middle',size:10,weight:700,cls:'tx on-wago',nets:['i2','i3'],label:'Wago W+A'});
  W('D6',[[WPA[0]+8,WPA[1]+9],[WPA[0]+8,fin(HA,'F3')[1]],fin(HA,'F3')],'w-pos',3,['i2'],'W+A → F3, red 4 mm²');
  W('D7',[[WPA[0]+3,WPA[1]+9],[WPA[0]+3,fin(HA,'F4')[1]],fin(HA,'F4')],'w-pos',3,['i3'],'W+A → F4, red 4 mm²');
  // F1 out to the Baldrick's right input; PSU A −V to the same input, one level up.
@@ -107,18 +107,21 @@ export function gardenDrawing(){
  W('D3',[[TA[5],BOT],[TA[5],233],[JR[0]+5,233],[JR[0]+5,by+2]],'w-neg',4,['a58'],'PSU A −V → Baldrick input for ports 5–8, 0 V',[130,234.5],['a58','p5']);
  W('D13',[[TA[4],BOT],[TA[4],213],[TB[4],213],[TB[4],BOT]],'w-neg',4,['tie'],'0 V tie between PSU A and PSU B, black 4 mm²',[120,214.5]);
  W('D14',[[TA[3],BOT],WMA],'w-neg',3,['i1','i2','i3'],'PSU A −V → Wago W−A, the injection returns');
- k.rect(px(WMA[0]-5),py(WMA[1]),10*S,9*S,{cls:'wago-tag neg',nets:['i1','i2','i3'],label:'Wagos W−A and W−A2: injection returns for mini trees 4, 7 and 10'});k.text(px(WMA[0]),py(WMA[1]+6.5),'W−A',{anchor:'middle',size:10,weight:700,cls:'tx on-wago'});
+ k.rect(px(WMA[0]-5),py(WMA[1]),10*S,9*S,{cls:'wago-tag neg',nets:['i1','i2','i3'],label:'Wago W−A: PSU A −V, the ground core of mini tree 4\'s tail, and the link to W−A2'});k.text(px(WMA[0]),py(WMA[1]+6.5),'W−A',{anchor:'middle',size:10,weight:700,cls:'tx on-wago',nets:['i1','i2','i3'],label:'Wago W−A: PSU A −V, the ground core of mini tree 4\'s tail, and the link to W−A2'});
+ // W−A2 under W−A, linked by D16: a Wago has three slots, and W−A's are full.
+ const WMA2=[WMA[0]-3,WMA[1]+15];
+ W('D16',[[WMA[0],WMA[1]+9],[WMA[0],WMA2[1]]],'w-neg',3,['i2','i3'],'W−A → Wago W−A2, link for the injection returns of mini trees 7 and 10');
+ k.rect(px(WMA2[0]-7),py(WMA2[1]),14*S,9*S,{cls:'wago-tag neg',nets:['i2','i3'],label:'Wago W−A2: the ground cores of mini trees 7 and 10\'s tails, and the link from W−A'});k.text(px(WMA2[0]),py(WMA2[1]+6.5),'W−A2',{anchor:'middle',size:10,weight:700,cls:'tx on-wago',nets:['i2','i3'],label:'Wago W−A2: the ground cores of mini trees 7 and 10\'s tails, and the link from W−A'});
  // PSU B: each +V goes right under the terminals and down the holder's right
  // side, nested the same way.
- const WMB=[TB[5],318];
+ const WMB=[TB[5]+3,318];
  W('D8',[[TB[6],BOT],[TB[6],228],[250,228],[250,fin(HB,'F5')[1]],fin(HB,'F5')],'w-pos',4,['b14'],'PSU B +V → F5, red 4 mm²',[251,240],['b14','p1','p3','p4']);
  W('D11',[[TB[7],BOT],[TB[7],225],[252.5,225],[252.5,fin(HB,'F6')[1]],fin(HB,'F6')],'w-pos',4,['i4'],'PSU B +V → F6, red 4 mm²');
  W('D12',[[TB[8],BOT],[TB[8],222],[255,222],[255,fin(HB,'F7')[1]],fin(HB,'F7')],'w-pos',4,['i5'],'PSU B +V → F7, red 4 mm²');
  W('D9',[fout(HB,'F5'),[JL[0]+4,fout(HB,'F5')[1]],[JL[0]+4,by+2]],'w-pos',4,['b14'],'F5 → Baldrick input for ports 1–4, +12 V fused 20 A',[95,fout(HB,'F5')[1]+1.5],['b14','p1','p3','p4']);
  W('D10',[[TB[3],BOT],[TB[3],237],[JL[0]-5,237],[JL[0]-5,by+2]],'w-neg',4,['b14'],'PSU B −V → Baldrick input for ports 1–4, 0 V',[150,238.5],['b14','p1','p3','p4']);
- W('D15',[[TB[5],BOT],WMB],'w-neg',3,['i4','i5'],'PSU B −V → Wago W−B, the injection returns');
- k.rect(px(WMB[0]-5),py(WMB[1]),10*S,9*S,{cls:'wago-tag neg',nets:['i4','i5'],label:'Wago W−B: injection returns for tree strips 8 and 15'});k.text(px(WMB[0]),py(WMB[1]+6.5),'W−B',{anchor:'middle',size:10,weight:700,cls:'tx on-wago'});
- k.wires.D16=['i2','i3'];
+ W('D15',[[TB[5],BOT],[TB[5],WMB[1]]],'w-neg',3,['i4','i5'],'PSU B −V → Wago W−B, the injection returns');
+ k.rect(px(WMB[0]-5),py(WMB[1]),10*S,9*S,{cls:'wago-tag neg',nets:['i4','i5'],label:'Wago W−B: injection returns for tree strips 8 and 15'});k.text(px(WMB[0]),py(WMB[1]+6.5),'W−B',{anchor:'middle',size:10,weight:700,cls:'tx on-wago',nets:['i4','i5'],label:'Wago W−B: injection returns for tree strips 8 and 15'});
  // Glands as drilled (box coordinates, seen from the front): the first drilling
  // template's 7 + 6 slots at a 32 mm pitch with the row ends blank, plus a third
  // row of two. Rows 34, 62 and 90 mm from the outside back edge.
@@ -138,10 +141,24 @@ export function gardenDrawing(){
  // has its own lane, so none lies on another.
  const inj=(id,gl,f,H,lane,y)=>{
   const o=fout(H,f),x=gxm(BK[gl])+(gl==='I5'?-3:0);
-  k.path(pts([o,[lane,o[1]],[lane,y],[x,y],[x,GY]]),{cls:'w-inj',sw:3,nets:[id],label:`Injection tail ${INJ[id][0]}: + core → ${f}, ground core → ${H===HA?'W−A':'W−B'}`,wire:id.toUpperCase()});
+  k.path(pts([o,[lane,o[1]],[lane,y],[x,y],[x,GY]]),{cls:'w-inj',sw:3,nets:[id],label:`Injection tail ${INJ[id][0]}: + core → ${f}, ground core → ${H===HA?(id==='i1'?'W−A':'W−A2'):'W−B'}`,wire:id.toUpperCase()});
  };
  inj('i1','I1','F2',HA,65,356);inj('i2','I2','F3',HA,62,359);inj('i3','I3','F4',HA,59,362);
  inj('i4','I4','F6',HB,193,356);inj('i5','I5','F7',HB,196,359);
+ // Each tail's ground core leaves it beside its Wago (the dot) and goes into
+ // it; the + core carries on up to the fuse.
+ const gnd=(id,lane,pts2,wago)=>{
+  const o={nets:[id],label:`Injection tail ${INJ[id][0]}: ground core → ${wago}`};
+  k.path(pts([[lane,pts2[0][1]],...pts2]),{cls:'w-neg',sw:2.5,...o,wire:id.toUpperCase()});
+  k.circle(px(lane),py(pts2[0][1]),1.6*S,{cls:'split',...o});
+ };
+ const wa=WMA[0]+5,wa2=WMA2[0]+7;
+ gnd('i1',65,[[65,WMA[1]+4.5],[wa,WMA[1]+4.5]],'W−A');
+ gnd('i3',59,[[59,WMA2[1]+3],[wa2,WMA2[1]+3]],'W−A2');
+ gnd('i2',62,[[62,WMA2[1]+6.5],[wa2,WMA2[1]+6.5]],'W−A2');
+ const wb=WMB[1]+9;
+ gnd('i5',196,[[196,wb+4],[WMB[0]-1.5,wb+4],[WMB[0]-1.5,wb]],'W−B');
+ gnd('i4',193,[[193,wb+7.5],[WMB[0]+2,wb+7.5],[WMB[0]+2,wb]],'W−B');
  // Network: straight up from its gland and across into the LAN socket.
  const lx=gxm(BK.LAN);
  k.path(pts([[lx,GY],[lx,by+47],[bx+117,by+47]]),{cls:'w-net',sw:5,nets:['lan'],label:'Cat6 from the garage, field plug fitted inside the box',wire:'LAN'});
@@ -167,7 +184,7 @@ export function gardenDrawing(){
  }
  k.line(X(150),Y(gyb+ROWS[0]-17),X(150),Y(gyb+ROWS[2]+17),{cls:'dim'});
  // Legend and notes, shown beside the drawing in HTML
- [['w-mains',7,'230 V AC · H07RN-F rubber cable: brown L, blue N, green/yellow earth'],['w-pos',4,'+12 V DC · red 4 mm² wire'],['w-neg',4,'0 V · black 4 mm² wire'],['w-inj',3,'Injection tails: xConnect 18 AWG, + core to the fuse, ground to W−A/W−B'],['w-data',5,'Data tails: xConnect 18 AWG, G · D · + into the port plug (colour = port)','#e6e96b'],['w-net',5,'Network: Cat6 burial cable, field plug fitted inside the box']]
+ [['w-mains',7,'230 V AC · H07RN-F rubber cable: brown L, blue N, green/yellow earth'],['w-pos',4,'+12 V DC · red 4 mm² wire'],['w-neg',4,'0 V · black 4 mm² wire'],['w-inj',3,'Injection tails: xConnect 18 AWG, + core to the fuse; the ground core (black, from the dot) to W−A, W−A2 or W−B'],['w-data',5,'Data tails: xConnect 18 AWG, G · D · + into the port plug (colour = port)','#e6e96b'],['w-net',5,'Network: Cat6 burial cable, field plug fitted inside the box']]
   .forEach(([c,w,t,st])=>k.keyRow(c,w,t,st));
  k.about='Supplies at the top, a fuse holder under each, the Baldrick at the bottom facing the glands.';
  k.note('Layout','Supplies flat at the top, terminals down, 14 mm apart. Fuse holders upright below each supply: feeds in on the outer side, outputs on the side facing the Baldrick. Baldrick at the bottom, ports facing the glands, so the 50 cm pigtail tails reach with slack. Mains joint in a spare WAGO gel box under fuse holder A; the feed comes in from gland M. Mains crosses the 12 V wires only in the band under the supplies; keep the rubber sheath on up to 3 cm from the terminals.');

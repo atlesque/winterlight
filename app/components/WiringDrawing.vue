@@ -170,6 +170,8 @@ const info=computed(()=>{
 .wd-scroll>svg{display:block;width:100%;min-width:760px;height:auto}
 .wd-scroll>svg :deep(*){transition:opacity .15s ease}
 .hot{cursor:pointer}
+/* Plain labels let the pointer through to the part under them. */
+text:not(.hot){pointer-events:none}
 .hot:focus{outline:none}
 .hot:focus-visible{outline:2px solid var(--gold,#efc197);outline-offset:2px}
 .off{opacity:.12}
@@ -222,6 +224,7 @@ text.on{font-weight:700}
 .wago{fill:#f4f4f4;stroke-width:3}
 .wago.w-brown{stroke:var(--w-brown)}.wago.w-blue{stroke:var(--w-blue)}.wago.w-pe{stroke:var(--w-pe)}
 .wago-tag{fill:#fff;stroke-width:2}
+.split{fill:var(--w-neg);stroke:var(--w-neg-halo);stroke-width:1}
 .wago-tag.pos{stroke:var(--w-pos)}.wago-tag.neg{stroke:#111}
 .gland{fill:#555}
 .gland-blank{fill:none;stroke:var(--d-muted);stroke-width:2;stroke-dasharray:5 4}
