@@ -61,7 +61,7 @@ const fenceSegments=L.fence.path.slice(1).map((p,i)=>Math.ceil(Math.hypot(p[0]-L
 export const FENCE_POSTS=fenceSegments.reduce((a,b)=>a+b,0)+1;
 
 // The crown hub and ring were printed (24 Dec) with their channels leaning for a
-// 2.5 m hub. The hub now sits at 2.94 m, which leans the strands 1° less; the
+// 2.5 m hub. The hub now sits at 2.72 m, which leans the strands half a degree less; the
 // strip flexes that much, so the printed parts keep their 2.5 m lean.
 const tree={r_base:mm(L.tree.radius),height:2500};
 const treeHeight=mm(L.tree.height);
@@ -90,7 +90,7 @@ export const PRINT_PROPS=[
  {id:'tree',name:'Wireframe tree',count:1,icon:'i-lucide-triangle',bricks:ringWeights,
   points:[`Pole in a ${PARASOL.kg} kg parasol base: the full 3 m pipe, with the star holder on top`,`${count('treeStrip')} strands of mounting strip, about ${STRAND_CM} cm each, from a ring on the ground up to a crown hub`,`The ring is ${count('treeStrip')} puzzle segments, ${mm(L.tree.radius)*2/10} cm across; ${ringWeights} of them hold a brick`,'The base and bricks hold it to about 50 km/h; four guy lines from the hub to the planting tiles\' soil hold it in a storm','The coro star sits on a holder on top of the pole'],
   parts:[
-   {id:'tree-crown',name:'Crown hub',per:1,spare:0,params:{...tree},how:`Prints upside down. Slide it down the pole onto the guy lines' hitches, which sit on a hose clamp at ${m2(CLAMP_TOP)}, so its top is at ${m2(L.tree.height)}, just under the star holder.`},
+   {id:'tree-crown',name:'Crown hub',per:1,spare:0,params:{...tree},how:`Prints upside down. Slide it down the pole onto the guy lines' hitches, which sit on a hose clamp at ${m2(CLAMP_TOP)}, so its top is at ${m2(L.tree.height)}.`},
    {id:'tree-star-holder',name:'Star holder',per:1,spare:0,params:{},how:'Push onto the pole top; tie the star into the slot.'},
    {id:'tree-ring',name:'Ring segment',per:count('treeStrip')-ringWeights,spare:1,params:{...tree},how:'Puzzle the segments into a ring round the parasol base.'},
    {id:'tree-ring-weight',scad:'tree-ring',name:'Ring segment with brick tray',per:ringWeights,spare:0,params:{...tree,weighted:true},how:'Same, with a tray for one brick. Put these front, back, left and right.'},

@@ -141,8 +141,8 @@ test('measured values flow into the runbook: outlines, ground strip, pixel strin
  assert.equal(same.fence,BASELINE.fence,'and its ground strip');
  // Since then the mini trees went from 54 to one uncut string of 50 each, and
  // from 11 to 12, three on each bush (21 Dec). The tree's 16 strands went from
- // 21 to an estimated 28 pixels when the hub moved up under the star (26 Dec).
- assert.equal(same.pixels,BASELINE.pixels-11*4+50+16*7);
+ // 21 to an estimated 25 pixels when the hub moved up to 2.72 m (26 Dec).
+ assert.equal(same.pixels,BASELINE.pixels-11*4+50+16*4);
  assert.ok(PURCHASES.filter(p=>p.pixelsEach&&!p.outside).reduce((n,p)=>n+p.qty*p.pixelsEach/50,0)>=BASELINE.strings,'the strings ordered for the show');
  assert.equal(BASELINE.rolls,PURCHASES.filter(p=>p.id.startsWith('mountStrip')).reduce((n,p)=>n+p.qty,0),'the rolls bought');
  assert.deepEqual(applyMeasures({}).steps,{},'nothing measured, nothing changes');

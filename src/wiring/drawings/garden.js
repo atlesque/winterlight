@@ -16,7 +16,7 @@ export function gardenDrawing(){
  T('b14','PSU B → F5 (20 A) → the Baldrick\'s left input, ports 1–4');
  T('tie','0 V tie between the two supplies');
  T('lan','Network: Cat6 from the garage to the Baldrick');
- const INJ={i1:['mini tree 4','F2','PSU A','W−A2'],i2:['mini tree 7','F3','PSU A','W−A2'],i3:['mini tree 10','F4','PSU A','W−A'],i4:['tree strip 8','F6','PSU B','W−B'],i5:['tree strip 15','F7','PSU B','W−B']};
+ const INJ={i1:['mini tree 4','F2','PSU A','W−A2'],i2:['mini tree 7','F3','PSU A','W−A2'],i3:['mini tree 10','F4','PSU A','W−A'],i4:['tree strip 7','F6','PSU B','W−B'],i5:['tree strip 13','F7','PSU B','W−B']};
  for(const [id,[n,f,s,w]] of Object.entries(INJ))T(id,`Power injection at ${n}: ${s} +V → ${f} → tail's + core; back on its ground core → ${w} → ${s} −V`);
  const PORT={1:['canes','b14'],3:['ground strip','b14'],4:['tree','b14'],5:['mini trees','a58']};
  for(const [p,[n,b]] of Object.entries(PORT))T(`p${p}`,`Port ${p} (${n}): data tail from its gland, powered from ${b==='a58'?'PSU A through F1':'PSU B through F5'}`);
@@ -40,7 +40,7 @@ export function gardenDrawing(){
  };
  const TA=psu(3,'PSU A',['port 5: mini trees','+ injections at mini trees 4, 7, 10','600 px · 180 W max (52%)'],{hl:['mains','a58','i1','i2','i3','tie'],label:'PSU A'},
   [['mains'],['mains'],['mains'],['a58'],['tie'],['i1','i2','i3'],['a58'],['i1'],['i2','i3']]);
- const TB=psu(132,'PSU B',['ports 1, 3, 4: canes, ground strip, tree','+ injections at tree strips 8, 15','732 px · 220 W max (63%)'],{hl:['mains','b14','i4','i5','tie'],label:'PSU B'},
+ const TB=psu(132,'PSU B',['ports 1, 3, 4: canes, ground strip, tree','+ injections at tree strips 7, 13','684 px · 205 W max (59%)'],{hl:['mains','b14','i4','i5','tie'],label:'PSU B'},
   [['mains'],['mains'],['mains'],['b14'],['tie'],['i4','i5'],['b14'],['i4'],['i5']]);
  // Fuse holders, upright
  const holder=(x0,y0,fuses,title,hl)=>{
@@ -142,7 +142,7 @@ export function gardenDrawing(){
  W('D9',[fout(HB,'F5'),[JL[0]+4,fout(HB,'F5')[1]],[JL[0]+4,by+2]],'w-pos',4,['b14'],'F5 → Baldrick input for ports 1–4, +12 V fused 20 A',[95,fout(HB,'F5')[1]+1.5],['b14','p1','p3','p4']);
  W('D10',[[TB[3],BOT],[TB[3],237],[JL[0]-5,237],[JL[0]-5,by+2]],'w-neg',4,['b14'],'PSU B −V → Baldrick input for ports 1–4, 0 V',[150,238.5],['b14','p1','p3','p4']);
  W('D15',[[TB[5],BOT],[TB[5],WMB[1]]],'w-neg',3,['i4','i5'],'PSU B −V → Wago W−B, the injection returns');
- k.rect(px(WMB[0]-5),py(WMB[1]),10*S,9*S,{cls:'wago-tag neg',nets:['i4','i5'],label:'Wago W−B: injection returns for tree strips 8 and 15'});k.text(px(WMB[0]),py(WMB[1]+6.5),'W−B',{anchor:'middle',size:10,weight:700,cls:'tx on-wago',nets:['i4','i5'],label:'Wago W−B: injection returns for tree strips 8 and 15'});
+ k.rect(px(WMB[0]-5),py(WMB[1]),10*S,9*S,{cls:'wago-tag neg',nets:['i4','i5'],label:'Wago W−B: injection returns for tree strips 7 and 13'});k.text(px(WMB[0]),py(WMB[1]+6.5),'W−B',{anchor:'middle',size:10,weight:700,cls:'tx on-wago',nets:['i4','i5'],label:'Wago W−B: injection returns for tree strips 7 and 13'});
  // Glands as drilled (box coordinates, seen from the front): the first drilling
  // template's 7 + 6 slots at a 32 mm pitch with the row ends blank, plus a third
  // row of two. Rows 34, 62 and 90 mm from the outside back edge.
@@ -187,7 +187,7 @@ export function gardenDrawing(){
  k.rect(X(0),Y(gyb),300*S,DEPTH*S,{rx:10,cls:'shell'});
  k.text(X(150),Y(gyb+DEPTH)-10,'door side',{anchor:'middle',size:13,cls:'tx muted'});
  k.text(X(4),Y(gyb)+18,'wall side',{size:13,cls:'tx muted'});
- const G={M:['mains 3G2.5','#ff9a2e',['mains']],I1:['injection mini tree 4','#e6e96b',['i1']],I2:['injection mini tree 7','#e6e96b',['i2']],I3:['injection mini tree 10','#e6e96b',['i3']],I4:['injection tree strip 8','#f07167',['i4']],I5:['injection tree strip 15','#f07167',['i5']],'D-1':['data port 1, canes',PORT_COLOURS[1],['p1']],'D-3':['data port 3, ground strip',PORT_COLOURS[5],['p3']],'D-4':['data port 4, tree','#f07167',['p4']],'D-5':['data port 5, mini trees','#e6e96b',['p5']],LAN:['network, Cat6','#4a9dff',['lan']]};
+ const G={M:['mains 3G2.5','#ff9a2e',['mains']],I1:['injection mini tree 4','#e6e96b',['i1']],I2:['injection mini tree 7','#e6e96b',['i2']],I3:['injection mini tree 10','#e6e96b',['i3']],I4:['injection tree strip 7','#f07167',['i4']],I5:['injection tree strip 13','#f07167',['i5']],'D-1':['data port 1, canes',PORT_COLOURS[1],['p1']],'D-3':['data port 3, ground strip',PORT_COLOURS[5],['p3']],'D-4':['data port 4, tree','#f07167',['p4']],'D-5':['data port 5, mini trees','#e6e96b',['p5']],LAN:['network, Cat6','#4a9dff',['lan']]};
  for(const [g,cx,r] of GL){
   const yy=gyb+ROWS[r];
   if(g==='pilot'){k.circle(X(cx),Y(yy),1.75*S,{cls:'gland-pilot',label:'Pilot hole only, sealed with silicone'});continue;}
@@ -206,7 +206,7 @@ export function gardenDrawing(){
   .forEach(([c,w,t,st,d])=>k.keyRow(c,w,t,st,d));
  k.about='Supplies at the top, a fuse holder under each, the Baldrick at the bottom facing the glands.';
  k.note('Layout','Supplies flat at the top, terminals down, 14 mm apart. Fuse holders upright below each supply: feeds in on the outer side, outputs on the side facing the Baldrick. Baldrick at the bottom, ports facing the glands, so the 50 cm pigtail tails reach with slack. Mains joint in a spare WAGO gel box under fuse holder A; the feed comes in from gland M. Mains crosses the 12 V wires only in the band under the supplies; keep the rubber sheath on up to 3 cm from the terminals.');
- k.note('One chain, one supply','The Baldrick\'s left input feeds ports 1–4, the right one ports 5–8. Each chain and its injections must sit on the same supply, so the mini trees move from port 2 to port 5: 600 pixels, start channel 2197. The show file stays as it is. D13 ties the two 0 V sides together.','warn');
+ k.note('One chain, one supply','The Baldrick\'s left input feeds ports 1–4, the right one ports 5–8. Each chain and its injections must sit on the same supply, so the mini trees move from port 2 to port 5: 600 pixels, start channel 2053. The show file stays as it is. D13 ties the two 0 V sides together.','warn');
  k.note('Estimates to check on the real parts','SD-6 size (drawn 38 × 92 mm), where the Baldrick\'s power inputs, ports and LAN socket sit, and the plate size. Lay the parts out on the plate before drilling; the wiring order stays the same.','muted');
  return k;
 }

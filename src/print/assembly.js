@@ -114,7 +114,7 @@ function mm(v){return Math.round(v*1000);}
 
 export const ASSEMBLIES={
  minitrees:{items:miniTree(),caption:'One mini tree on top of its bush: base ring, six strip spokes, top cap and the rod down into the bush.'},
- tree:{items:tree(),caption:`The wireframe tree: the 3 m pole in a parasol base, the ring of 16 segments with four bricks, the strands up to the crown hub at ${L.tree.height} m, just under the star on its holder at the pole top, and the four guy lines (blue, drawn thicker than they are) down to stakes beside the bushes.`},
+ tree:{items:tree(),caption:`The wireframe tree: the 3 m pole in a parasol base, the ring of 16 segments with four bricks, the strands up to the crown hub at ${L.tree.height} m, the star on its holder at the pole top, and the four guy lines (blue, drawn thicker than they are) down to stakes beside the bushes.`},
  canes:{items:cane(),caption:'One candy cane in its base, two bricks either side of the rib.'},
  fence:{items:fence(),caption:'A 2 m stretch of the ground strip: posts in brick feet, the strip in their slots.'},
 };
