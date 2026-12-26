@@ -3,8 +3,9 @@
 import {benchDrawing} from './bench.js';
 import {gardenDrawing} from './garden.js';
 import {facadeDrawing} from './facade.js';
+import {piDrawing} from './pibox.js';
 
-export const DRAWINGS={bench:benchDrawing,garden:gardenDrawing,facade:facadeDrawing};
+export const DRAWINGS={bench:benchDrawing,garden:gardenDrawing,facade:facadeDrawing,pi:piDrawing};
 
 export function rowNets(drawing,id){
  if(drawing.wires[id])return drawing.wires[id];
