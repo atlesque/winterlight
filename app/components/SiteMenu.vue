@@ -1,17 +1,18 @@
 <script setup>
-// The menu button at the top right of every page: opens a small list of the site's pages.
+// The menu button at the top right of every page: opens a small list of the site's pages,
+// after the show itself and the runbook in the order the build works through them.
 const PAGES=[
   {label:'Light show',description:'The 3D show on both houses',icon:'i-lucide-sparkles',to:'/',paths:['/','/index.html']},
+  {label:'Build runbook',description:'From ordering to the first test run',icon:'i-lucide-list-checks',to:'/runbook.html',paths:['/runbook','/runbook.html']},
+  {label:'Measure the house',description:'What to measure, on the 3D model',icon:'i-lucide-ruler',to:'/measure.html',paths:['/measure','/measure.html']},
   {label:'LED cost estimate',description:'LEDs and euro costs per prop',icon:'i-lucide-gift',to:'/costs.html',paths:['/costs','/costs.html']},
   {label:'Wiring plan',description:'Boxes, power and pixel runs',icon:'i-lucide-cable',to:'/wiring.html',paths:['/wiring','/wiring.html']},
-  {label:'Pixel order',description:'Where each prop\'s string starts and ends',icon:'i-lucide-route',to:'/pixels.html',paths:['/pixels','/pixels.html']},
-  {label:'Show software',description:'Data, services and the show file',icon:'i-lucide-network',to:'/software.html',paths:['/software','/software.html']},
   {label:'Pi and controller setup',description:'Falcon Player and the controllers',icon:'i-lucide-cpu',to:'/setup.html',paths:['/setup','/setup.html']},
   {label:'Bench test',description:'Every string through one controller',icon:'i-lucide-plug-zap',to:'/bench.html',paths:['/bench','/bench.html']},
-  {label:'Build runbook',description:'From ordering to the first test run',icon:'i-lucide-list-checks',to:'/runbook.html',paths:['/runbook','/runbook.html']},
   {label:'3D prints',description:'PETG parts for the A1',icon:'i-lucide-printer',to:'/print.html',paths:['/print','/print.html']},
   {label:'Cutting the coro',description:'Templates and how to cut the props',icon:'i-lucide-scissors',to:'/cutting.html',paths:['/cutting','/cutting.html']},
-  {label:'Measure the house',description:'What to measure, on the 3D model',icon:'i-lucide-ruler',to:'/measure.html',paths:['/measure','/measure.html']},
+  {label:'Pixel order',description:'Where each prop\'s string starts and ends',icon:'i-lucide-route',to:'/pixels.html',paths:['/pixels','/pixels.html']},
+  {label:'Show software',description:'Data, services and the show file',icon:'i-lucide-network',to:'/software.html',paths:['/software','/software.html']},
 ];
 const route=useRoute();
 const open=ref(false);
@@ -25,9 +26,6 @@ const items=computed(()=>[PAGES.map(p=>({...p,external:true,current:p.paths.incl
       <UIcon :name="open?'i-lucide-x':'i-lucide-menu'" class="menu-icon" />
       <span class="menu-word">Menu</span>
     </button>
-    <template #item-trailing="{item}">
-      <UIcon v-if="item.current" name="i-lucide-star" class="site-menu-star" aria-label="This page" />
-    </template>
   </UDropdownMenu>
 </template>
 
