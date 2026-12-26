@@ -37,8 +37,8 @@ useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',og
           <table>
             <thead><tr><th>Device</th><th>Where</th><th>Suggested IP</th><th>Show channels</th></tr></thead>
             <tbody>
-              <tr><td>Raspberry Pi 4, Falcon Player</td><td>Facade board, garage</td><td class="mono">{{ IPS.pi }}</td><td>sends all {{ n(TOTAL_CHANNELS) }}</td></tr>
-              <tr v-for="c in CONTROLLERS" :key="c.id"><td>{{ c.name }}, Baldrick 8</td><td>{{ c.outdoor?'Garden box':'Facade board, garage' }}</td><td class="mono">{{ IPS[c.id] }}</td>
+              <tr><td>Raspberry Pi 4, Falcon Player</td><td>Pi box, garage</td><td class="mono">{{ IPS.pi }}</td><td>sends all {{ n(TOTAL_CHANNELS) }}</td></tr>
+              <tr v-for="c in CONTROLLERS" :key="c.id"><td>{{ c.name }}, Baldrick 8</td><td>{{ c.outdoor?'Garden box':'Facade box, garage' }}</td><td class="mono">{{ IPS[c.id] }}</td>
                 <td>{{ n(c.start) }}–{{ n(c.end) }} ({{ n(c.pixels) }} pixels, {{ c.ports.length }} ports)</td></tr>
             </tbody>
           </table>

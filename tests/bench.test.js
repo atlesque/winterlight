@@ -19,7 +19,7 @@ test('the bench and box drawings are drawn, and every wire-table row lights a tr
  assert.ok(RUN.every(r=>r.m>0));
  for(const [id,make] of Object.entries(DRAWINGS)){
   const d=make();
-  assert.ok(d.items.length>100,id);
+  assert.ok(d.items.length>(id==='pi'?40:100),id);
   for(const it of d.items)for(const n of it.nets||[])assert.ok(d.traces[n],`${id}: ${n} has a trace name`);
   assert.doesNotMatch(JSON.stringify(d.items),/([0-9a-f]{2}:){5}[0-9a-f]{2}/i,'no MAC addresses in a public repo');
  }

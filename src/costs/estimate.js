@@ -6,7 +6,7 @@ import {PRICES as P,WATTS_PER_PIXEL,PSU_LOAD,PSU_WATTS,PORT_PIXELS,PORTS_PER_CON
 // The cost model: every prop on our house (one per channel of the original),
 // with its real pixel count and frame length from src/props.js, priced as
 // 12 V WS2811 pixels on the mounts below. The facade's controller box sits on
-// a wall board low inside the garage, beside the door. Every cable leaves the garage along the floor
+// a box low on the wall inside the garage, beside the door. Every cable leaves the garage along the floor
 // and out under the garage door's rubber flap at its right-hand end, with no
 // hole drilled; outside it turns onto the brick pier right of the door and goes
 // up from the ground (`box`), where every facade chain starts. The
@@ -18,7 +18,7 @@ import {PRICES as P,WATTS_PER_PIXEL,PSU_LOAD,PSU_WATTS,PORT_PIXELS,PORTS_PER_CON
 // group are wired in a chain, from where one prop's data ends to where the next
 // one's starts.
 const EXIT=[HOUSE.garageWidth-.15,.04,.03],OVER_DOOR=2.55,GARDEN_X=HOUSE.entry.maxX+.1;
-// Metres of cable inside the garage: the facade board hangs low on the right-hand
+// Metres of cable inside the garage: the facade box hangs low on the right-hand
 // wall, its front edge at the corner beside the garage door, so a lead drops
 // about 40 cm to the floor and runs about 20 cm to the door. This keeps the
 // facade's power injection runs within the 40 m of red and black 4 mm² and the
@@ -26,7 +26,7 @@ const EXIT=[HOUSE.garageWidth-.15,.04,.03],OVER_DOOR=2.55,GARDEN_X=HOUSE.entry.m
 export const INDOOR=.6;
 export const GARDEN_BOX=[5.75,.3,2.2];
 export const ZONES={
- facade:{name:'Facade box',where:'in the garage, on a wall board',box:EXIT,via:[],indoor:INDOOR},
+ facade:{name:'Facade box',where:'in the garage, on the wall beside the door',box:EXIT,via:[],indoor:INDOOR},
  garden:{name:'Garden box',where:'outside, in an IP65 box behind the front-left bush',box:GARDEN_BOX,via:[],indoor:0,outdoor:true,
   feed:[EXIT,[EXIT[0],OVER_DOOR,EXIT[2]],[GARDEN_X,OVER_DOOR,EXIT[2]],[GARDEN_X,.04,EXIT[2]],[GARDEN_X,.04,GARDEN_BOX[2]],GARDEN_BOX]},
 };
@@ -139,7 +139,7 @@ export function estimate(selected,options={}){
   {id:'mounts',name:'Prop frames and mounts',cost:round(sum(l=>['mountStrip','stake','coro','letter30','minitreeFrame'].includes(l.item))+ext(['treeFrame']))},
   {id:'wiring',name:'Wiring and power injection',cost:round(sum(l=>['cable','pigtail','zipTies'].includes(l.item))+ext(['tSplitter','injectWire','cable']))},
   {id:'control',name:'Controllers',cost:inf(['controller'])},
-  {id:'power',name:'Power supplies, fuses and wall board',cost:inf(['psu','fittings','enclosure','mains'])},
+  {id:'power',name:'Power supplies, fuses and boxes',cost:inf(['psu','fittings','enclosure','mains'])},
   {id:'show',name:'Show computer, switch and audio',cost:inf(['player','playerKit','switch','soundCard','fm','network'])},
   {id:'contingency',name:`Contingency (${o.contingency}%)`,cost:contingency},
  ];
