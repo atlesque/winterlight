@@ -379,4 +379,3 @@ aside.summary { position: sticky; top: 112px; padding: 22px; }
 .site-menu-item[data-highlighted] .site-menu-icon, .site-menu-item.is-current .site-menu-icon { color: var(--gold); }
 .site-menu-label { font-size: 14px; color: #f6efe2; white-space: normal; }
 .site-menu-desc { font-size: 11px; color: var(--ui-text-muted); white-space: normal; }
-.site-menu-star { width: 14px; height: 14px; margin-left: auto; color: var(--gold); filter: drop-shadow(0 0 6px #efc197aa); }
