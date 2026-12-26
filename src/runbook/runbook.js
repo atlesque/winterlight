@@ -7,6 +7,7 @@ import {PARTS as PRINT_PARTS,BRICK,BRICKS,PARASOL} from '../print/parts.js';
 import PRINT_MANIFEST from '../../outputs/print/manifest.json' with {type:'json'};
 import {CONTROLLERS} from '../software/plan.js';
 import {CORO_TEMPLATES,CORO_PROPS} from '../coro.js';
+import {HOOKS} from '../hooks.js';
 // The 3D prints page (print.html): how many parts, how much PETG, and a link to a prop's section.
 const PRINT_COUNT=PRINT_PARTS.reduce((s,p)=>s+p.qty,0),PRINT_GRAMS=PRINT_PARTS.reduce((s,p)=>s+p.qty*(PRINT_MANIFEST[p.id]?.grams??0),0);
 const PRINT_LINK=id=>({href:`/print.html#${id}`,label:'3D prints'});
@@ -66,8 +67,8 @@ const INJECT_BOUGHT=40,INJECT_CABLE_BOUGHT=22,STRIP_ROLLS_BOUGHT=2;
 const INJECT=(()=>{const runs=FULL.groups.filter(x=>FACADE.has(x.id)).flatMap(x=>(x.injectRuns||[]).map(r=>({...r,group:x.id}))).sort((a,b)=>a.m-b.m);
  const near=[];let used=0;for(const r of runs){if(used+2*r.m>INJECT_BOUGHT)break;near.push(r);used+=2*r.m;}
  const far=runs.slice(near.length);return {near,nearMetres:used,far,farMetres:Math.ceil(far.reduce((t,r)=>t+r.m,0)*1.1)};})();
-// Screw eyes and clips into the facade's mortar joints: one per 50 cm of strip and outline, two per letter, two for the peace sign.
-const WALL_FIXINGS=['upper','lower','windows'].reduce((n,id)=>n+FULL.groups.find(x=>x.id===id).props.flatMap(p=>p.lines).filter(l=>l.item==='stake').reduce((t,l)=>t+l.qty,0),0)+2*[...'HAPPYHOLIDAYS'].length+2;
+// Screw eyes and clips into the facade's mortar joints: one per 50 cm of strip and of each outline, two per letter, two for the peace sign (src/hooks.js, also shown on the 3D house).
+const WALL_FIXINGS=HOOKS.length;
 // Everything to buy for the full show. qty is in the shop's own units.
 // Ordered from Kiwi Electronics on 14 Nov as a business purchase: €378.11
 // excluding VAT, free PostNL shipping. Pi gear for the business as well as the
