@@ -178,6 +178,8 @@ text.on{font-weight:700}
 .wago-tag{fill:#fff;stroke-width:2}
 .wago-tag.pos{stroke:var(--w-pos)}.wago-tag.neg{stroke:#111}
 .gland{fill:#555}
+.gland-blank{fill:none;stroke:var(--d-muted);stroke-width:2;stroke-dasharray:5 4}
+.gland-pilot{fill:var(--d-muted)}
 .pi{fill:#333;stroke:#111;stroke-width:2}
 .sound{fill:#777;stroke:#333}
 .socket{fill:var(--d-panel);stroke:var(--d-muted)}
