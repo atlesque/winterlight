@@ -71,7 +71,7 @@ test('the orders placed on 6 Nov start ticked and add up to what was paid',async
  for(const id of PRESET)assert.ok(STEP_IDS.includes(id),id);
  assert.ok(PRESET.includes('buy-treeFrame'),'the tree pole came in the 23 Dec GAMMA order');
  const gamma=PURCHASES.filter(p=>p.ordered==='2026-12-23').map(p=>p.id).sort();
- assert.deepEqual(gamma,['bricks','caneStiffeners','guyLines','minitreeRods','stake','treeFrame']);
+ assert.deepEqual(gamma,['bricks','caneStiffeners','guyLines','letterLaths','minitreeRods','stake','treeFrame']);
  for(const id of ['powerconInlet','powerconCable','spadeConnectors'])assert.ok(!PRESET.includes(`buy-${id}`),`${id} is not confirmed ordered`);
 });
 

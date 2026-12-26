@@ -2,8 +2,8 @@
 import {createScene} from '~~/src/scene.js';
 import {createOriginalScene} from '~~/src/original/scene.js';
 import {HOUSES} from '~/composables/useShowPlayer.js';
-import {HOOKS} from '~~/src/hooks.js';
-const hookCount=HOOKS.length;
+import {EYES,S_HOOKS} from '~~/src/hooks.js';
+const HOOKS_TIP=`Shows what holds the facade props up. Cyan rings are the ${EYES.length} screw eyes drilled into the wall: every outline corner and end plus the middle of long top runs, the two letter laths and the peace sign. Amber rings are the ${S_HOOKS.length} S-hooks over the gutter that carry the upper strip and the garage eave strip.`;
 
 // One page, both houses: the original filmed house and ours run the same
 // channels, the same detected cue file and the same video clock. The toggle
@@ -118,7 +118,7 @@ useSeoMeta({
           </div>
           <p v-show="player.shows('ours')&&state.wiring" class="note wiring-note"><a href="/wiring.html">Open the wiring plan</a> · <a href="/pixels.html">Pixel order</a></p>
           <div v-show="player.shows('ours')" class="switch-row">
-            <span class="label-with-tip">Hook positions <InfoTip :text="`Shows where the ${hookCount} screw eyes go on our facade, as small blue rings: one every 50 cm along the upper strip, the garage eave strip and each window and door outline, two near the top of each letter and two for the peace sign.`" label="About the hook positions" /></span>
+            <span class="label-with-tip">Hook positions <InfoTip :text="HOOKS_TIP" label="About the hook positions" /></span>
             <USwitch id="hooks" v-model="state.hooks" aria-label="Show hook positions" />
           </div>
         </div>

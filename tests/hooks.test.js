@@ -1,14 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HOOKS} from '../src/hooks.js';
+import {HOOKS,EYES,S_HOOKS,LETTER_LATHS,LATH,LONG_SPAN} from '../src/hooks.js';
+import {OWN_CHANNELS} from '../src/props.js';
 
-test('hook positions follow the runbook rule', () => {
-  const count = id => HOOKS.filter(h => h.prop === id).length;
-  assert.equal(count('peace'), 2);
-  for (const h of HOOKS.filter(h => h.prop.startsWith('letter-'))) assert.ok(h.pos.every(Number.isFinite));
-  assert.equal(HOOKS.filter(h => h.prop.startsWith('letter-')).length, 2 * [...'HAPPYHOLIDAYS'].length);
+test('upper strips hang on gutter S-hooks, nothing drilled', () => {
+  assert.ok(S_HOOKS.length > 0);
+  assert.ok(S_HOOKS.every(h => h.prop === 'upper' || h.prop === 'lower'));
+  assert.ok(!EYES.some(h => h.prop === 'upper' || h.prop === 'lower'));
+});
+
+test('outlines: an eye at every corner and end, plus the middle of long horizontal runs', () => {
+  const windows = OWN_CHANNELS.find(c => c.prop === 'windows');
+  let expected = 0;
+  for (const f of windows.frames) {
+    const closed = Math.hypot(...f[0].map((v, j) => v - f.at(-1)[j])) < 1e-6;
+    expected += closed ? f.length - 1 : f.length;
+    for (let i = 1; i < f.length; i++) if (Math.abs(f[i][1] - f[i - 1][1]) < 1e-6 && Math.abs(f[i][0] - f[i - 1][0]) > LONG_SPAN) expected++;
+  }
+  assert.equal(EYES.filter(h => h.prop === windows.id).length, expected);
+});
+
+test('letters hang on two laths no longer than the ones bought', () => {
+  assert.equal(LETTER_LATHS.length, 2);
+  assert.equal(LETTER_LATHS.reduce((n, l) => n + l.letters.length, 0), [...'HAPPYHOLIDAYS'].length);
+  for (const l of LETTER_LATHS) {
+    assert.ok(l.length <= LATH.length + 1e-9);
+    assert.equal(l.eyes.length, new Set(l.eyes.map(e => e[0])).size);
+  }
+  assert.equal(EYES.filter(h => h.prop === 'peace').length, 2);
   assert.ok(!HOOKS.some(h => h.prop.startsWith('wreath')), 'the circles hang indoors and need none');
-  // No more than 50 cm between neighbouring eyes on the upper strip.
-  const xs = HOOKS.filter(h => h.prop === 'upper').map(h => h.pos[0]).sort((a, b) => a - b);
-  for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] <= .5 + 1e-9);
 });

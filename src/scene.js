@@ -8,7 +8,7 @@ import { HOUSE, PROP_LAYOUT } from './house.js';
 import { OWN_CHANNELS } from './props.js';
 import { HOUSE_STRIPS } from './original/layout.js';
 import { WIRING, WIRE_COLORS } from './wiring/plan.js';
-import { HOOKS } from './hooks.js';
+import { HOOKS, LETTER_LATHS, LATH } from './hooks.js';
 
 // Our house with the original house's props. Bulbs are one instanced mesh; each
 // channel owns a range of bulbs with their base colours, and draw() takes the
@@ -182,10 +182,15 @@ export function createScene(host) {
     wire(outUnder([IN_X-.02,.3,-.75],.3,z.feed.mains[0]),.009,outMains);
     wire(outUnder([IN_X-.2,1.0,-.6],.34,z.feed.network[0]),.008,outNet);
   }
-  // Where the screw eyes go on the facade (src/hooks.js): a cyan ring round the spot, just in front of the lights it holds so it reads over them. Off by default.
+  // The letters' two spruce laths, one per word, behind the coro.
+  const lathMat=new THREE.MeshStandardMaterial({color:'#8a6b4a',roughness:.9});
+  for(const l of LETTER_LATHS)box(l.length,LATH.height,LATH.thickness,(l.from[0]+l.to[0])/2,l.from[1],l.from[2],lathMat);
+  // What holds the facade props up (src/hooks.js): a cyan ring for each screw eye
+  // drilled into the wall, an amber one for each S-hook over the gutter. They sit
+  // just in front of the lights they hold, so they read over them. Off by default.
   const hooks=new THREE.Group();hooks.visible=false;scene.add(hooks);
-  {const ring=new THREE.TorusGeometry(.05,.01,8,28),mat=new THREE.MeshBasicMaterial({color:new THREE.Color('#38e0ff').multiplyScalar(.9),toneMapped:false});
-   for(const {pos:[x,y,z]} of HOOKS){const m=new THREE.Mesh(ring,mat);m.position.set(x,y,z+.035);hooks.add(m);}}
+  {const ring=new THREE.TorusGeometry(.05,.01,8,28),mats={eye:new THREE.MeshBasicMaterial({color:new THREE.Color('#38e0ff').multiplyScalar(.9),toneMapped:false}),'s-hook':new THREE.MeshBasicMaterial({color:new THREE.Color('#ffb347').multiplyScalar(.9),toneMapped:false})};
+   for(const {kind,pos:[x,y,z]} of HOOKS){const m=new THREE.Mesh(ring,mats[kind]);m.position.set(x,y,Math.max(z,.06)+.035);hooks.add(m);}}
   // A work light in the garage, on with the wiring so the boards read through the open door.
   const garageLight=new THREE.PointLight('#ffd9a8',0,9,1.2);garageLight.position.set(2,1.7,-1);scene.add(garageLight);
   const bulbs=[],channelBulbs=OWN_CHANNELS.map(()=>[]);
