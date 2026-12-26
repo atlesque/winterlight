@@ -89,7 +89,7 @@ const KIWI_ROWS=[
 // promotion, so €372.55 paid; free delivery, Tue 29 Dec. The facade box, the Pi
 // box and the gland set are in it too, in their own rows. It also brings what the
 // Gamma row for spade connectors, M3 screws and the tree's hose clamp was for.
-const AMAZON_ORDER={shop:'amazon',expense:'business',wave:2,orderBy:'2026-12-26',ordered:'2026-12-26'},AMAZON_TIP='Ordered 26 Dec in the Amazon.com.be order: €372.55 for 25 items after an €11.39 promotion, free delivery, Tue 29 Dec.';
+const AMAZON_ORDER={shop:'amazon',expense:'private',wave:2,orderBy:'2026-12-26',ordered:'2026-12-26'},AMAZON_TIP='Ordered 26 Dec in the Amazon.com.be order, paid privately: €372.55 for 25 items after an €11.39 promotion, free delivery, Tue 29 Dec.';
 const amazon=asin=>`https://www.amazon.com.be/dp/${asin}`;
 const AMAZON_ROWS=[
  {id:'amzSpadeBlue',name:'Insulated 6.3 mm female spade connectors, blue (1.5–2.5 mm²), 100',qty:1,unit:'pack',price:9.89,url:amazon('B07BQQKSRN'),tip:'Heschen, fully insulated. For the powerCON inlet\'s L, N and earth tabs: 3 per inlet. Replaces the Gamma spade connectors.'},

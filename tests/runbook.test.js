@@ -78,6 +78,7 @@ test('the orders placed on 6 Nov start ticked and add up to what was paid',async
 test('the 26 Dec Amazon order is ordered, ticked and adds up to what was paid',()=>{
  const amazon=PURCHASES.filter(p=>p.shop==='amazon'&&p.ordered==='2026-12-26');
  for(const p of amazon)assert.ok(PRESET.includes(`buy-${p.id}`),p.id);
+ for(const p of amazon.filter(p=>p.id.startsWith('amz')))assert.equal(p.expense,'private',p.id);
  // 25 items for €383.94, less the €11.39 promotion. The facade box (€54.80), the Pi box
  // (€34.99) and the gland set (€10.99) are in the order too, in rows of their own.
  const own=amazon.filter(p=>p.id.startsWith('amz'));
