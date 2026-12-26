@@ -27,7 +27,7 @@ export const HOUSE = {
 // props hang on the front wall: an icicle strip along the top of the upper
 // windows and one under the garage eave, outlines round the ground-floor
 // openings and garage, the letters in the band between the door and the
-// upper windows, a circle in one pane of each upper window and the peace sign
+// upper windows, a circle outside one pane of each upper window and the peace sign
 // on the front door. In the
 // garden the tree stands between the planting tiles, the mini trees on top of
 // the four clipped bushes (the bushes hid them when they stood behind), the canes along the street edge and the ground
@@ -42,7 +42,8 @@ export const PROP_LAYOUT = {
   outlines:{z:.27},
   // ProPixeler's 30 cm coro letters (propixeler.nl), bought ready-made.
   letters:{text:'HAPPY HOLIDAYS',from:3.2,to:8.4,y:2.875,height:.3,z:.07},
-  // Each upper window has two panes; a wreath fills one pane, clear of the sill.
+  // Each upper window has two panes; a wreath hangs outside in front of one pane,
+  // clear of the sill, on wires to the brick, so the shutter runs down behind it (src/hooks.js).
   wreaths:{'wreath-left':{x:4.1,y:4.4,radius:.27,z:.26},'wreath-right':{x:7.15,y:4.4,radius:.27,z:.26}},
   // The peace sign hangs on the front door at eye height, in front of its upper glass and clear of the handle.
   peace:{x:HOUSE.door.x,y:1.62,radius:.25,z:.27},

@@ -8,7 +8,7 @@ import { HOUSE, PROP_LAYOUT } from './house.js';
 import { OWN_CHANNELS } from './props.js';
 import { HOUSE_STRIPS } from './original/layout.js';
 import { WIRING, WIRE_COLORS } from './wiring/plan.js';
-import { HOOKS, LETTER_LATHS, LATH } from './hooks.js';
+import { HOOKS, LETTER_LATHS, LATH, CIRCLE_WIRES } from './hooks.js';
 
 // Our house with the original house's props. Bulbs are one instanced mesh; each
 // channel owns a range of bulbs with their base colours, and draw() takes the
@@ -190,7 +190,12 @@ export function createScene(host) {
   // just in front of the lights they hold, so they read over them. Off by default.
   const hooks=new THREE.Group();hooks.visible=false;scene.add(hooks);
   {const ring=new THREE.TorusGeometry(.05,.01,8,28),mats={eye:new THREE.MeshBasicMaterial({color:new THREE.Color('#38e0ff').multiplyScalar(.9),toneMapped:false}),'s-hook':new THREE.MeshBasicMaterial({color:new THREE.Color('#ff4fd8').multiplyScalar(.9),toneMapped:false}),adhesive:new THREE.MeshBasicMaterial({color:new THREE.Color('#7dff6a').multiplyScalar(.9),toneMapped:false})};
-   for(const {kind,pos:[x,y,z]} of HOOKS){const m=new THREE.Mesh(ring,mats[kind]);m.position.set(x,y,Math.max(z,.06)+.035);hooks.add(m);}}
+   const circleZ=Object.fromEntries(CIRCLE_WIRES.map(w=>[w.prop,Math.max(...w.path.map(p=>p[2]))+.02]));
+   for(const {prop,kind,pos:[x,y,z]} of HOOKS){const m=new THREE.Mesh(ring,mats[kind]);m.position.set(x,y,circleZ[prop]??Math.max(z,.06)+.035);hooks.add(m);}
+   // The circles' stainless wires, from the eyes over the upper bridges and under the lower ones.
+   // Drawn in the circle's own plane, just in front, so the sill and frame never hide a stretch.
+   const wireMat=new THREE.LineBasicMaterial({color:'#d8dde3',toneMapped:false});
+   for(const w of CIRCLE_WIRES){const z=Math.max(...w.path.map(p=>p[2]))+.02;hooks.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(w.path.map(([x,y])=>new THREE.Vector3(x,y,z))),wireMat));}}
   // A work light in the garage, on with the wiring so the boards read through the open door.
   const garageLight=new THREE.PointLight('#ffd9a8',0,9,1.2);garageLight.position.set(2,1.7,-1);scene.add(garageLight);
   const bulbs=[],channelBulbs=OWN_CHANNELS.map(()=>[]);

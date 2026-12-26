@@ -1,4 +1,5 @@
 import { OWN_CHANNELS } from './props.js';
+import { HOUSE, PROP_LAYOUT } from './house.js';
 
 // What holds each facade prop up (Alex, 26 Dec 2026), drilling as few holes as
 // possible:
@@ -13,7 +14,13 @@ import { OWN_CHANNELS } from './props.js';
 //   ends: 3 on a short lath, 4 on a long one.
 // - The peace sign sits on the front door's glass, which can't be drilled: two
 //   outdoor adhesive hooks near the top of its ring.
-// The circles hang indoors and need none. kind is 'eye' (drilled), 's-hook' or 'adhesive'.
+// - The circles hang outside, in front of the upstairs shutters (Alex, 26 Dec:
+//   the shutters run behind the brick, so a lowered shutter passes behind them).
+//   Each circle hangs on two 2 mm stainless wires: one from two screw eyes in the
+//   brick above the window, one pulled tight to two eyes under the sill, so wind
+//   can't swing it. Each wire runs through the openings beside two bridges, so
+//   it rides behind the outer band. No eye goes into PVC.
+// kind is 'eye' (drilled), 's-hook' or 'adhesive'.
 export const LONG_SPAN=1.2;
 // The two laths bought at GAMMA on 23 Dec: 18 × 119 mm, 270 cm long.
 export const LATH={length:2.7,height:.119,thickness:.018};
@@ -53,6 +60,23 @@ function letterLaths(){
 }
 export const LETTER_LATHS=letterLaths();
 
+// The circles' wires: per circle a top wire (eye, upper bridges, eye) and a
+// bottom one (eye, lower bridges, eye). The eyes sit CIRCLE_EYE.above over the
+// window opening and CIRCLE_EYE.below under the sill, CIRCLE_EYE.dx either side
+// of the circle's centre, straight above and below the 45° bridges where the
+// wire rides the outer band, so each wire hangs plumb.
+const BAND=.025,BRIDGE=Math.PI/4;
+export const CIRCLE_EYE={above:.15,below:.1,band:BAND,loop:.15,dx:+((PROP_LAYOUT.wreaths['wreath-left'].radius+BAND)*Math.cos(BRIDGE)).toFixed(3)};
+export const CIRCLE_WIRES=Object.entries(PROP_LAYOUT.wreaths).flatMap(([id,{x,y,radius,z}])=>{
+  const win=HOUSE.windows.find(w=>Math.abs(w.x-x)<w.width/2),top=win.y+win.height/2,sill=win.y-win.height/2,R=radius+CIRCLE_EYE.band;
+  const at=d=>[x+Math.cos(d*Math.PI/180)*R,y+Math.sin(d*Math.PI/180)*R,z];
+  return [['top',top+CIRCLE_EYE.above,[135,45]],['bottom',sill-CIRCLE_EYE.below,[225,315]]].map(([side,ey,[a,b]])=>{
+    const path=[[x-CIRCLE_EYE.dx,ey,0],at(a),at(b),[x+CIRCLE_EYE.dx,ey,0]];
+    const length=path.slice(1).reduce((t,p,i)=>t+dist(p,path[i]),0)+2*CIRCLE_EYE.loop;
+    return {prop:id,side,path,length};
+  });
+});
+
 const STRIPS=new Set(['upper','lower']);
 export const HOOKS=[
   ...OWN_CHANNELS.flatMap(c=>{
@@ -63,6 +87,7 @@ export const HOOKS=[
     return [];
   }),
   ...LETTER_LATHS.flatMap((b,i)=>b.eyes.map(pos=>({prop:`letter-lath-${i+1}`,kind:'eye',pos}))),
+  ...CIRCLE_WIRES.flatMap(w=>[w.path[0],w.path.at(-1)].map(pos=>({prop:w.prop,kind:'eye',pos}))),
 ];
 export const EYES=HOOKS.filter(h=>h.kind==='eye');
 export const S_HOOKS=HOOKS.filter(h=>h.kind==='s-hook');
