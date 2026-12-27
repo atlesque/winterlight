@@ -1,0 +1,16 @@
+# Python 3.11. Install in this order (docs/auto-sequences.md): madmom has to be built
+# against this numpy, and basic-pitch goes in without its own dependencies.
+numpy==1.23.5
+scipy==1.10.1
+cython==0.29.37
+setuptools<70
+librosa==0.11.0
+soundfile
+mido
+onnxruntime
+scikit-learn
+resampy
+pretty_midi
+mir_eval
+# pip install --no-build-isolation madmom==0.16.1   (method grid)
+# pip install --no-deps basic-pitch==0.4.0          (method instruments)

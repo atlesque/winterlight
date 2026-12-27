@@ -1,0 +1,86 @@
+# Light sequences from any song
+
+A song (MP3, WAV, or the sound of an MP4) becomes a light sequence in two steps:
+
+1. **Analysis** (`tools/autoseq/analyze.py`, Python) listens to the song once and writes down what it does: beats, bars, sections, loudness and up to seven layers of events. It says nothing about lights, so one analysis serves every set of props.
+2. **Mapping** (`src/autoseq/`, JavaScript) puts an analysis on props. It reads the props as a list of groups, units and pixel positions, never by name, so another house needs another list and nothing else. The result has the same `pixels(t)` as the other generated sequences: it plays on the 3D model and exports to Falcon Player.
+
+There are three of each. `/blindtest.html` plays all nine combinations for one 30 second clip in random order, without names, to find out which looks best.
+
+## Approaches compared
+
+| Approach                                                                                   | Used by                                                                                                       | What it is good and bad at                                                                                                                                   |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Loudness per frequency band                                                                | Light organs, LightShowPi, the spectrum effects in xLights                                                    | Simple, never silent, always on time. Doesn't know what it hears: a bass note and a kick look the same.                                                      |
+| Beat, bar, chord and section detection                                                     | xLights timing tracks (Vamp plugins), madmom, Beat This, All-In-One                                           | Gives the grid a human sequencer starts from. Needs a steady beat.                                                                                           |
+| Separated instruments, transcribed to notes, then rules                                    | [arXiv 2602.08838](https://arxiv.org/abs/2602.08838) (stems, beats and sections to stage lights)               | Lights follow the player you listen to. Slow, and mistakes in the separation show. In its viewer test the generated light was called repetitive and predictable.        |
+| End-to-end generation from audio                                                           | [Skip-BART, arXiv 2506.01482](https://arxiv.org/abs/2506.01482)                                                | Learns taste from recorded shows. Needs many hours of them for the same lights, so a new set of props means new training. Not used here.                      |
+| Mood or genre to colours                                                                   | Smart lamp apps                                                                                               | One choice for a whole song or section; too coarse to be a sequence on its own. Not used here.                                                               |
+
+The first three became the analyses.
+
+## Step 1: the analyses
+
+All three write the same file, so any mapping takes any of them.
+
+- **`bands`, frequency bands.** Seven bands from 30 Hz to 15 kHz, each with automatic gain. An event is a sudden rise in a band, its height the spectral centre inside the band. The beat is the steadiest pulse that most bands share. A section starts where the balance of the bands changes most.
+- **`grid`, beat grid.** madmom's recurrent network finds beats and downbeats. Everything else is read on that grid: which sixteenths the drums hit in the bars of a section (hits outside the pattern only count when they are strong, as fills), the chords snapped to beats, the bass line and the tune as the smoothest strong path through the pitches, one step per half beat. Groups of bars that sound alike get the same section letter.
+- **`instruments`, instruments.** Works on separated stems. The drum stem gives kick, snare and cymbals; Basic Pitch turns the others into notes; guitar notes on their own above the chords are the lead, notes struck together are strums. The beat follows the drummer and the bass player. A section starts when the line-up changes.
+
+### The file
+
+```
+{ format: "winterlight-analysis", version: 1, method, about, source: { title, start, sha256 },
+  seconds, rate: 50, tempo,
+  beats:    [[time, number in the bar, strength], …],
+  sections: [{ from, to, label, energy }, …],      the same letter means the same kind of part
+  energy:   [0 to 100, …],                         loudness between the song's own quiet and loud
+  layers:   [{ role, name, weight, events: [[time, length, strength, height], …], curve: [0 to 100, …] }, …] }
+```
+
+Roles: `pulse` (kick), `snap` (snare), `shimmer` (cymbals), `bass`, `chords`, `lead` (instrumental melody) and `voice`. An analysis leaves out what it can't hear. Height is low to high pitch within the layer. Curves have `rate` points a second.
+
+## Step 2: the mappings
+
+- **`cast`, band members.** Every role gets its own props, picked by shape and place: large outlines for the bass, a row of upright props for the snare, a tree for a melody, with the star on top of it playing along. A melody picks the unit, or the height on a tall prop, by pitch. A prop goes dark when its player rests.
+- **`canvas`, one picture.** The house is one picture and the props only show parts of it. Kicks send rings out from the ground, snares close in from the sides, the bass fills the picture from below, chords wash a colour across, melodies fly through as spots.
+- **`director`, choreography.** Plans before it plays: a strength for every bar, colours and steps for every kind of section, a new set of steps every four bars, a run in the last bar, dark on the last beat before a change and everything on the first beat after it.
+
+Shared rules (`src/autoseq/light.js`): letters stay readable, hidden spare pixels stay dark, and every sequence is brought to about the same average light. `tests/autoseq.test.js` checks that, and that the whole house flashes at most three times a second.
+
+## A new song
+
+```sh
+# Once: Python 3.11, ffmpeg
+python3.11 -m venv work/autoseq && . work/autoseq/bin/activate
+pip install -r tools/autoseq/requirements.txt
+pip install --no-build-isolation madmom==0.16.1    # method grid
+pip install --no-deps basic-pitch==0.4.0           # method instruments
+
+# Step 1, once per song. --start and --seconds take a part of it.
+python tools/autoseq/analyze.py song.mp3 --method bands --out song/bands.json
+python tools/autoseq/analyze.py song.mp3 --method grid --out song/grid.json
+python tools/autoseq/analyze.py song.mp3 --method instruments --stems stems/song --out song/instruments.json
+
+# Step 2: the Falcon Player file for our house (mappings: cast, canvas, director)
+node tools/autoseq/sequence.mjs song/grid.json --mapping director --media song.mp3 --out song.fseq
+```
+
+- If madmom doesn't build, download its source package, delete the generated `.c` files in `madmom/` and install that folder: they were made for an older Python.
+- The stems are `vocals`, `drums`, `bass` and `other` (`.wav` or `.flac`), or with `guitar` and `piano` split off as well. The desktop pipeline (`docs/transcription-desktop.md`) makes them; so does `npx demucs song.wav --output stems`, about as long as the song on a laptop and about 5 GB of memory a minute of song. `--drums-midi` takes a drum transcription in place of the drum stem.
+- madmom's models are CC BY-NC-SA 4.0 and Demucs' weights are for personal and research use, so neither is in this repository. Don't commit stems or songs.
+
+## Other props
+
+`buildRig(strings, count)` in `src/autoseq/rig.js` takes a list of strings with their pixel positions in metres; `ownHouse()` makes that list from the show's own props, so props added to `src/props.js` are used without a change here. Pass another rig as the third argument of `makeSequence(analysis, mapping, rig)`.
+
+## The blind test
+
+The clip is 30 seconds of "California Lullabye" by [Josh Woodward](https://www.joshwoodward.com/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), from 3:06.74: a quiet verse, a stop, then the full band with drums, bass, rhythm guitar, lead guitar and vocals. The analyses are in `outputs/autoseq/california-lullabye/`. The clip and what they were made from:
+
+```sh
+ffmpeg -ss 186.74 -t 30 -i california-lullabye.mp3 -af "afade=t=in:d=0.02,afade=t=out:st=29.5:d=0.5" -ar 44100 california-lullabye.wav
+ffmpeg -i california-lullabye.wav -c:a libmp3lame -b:a 192k public/media/california-lullabye-30s.mp3
+```
+
+For another song, add its clip and analyses and change `src/autoseq/test-song.js`. The state and scoring are in `src/autoseq/blind-test.js`, the page in `app/pages/blindtest.vue`. Ratings stay in the browser.

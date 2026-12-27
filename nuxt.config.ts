@@ -77,6 +77,7 @@ export default defineNuxtConfig({
         '/bench',
         '/pixels',
         '/sequences',
+        '/blindtest',
       ],
       autoSubfolderIndex: false,
       crawlLinks: false,
