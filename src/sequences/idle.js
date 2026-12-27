@@ -12,9 +12,12 @@ import {PROP_LAYOUT} from '../house.js';
 export const IDLE_SECONDS=60;
 // Brightest and dimmest a pixel gets, and the most it may change in a second (screen values).
 export const IDLE_MAX=.78,IDLE_MIN=.1,IDLE_RATE=.6;
+// What every pixel of a letter holds at least, so the words can always be read:
+// red, green and gold letters. Red looks darker to the eye, so it gets more.
+export const LETTER_BASE=[.63,.44,.47];
 
 const TAU=2*Math.PI,T=IDLE_SECONDS;
-const GOLD=[1,.74,.34],AMBER=[1,.52,.15],EMBER=[1,.27,.08],RED=[1,.13,.1],ROSE=[1,.42,.34],CREAM=[1,.88,.66],ICE=[.6,.8,1],BLUE=[.22,.4,1],PINE=[.08,.62,.26],LEAF=[.45,1,.42];
+const GOLD=[1,.74,.34],AMBER=[1,.52,.15],EMBER=[1,.27,.08],RED=[1,.13,.1],ROSE=[1,.42,.34],CREAM=[1,.88,.66],ICE=[.6,.8,1],BLUE=[.22,.4,1],PINE=[.08,.62,.26],GREEN=[.1,.95,.36],LEAF=[.45,1,.42];
 
 // Moves through whole noise cells a loop, so it ends where it began.
 const travel=(t,cells)=>cells*t/T;
@@ -33,13 +36,14 @@ const breeze=(p,t)=>noise(p.x*.3-travel(t,6),p.y*.22,travel(t,4),6,4,1);
 // Each painter returns [level, colour a, colour b, share of b].
 const tree=PROP_LAYOUT.tree,peace=PROP_LAYOUT.peace;
 const paint={
- // HAPPY HOLIDAYS: light runs through the strokes like slow water, and a warm
- // sheen glides over the words. Every letter keeps its colour and stays readable.
- letter(p,t,air){
-  const own=[RED,PINE,GOLD][p.unit%3],second=[AMBER,LEAF,CREAM][p.unit%3];
-  const flow=noise(p.x*5.5-travel(t,20),p.y*7,travel(t,8),20,8,2);
-  const at=(p.x-3.2)/5.2+(p.y-2.87)*.25,off=((at-travel(t,3))%1+1.5)%1-.5,sheen=Math.exp(-off*off/.012);
-  return [.18+.38*smooth(flow*1.7-.35)+.08*air+.1*sheen,own,second,clamp(.75*smooth(flow*1.6-.5)+.35*sheen)];
+ // HAPPY HOLIDAYS: the words always read. Every pixel of every letter holds
+ // the same steady base; only a warmer shade drifting through the strokes, a
+ // soft sheen gliding over the words and a few slow glints come on top.
+ letter(p,t){
+  const own=[RED,GREEN,GOLD][p.unit%3],second=[AMBER,LEAF,CREAM][p.unit%3];
+  const shade=noise(p.x*3.2-travel(t,16),p.y*5,travel(t,8),16,8,2);
+  const at=(p.x-3.2)/5.2+(p.y-2.87)*.3,off=((at-travel(t,4))%1+1.5)%1-.5,sheen=Math.exp(-off*off/.007),glint=twinkle(p,t,.4,4,2);
+  return [LETTER_BASE[p.unit%3]+.11*sheen+.09*glint,own,second,clamp(.6*smooth(shade*2-.6)+.4*sheen+.35*glint)];
  },
  // The two icicle strips: warm along the top, cold at the tips, with light
  // sinking slowly down the loops and frost glinting here and there.
@@ -115,6 +119,6 @@ export function idlePixels(t,rgb=new Float32Array(BULBS.length*3)){
 export const IDLE={
  id:'idle',name:'Idle loop',seconds:IDLE_SECONDS,loop:true,
  summary:'Slow light through every pixel, between shows',
- about:`A ${IDLE_SECONDS} s loop for the hours between shows, painted pixel by pixel. Light flows through the letters, embers rise in the mini trees, stripes climb the canes, ribbons wind up the tree, the circles turn, the peace sign ripples outward, and the ground strip moves like water. One slow breeze crosses the house and lifts every prop as it passes. Nothing flashes, no prop goes dark, and the end flows into the start.`,
+ about:`A ${IDLE_SECONDS} s loop for the hours between shows, painted pixel by pixel. The letters stay evenly lit, with a soft sheen gliding over the words, embers rise in the mini trees, stripes climb the canes, ribbons wind up the tree, the circles turn, the peace sign ripples outward, and the ground strip moves like water. One slow breeze crosses the house and lifts every prop as it passes. Nothing flashes, no prop goes dark, and the end flows into the start.`,
  pixels:idlePixels,
 };

@@ -2,7 +2,7 @@ import {zstdCompressSync,zstdDecompressSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {OWN_CHANNELS} from '../props.js';
 import {BULBS,SCREEN_GAMMA} from '../sequences/field.js';
-import {CONTROLLERS,FSEQ_FPS,FSEQ_FRAMES,TOTAL_CHANNELS,cueFrameAt} from './plan.js';
+import {CONTROLLERS,SHOW_BRIGHTNESS,FSEQ_FPS,FSEQ_FRAMES,TOTAL_CHANNELS,cueFrameAt} from './plan.js';
 import {WIRING} from '../wiring/plan.js';
 import {prepareOriginalCues} from '../original/cues.js';
 
@@ -28,7 +28,7 @@ export const PIXELS=WIRING.zones.flatMap(z=>z.channelOrder.flatMap(p=>p.props.fl
 // WS2811's PWM is linear). Off is black: real pixels have no faint glow.
 // Hidden pixels (each mini tree's two spares under its base) are always black:
 // they hold their place in the chain, so every tree after them stays aligned.
-export const DEFAULT_OPTIONS={gamma:2.2,brightness:100};
+export const DEFAULT_OPTIONS={gamma:2.2,brightness:SHOW_BRIGHTNESS};
 export function lookup({gamma,brightness}){
  // One table per colour value and level: table[level*256+value] = output byte.
  const table=new Uint8Array(101*256);
@@ -62,7 +62,7 @@ export function renderShow(cueData,options={}){
 // at its own point: in a slow fade neighbours step at different moments.
 const firstBulb={};BULBS.forEach(b=>{firstBulb[b.channel]??=b.i;});
 const BULB_OF=(()=>{const seen={};return PIXELS.map(p=>{seen[p.channel]??=0;return firstBulb[p.channel]+seen[p.channel]++;});})();
-export function renderSequence(sequence,{gamma=SCREEN_GAMMA,brightness=100}={}){
+export function renderSequence(sequence,{gamma=SCREEN_GAMMA,brightness=SHOW_BRIGHTNESS}={}){
  const rgb=new Float32Array(BULBS.length*3),frames=[];
  for(let k=0;k<Math.round(sequence.seconds*FSEQ_FPS);k++){
   sequence.pixels(k/FSEQ_FPS,rgb);

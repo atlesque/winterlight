@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {IDLE,IDLE_SECONDS,IDLE_MAX,IDLE_MIN,IDLE_RATE,idlePixels} from '../src/sequences/idle.js';
+import {IDLE,LETTER_BASE,IDLE_SECONDS,IDLE_MAX,IDLE_MIN,IDLE_RATE,idlePixels} from '../src/sequences/idle.js';
 import {BULBS,SCREEN_GAMMA} from '../src/sequences/field.js';
 import {SEQUENCES} from '../src/sequences/index.js';
 import {OWN_CHANNELS,BULB_COUNT} from '../src/props.js';
 import {PIXELS,renderSequence,decodeFseq} from '../src/software/fseq.js';
-import {FSEQ_FPS,TOTAL_CHANNELS} from '../src/software/plan.js';
+import {SHOW_BRIGHTNESS,FSEQ_FPS,TOTAL_CHANNELS} from '../src/software/plan.js';
 
 const FPS=10,frames=Array.from({length:IDLE_SECONDS*FPS},(_,k)=>idlePixels(k/FPS));
 const seen=BULBS.filter(b=>!b.hidden),level=(f,b)=>Math.max(f[b.i*3],f[b.i*3+1],f[b.i*3+2]);
@@ -32,10 +32,18 @@ test('nothing flashes: every colour changes slowly, also from the end to the sta
  assert.ok(Math.max(...total)/Math.min(...total)<1.3,'the house as a whole keeps an even brightness');
 });
 
+test('the letters can always be read: no part of one ever goes dark',()=>{
+ OWN_CHANNELS.forEach((c,ch)=>{
+  if(c.kind!=='letter')return;
+  const own=seen.filter(b=>b.channel===ch),floor=Math.min(...LETTER_BASE)*.9;
+  for(const f of frames){const l=own.map(b=>level(f,b)),low=Math.min(...l),high=Math.max(...l);assert.ok(low>=floor&&low/high>.65,`${c.id}: ${low} to ${high}`);}
+ });
+});
+
 test('every prop moves, pixel by pixel: no letter, cane or tree acts as one lamp',()=>{
  const some=frames.filter((_,k)=>k%10===0);
  OWN_CHANNELS.forEach((c,ch)=>{
-  const own=seen.filter(b=>b.channel===ch);
+  const own=seen.filter(b=>b.channel===ch),level=(f,b)=>Math.max(...[0,1,2].map(k=>f[b.i*3+k]))+Math.min(...[0,1,2].map(k=>f[b.i*3+k]))+f[b.i*3+1];// brightness and colour
   assert.ok(mean(own.map(b=>spread(some.map(f=>level(f,b)))))>.03,`${c.id} barely moves`);
   assert.ok(mean(some.map(f=>spread(own.map(b=>level(f,b)))))>.025,`${c.id}'s pixels move as one`);
  });
@@ -49,7 +57,7 @@ test('the committed idle.fseq holds the sequence, every wired pixel in its place
  const bulbs=PIXELS.map(p=>{const k=next[p.channel]=(next[p.channel]??-1)+1;return BULBS.find(b=>b.channel===p.channel&&b.k===k);});
  for(const k of [0,317,960,2399]){
   const rgb=idlePixels(k/FSEQ_FPS),got=file.frame(k);
-  bulbs.forEach((b,i)=>{for(let c=0;c<3;c++)assert.ok(Math.abs(got[i*3+c]-255*rgb[b.i*3+c]**SCREEN_GAMMA)<=1,`frame ${k}, ${b.id} pixel ${b.k}`);});
+  bulbs.forEach((b,i)=>{for(let c=0;c<3;c++)assert.ok(Math.abs(got[i*3+c]-255*rgb[b.i*3+c]**SCREEN_GAMMA*SHOW_BRIGHTNESS/100)<=1,`frame ${k}, ${b.id} pixel ${b.k}`);});
  }
  assert.equal(renderSequence({seconds:.05,pixels:idlePixels}).length,2);
 });

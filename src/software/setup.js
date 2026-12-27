@@ -76,7 +76,7 @@ export const STEPS=[
   {id:'garden',html:'Every garden prop lights on its own range: 8 canes, 12 mini trees, the ground strip, the 16 tree strands and the star.'},
   {id:'colours',html:'Colours are right on every port.',note:'Red showing green: switch that port between RGB and GRB on its controller.'},
   {id:'full',html:'Play the whole show once from the Status page, with the music on the car radio.'},
-  {id:'brightness',html:'Brightness looks right in fades and at full white.',note:'Fades too dark: re-export with <code>--gamma 1.8</code>. Too bright, or the supplies run warm: <code>--brightness 70</code>. Then upload the new show.fseq.'},
+  {id:'brightness',html:'Brightness looks right in fades and at full white.',note:'Fades too dark: re-export with <code>--gamma 1.8</code>. The files are at 70%: go up or down with <code>--brightness</code>, for the show and the idle loop alike. Then upload the new files.'},
  ]},
 ];
 

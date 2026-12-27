@@ -4,6 +4,7 @@ import {OWN_CHANNELS} from '~~/src/props.js';
 import {prepareOriginalCues} from '~~/src/original/cues.js';
 import {BULBS} from '~~/src/sequences/field.js';
 import {SEQUENCES} from '~~/src/sequences/index.js';
+import {SHOW_BRIGHTNESS} from '~~/src/software/plan.js';
 import {formatTime} from '~/composables/useShowPlayer.js';
 
 // Sequences on our house only: pick one from the playlist and watch it on the
@@ -17,7 +18,7 @@ useSeoMeta({description:DESCRIPTION,ogTitle:TITLE,ogDescription:DESCRIPTION,ogUr
 
 const REPEAT_TIP='On: the sequence loops, as the idle loop does between shows. Off: at its end the next sequence in the list starts.';
 const viewport=ref(),timeline=ref(),audio=ref();
-const state=reactive({current:SEQUENCES[0].id,playing:false,brightness:100,repeat:true,volume:35,time:'0:00',duration:formatTime(SEQUENCES[0].seconds),sceneError:'',showNote:''});
+const state=reactive({current:SEQUENCES[0].id,playing:false,brightness:SHOW_BRIGHTNESS,repeat:true,volume:35,time:'0:00',duration:formatTime(SEQUENCES[0].seconds),sceneError:'',showNote:''});
 const current=computed(()=>SEQUENCES.find(s=>s.id===state.current));
 let scene=null,cues=null,frameRequest=0;
 
@@ -154,7 +155,7 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frameRequest);removeEventListener('key
         <p v-if="state.showNote" class="note">{{ state.showNote }}</p>
 
         <div class="settings">
-          <label class="range-label" for="brightness">Light intensity <span>{{ state.brightness }}%</span></label>
+          <label class="range-label" for="brightness"><span class="label-with-tip">Light intensity <InfoTip :text="`Starts at ${SHOW_BRIGHTNESS}%, the intensity both Falcon Player files are exported at. Moving it only changes this page.`" label="About light intensity" /></span> <span>{{ state.brightness }}%</span></label>
           <USlider id="brightness" v-model="state.brightness" :min="5" :max="100" size="sm" aria-label="Light intensity" />
           <div class="switch-row">
             <span class="label-with-tip">Repeat this sequence <InfoTip :text="REPEAT_TIP" label="About repeat" /></span>
