@@ -25,6 +25,8 @@ export const PROP_RANGES=CONTROLLERS.map(c=>({id:c.id,name:c.name,props:propRows
 // The files the Pi gets, served from /outputs/fpp.
 export const FILES=[
  {file:'show.fseq',what:'Every pixel\'s colour, 40 frames a second. Upload on the Sequences tab.'},
+ {file:'idle.fseq',what:'The idle loop between shows: one minute, no music, made to repeat. Upload on the Sequences tab.'},
+ {file:'winter.fseq',what:'The second loop between shows, Winter night: one minute, no music. Upload on the Sequences tab.'},
  {file:'show.mp3',what:'The soundtrack, in sync with frame 0. Upload on the Audio tab.'},
  {file:'co-universes.json',what:'Falcon Player\'s two DDP outputs, to post instead of typing them.'},
  {file:'controller-ports.csv',what:'The port tables below, as a spreadsheet.'},
@@ -62,10 +64,11 @@ export const STEPS=[
   {id:'check',html:'Check both rows are ticked and show the right IPs.'},
  ]},
  {id:'show',title:'Upload, playlist and schedule',tasks:[
-  {id:'upload',html:'Content Setup, File Manager: upload <code>show.fseq</code> on the Sequences tab and <code>show.mp3</code> on the Audio tab.',note:'Both are in the files list above this guide.'},
+  {id:'upload',html:'Content Setup, File Manager: upload <code>show.fseq</code>, <code>idle.fseq</code> and <code>winter.fseq</code> on the Sequences tab and <code>show.mp3</code> on the Audio tab.',note:'All four are in the files list above this guide.'},
   {id:'playlist',html:'Content Setup, Playlists: a new playlist "Winterlight" with one "Sequence and Media" entry, show.fseq with show.mp3.'},
+  {id:'idle-playlist',html:'A second playlist "Idle" with two "Sequence Only" entries, idle.fseq and winter.fseq, set to repeat.',note:'Leave one out to loop the other. The sequences page plays both on the 3D model.'},
   {id:'play',html:'Play it once from the Status page.'},
-  {id:'schedule',html:'Content Setup, Scheduler: the Winterlight playlist on the show evenings, repeating, for example 17:00 to 22:00 from Thu 31 Dec.',note:'Check the Status page shows the next run.'},
+  {id:'schedule',html:'Content Setup, Scheduler: the Idle playlist on the show evenings, repeating, for example 17:00 to 22:00 from Thu 31 Dec. The Winterlight show runs once or twice a night on request.',note:'To run the show, start the Winterlight playlist with the "Insert Playlist Immediate" command, so Idle carries on after it. Check once that it does; if not, start Idle again from the Status page.'},
   {id:'fm',html:'Tune the FM transmitter to a free frequency and listen from a parked car.',note:'The music and the lights should match.'},
   {id:'backup',html:'Shut the Pi down from FPP\'s menu and clone its card to the second 64 GB card.',note:'If the first card dies on a show night, swap and reboot. Always shut down from the menu, never by pulling the plug.'},
  ]},
@@ -74,7 +77,7 @@ export const STEPS=[
   {id:'garden',html:'Every garden prop lights on its own range: 8 canes, 12 mini trees, the ground strip, the 16 tree strands and the star.'},
   {id:'colours',html:'Colours are right on every port.',note:'Red showing green: switch that port between RGB and GRB on its controller.'},
   {id:'full',html:'Play the whole show once from the Status page, with the music on the car radio.'},
-  {id:'brightness',html:'Brightness looks right in fades and at full white.',note:'Fades too dark: re-export with <code>--gamma 1.8</code>. Too bright, or the supplies run warm: <code>--brightness 70</code>. Then upload the new show.fseq.'},
+  {id:'brightness',html:'Brightness looks right in fades and at full white.',note:'Fades too dark: re-export with <code>--gamma 1.8</code>. The files are at 70%: go up or down with <code>--brightness</code>, for the show and both loops alike. Then upload the new files.'},
  ]},
 ];
 

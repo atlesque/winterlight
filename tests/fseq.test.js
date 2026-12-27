@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PIXELS,renderShow,renderFrame,lookup,encodeFseq,decodeFseq,fppOutputs,portRows,propRows,DDP_ONE_BASED} from '../src/software/fseq.js';
-import {CONTROLLERS,TOTAL_CHANNELS,FSEQ_FRAMES,FSEQ_FPS,cueFrameAt} from '../src/software/plan.js';
+import {SHOW_BRIGHTNESS,CONTROLLERS,TOTAL_CHANNELS,FSEQ_FRAMES,FSEQ_FPS,cueFrameAt} from '../src/software/plan.js';
 import {WIRING} from '../src/wiring/plan.js';
 import {OWN_CHANNELS} from '../src/props.js';
 import {prepareOriginalCues} from '../src/original/cues.js';
@@ -42,7 +42,7 @@ test('a lit pixel shows its bulb colour at the channel\'s level; off is black',(
 
 test('each output frame shows the cue frame on screen at that moment',()=>{
  assert.equal(show.length,FSEQ_FRAMES);
- const table=lookup({gamma:2.2,brightness:100});
+ const table=lookup({gamma:2.2,brightness:SHOW_BRIGHTNESS});
  for(const k of [0,1,40,1234,4000,FSEQ_FRAMES-1]){
   const t=k/FSEQ_FPS,states=cues.stateAt(t),levels=new Uint8Array(cues.count);cues.stateAt(t,states,levels);
   assert.equal(cues.frameAt(t),cueFrameAt(k));
