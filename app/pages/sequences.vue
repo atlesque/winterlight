@@ -1,25 +1,24 @@
 <script setup>
 import {createScene} from '~~/src/scene.js';
 import {OWN_CHANNELS} from '~~/src/props.js';
-import {prepareOriginalCues} from '~~/src/original/cues.js';
 import {BULBS} from '~~/src/sequences/field.js';
 import {SEQUENCES} from '~~/src/sequences/index.js';
 import {SHOW_BRIGHTNESS} from '~~/src/software/plan.js';
-import {formatTime} from '~/composables/useShowPlayer.js';
 
 // Sequences on our house only: pick one from the playlist and watch it on the
 // 3D model. Generated sequences (src/sequences/) run on their own clock; the
-// main show follows its soundtrack, as on the light show page.
+// main show follows its soundtrack, as on the light show page. The play bar,
+// cue loading, frame loop and keys are the light show page's (usePlayer.js).
 const TITLE='Winterlight · Sequences';
 const DESCRIPTION='Play the loops between shows and the main show on the 3D model of our house.';
 usePageMeta({path:'/sequences.html',title:TITLE,description:DESCRIPTION});
 
 const REPEAT_TIP='On: the sequence loops. Off: at its end the next sequence in the list starts.';
 const route=useRoute();
-const viewport=ref(),timeline=ref(),audio=ref();
+const viewport=ref(),transport=ref(),audio=ref();
 const state=reactive({current:SEQUENCES[0].id,playing:false,brightness:SHOW_BRIGHTNESS,repeat:true,volume:35,time:'0:00',duration:formatTime(SEQUENCES[0].seconds),sceneError:'',showNote:''});
 const current=computed(()=>SEQUENCES.find(s=>s.id===state.current));
-let scene=null,cues=null,frameRequest=0;
+let scene=null,cues=null;
 
 // The clock: a generated sequence counts seconds from when play was pressed;
 // the main show reads its soundtrack.
@@ -65,16 +64,13 @@ function next(){const i=SEQUENCES.findIndex(s=>s.id===state.current);pick(SEQUEN
 
 async function loadCues(){
  try{
-  const response=await fetch('/outputs/original-house-cues.json');
-  if(!response.ok)throw new Error();
-  cues=prepareOriginalCues(await response.json(),OWN_CHANNELS);
+  cues=await loadShowCues(OWN_CHANNELS);
  }catch{state.showNote='The show\'s cue file could not be loaded.';}
 }
 
 const states=new Uint8Array(OWN_CHANNELS.length),levels=new Uint8Array(OWN_CHANNELS.length),pixels=new Float32Array(BULBS.length*3);
-let scrubbing=false,lastUI=0;
-function animate(stamp){
- frameRequest=requestAnimationFrame(animate);
+let lastUI=0;
+useFrameLoop(stamp=>{
  const seq=current.value;let t=time();
  // At the end: loop, or move on to the next sequence in the list.
  if(state.playing&&t>=seq.seconds){
@@ -84,36 +80,25 @@ function animate(stamp){
  if(seq.show){if(cues)cues.stateAt(t,states,levels);else{states.fill(0);levels.fill(0);}scene?.draw(states,levels,state.brightness/100,true);}
  else scene?.drawPixels(seq.pixels(t,pixels),state.brightness/100);
  if(!state.playing||stamp-lastUI>80){
-  lastUI=stamp;state.time=formatTime(t);
-  const el=timeline.value;if(el){el.max=seq.seconds;if(!scrubbing)el.value=t;el.style.setProperty('--progress',`${Math.min(100,t/seq.seconds*100)}%`);}
+  lastUI=stamp;state.time=formatTime(t);transport.value?.update(t,seq.seconds);
  }
-}
-const scrubStart=()=>{scrubbing=true;};
-const scrub=e=>{scrubbing=true;setTime(+e.target.value);};
-const scrubDone=e=>{setTime(+e.target.value);scrubbing=false;};
-
-function onKey(e){
- const tag=e.target?.tagName;
- if(e.metaKey||e.ctrlKey||e.altKey||tag==='INPUT'||tag==='TEXTAREA'||tag==='BUTTON')return;
- if(e.key===' '){e.preventDefault();togglePlay();}
-}
+});
+usePlayerKeys({toggle:()=>togglePlay(),timeline:()=>transport.value?.timeline});
 
 watch(()=>state.brightness,()=>scene?.setBrightness());
 watch(()=>state.volume,v=>{if(audio.value)audio.value.volume=v/100;});
 const view=name=>scene?.view(name);
 
 onMounted(()=>{
- try{scene=createScene(viewport.value);scene.view('video');}catch(error){state.sceneError='The 3D scene needs WebGL. Enable hardware acceleration or try a WebGL-capable browser.';console.error(error);}
+ scene=createHouseScene(createScene,viewport.value,message=>{state.sceneError=message;});scene?.view('video');
  // ?sequence= opens a given one. During hydration the router briefly reports the
  // prerendered path without its query, so follow it once it settles.
  watch(()=>route.query.sequence,id=>{if(id!==state.current&&SEQUENCES.some(s=>s.id===id))pick(id,false);},{immediate:true});
  audio.value.volume=state.volume/100;
  audio.value.addEventListener('pause',()=>{if(current.value.show&&!audio.value.ended)state.playing=false;});
- addEventListener('keydown',onKey);
- frameRequest=requestAnimationFrame(animate);
  window.winterlightSequences={get status(){return {sequence:state.current,time:time(),playing:state.playing,lit:current.value.show?[...states].filter(Boolean).length:BULBS.filter(b=>pixels[b.i*3]+pixels[b.i*3+1]+pixels[b.i*3+2]>0).length};},pick,play,pause,setTime};
 });
-onBeforeUnmount(()=>{cancelAnimationFrame(frameRequest);removeEventListener('keydown',onKey);audio.value?.pause();scene?.dispose();scene=null;delete window.winterlightSequences;});
+onBeforeUnmount(()=>{audio.value?.pause();scene?.dispose();scene=null;delete window.winterlightSequences;});
 </script>
 
 <template>
@@ -132,11 +117,7 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frameRequest);removeEventListener('key
             </div>
           </section>
         </div>
-        <div class="scene-controls">
-          <UButton size="xs" color="neutral" variant="soft" icon="i-lucide-scan-eye" label="Street view" @click="view('video')" />
-          <UButton size="xs" color="neutral" variant="soft" icon="i-lucide-trees" label="Garden view" @click="view('orbit')" />
-          <UButton size="xs" color="neutral" variant="soft" icon="i-lucide-footprints" label="Yard view" @click="view('yard')" />
-        </div>
+        <SceneViews @view="view" />
         <div class="scene-footer"><span>Drag to orbit · Scroll to zoom · Space plays or pauses</span></div>
         <div v-if="state.sceneError" id="scene-error">{{ state.sceneError }}</div>
       </section>
@@ -172,19 +153,9 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frameRequest);removeEventListener('key
       </aside>
     </main>
 
-    <footer class="transport">
-      <button id="play" class="play-button" :class="{playing:state.playing}" :aria-label="state.playing?'Pause':'Play'" @click="togglePlay">
-        <UIcon :name="state.playing?'i-lucide-pause':'i-lucide-play'" />
-      </button>
-      <UButton id="restart" icon="i-lucide-rotate-ccw" color="neutral" variant="ghost" size="lg" aria-label="Back to the start" @click="restart" />
-      <div class="timeline-wrap">
-        <div class="timeline-top"><strong>{{ current.name }}</strong><span><b>{{ state.time }}</b> / <span>{{ state.duration }}</span></span></div>
-        <input id="timeline" ref="timeline" class="timeline" type="range" aria-label="Position" min="0" :max="current.seconds" step="0.01" value="0"
-          @pointerdown="scrubStart" @input="scrub" @change="scrubDone">
-        <div class="timeline-labels"><span>0:00</span><span>{{ current.loop?'loops':'end' }}</span></div>
-      </div>
-      <label v-show="current.show" class="volume" aria-label="Volume"><UIcon name="i-lucide-volume-2" /><USlider v-model="state.volume" :min="0" :max="100" size="xs" aria-label="Volume" /></label>
-    </footer>
+    <ShowTransport ref="transport" v-model:volume="state.volume" :playing="state.playing" :show-volume="!!current.show" :max="current.seconds"
+      :title="current.name" :time="state.time" :duration="state.duration" :end-label="current.loop?'loops':'end'"
+      play-label="Play" pause-label="Pause" restart-label="Back to the start" @toggle="togglePlay" @restart="restart" @seek="setTime" />
     <audio ref="audio" preload="none" src="/media/wizards-in-winter.m4a" />
   </div>
 </template>

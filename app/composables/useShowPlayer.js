@@ -1,12 +1,11 @@
 import {CHANNELS} from '~~/src/original/layout.js';
-import {prepareOriginalCues} from '~~/src/original/cues.js';
 import {createShowClock,HOSTED_VIDEO,SOURCE_RATE,matchesSource,rememberVideo,recallVideo,forgetVideo} from '~~/src/original/video-clock.js';
 
 // The show player both houses share: the same controls, the same detected cue
 // file and the same video clock, with a toggle between the original house, our
 // house, or both stacked. Each house brings its own 3D scene (whose draw()
-// takes per-channel colour states and levels) and its own wording.
-export const formatTime=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+// takes per-channel colour states and levels) and its own wording. The play
+// bar, cue loading, frame loop and keys come from usePlayer.js and ShowTransport.vue.
 const SOUNDTRACK_SECONDS=185.875737;
 // How bright the props that aren't picked stay while some are, as a share of their show level.
 export const FOCUS_DIM=.06;
@@ -18,7 +17,7 @@ export const HOUSES=['original','ours'];
 export function useShowPlayer({houses,modes,debugName='winterlight'}){
  // Elements the template hands over once mounted.
  const route=useRoute();
- const el={viewports:{original:ref(),ours:ref()},originalPane:ref(),overlayCanvas:ref(),video:ref(),audio:ref(),timeline:ref(),videoFile:ref(),board:ref()};
+ const el={viewports:{original:ref(),ours:ref()},originalPane:ref(),overlayCanvas:ref(),video:ref(),audio:ref(),transport:ref(),videoFile:ref(),board:ref()};
  const state=reactive({
   mode:'ours',view:'video',overlayOn:false,overlayMix:70,overlayDiff:false,overlayNote:'',
   ready:false,playing:false,time:'0:00',duration:'3:05',frame:'–',frameLabel:'',
@@ -32,7 +31,7 @@ export function useShowPlayer({houses,modes,debugName='winterlight'}){
  const page=computed(()=>modes[state.mode]);
  const shows=id=>state.mode==='split'||state.mode===id;
  const scenes={};
- let cues=null,clock=null,frameRequest=0,videoUrl=null;
+ let cues=null,clock=null,videoUrl=null;
 
  // Overlay mode: the original model's lights over the original video, lined up
  // in Video view, so each frame can be compared with what was filmed. Our house
@@ -41,8 +40,8 @@ export function useShowPlayer({houses,modes,debugName='winterlight'}){
  // pays for the original house once someone switches to it.
  function ensureScene(id){
   if(scenes[id]||!shows(id)||!el.viewports[id].value)return;
-  try{scenes[id]=houses[id].createScene(el.viewports[id].value);}
-  catch(error){state.sceneError='The 3D scene needs WebGL. Enable hardware acceleration or try a WebGL-capable browser.';console.error(error);}
+  const scene=createHouseScene(houses[id].createScene,el.viewports[id].value,message=>{state.sceneError=message;});
+  if(scene)scenes[id]=scene;
  }
  function setView(name){
   if(name==='overlay'&&!shows('original'))name='video';
@@ -79,10 +78,7 @@ export function useShowPlayer({houses,modes,debugName='winterlight'}){
 
  async function load(){
   try{
-   const response=await fetch('/outputs/original-house-cues.json');
-   if(!response.ok)throw new Error('No detected timing has been published yet.');
-   const data=await response.json().catch(()=>{throw new Error('No detected timing has been published yet.');});
-   cues=prepareOriginalCues(data,CHANNELS);
+   cues=await loadShowCues(CHANNELS);
    state.cueInfo=`${(cues.endFrame-cues.startFrame).toLocaleString()} video frames · ${formatTime(cues.start)}–${formatTime(cues.end)} detected`;
    state.rangeName=`Detected from the original video · ${formatTime(cues.start)}–${formatTime(cues.end)}`;
    state.rangeStart=formatTime(cues.start);state.rangeEnd=`detected until ${formatTime(cues.end)}`;
@@ -115,14 +111,8 @@ export function useShowPlayer({houses,modes,debugName='winterlight'}){
  async function togglePlay(){const m=media();try{if(!m.paused)m.pause();else{if(m.ended)m.currentTime=0;await m.play();}}catch(error){state.playbackError=`Playback could not start: ${error.message}`;}}
  const restart=()=>{media().currentTime=cues?.start||0;};
 
- // The playhead follows the show except while it is being dragged; seeks are
- // clamped to the media so the end of the slider never lands past it.
- let scrubbing=false;
+ // Seeks are clamped to the media, so the end of the slider never lands past it.
  const seek=t=>{const m=media(),d=Number.isFinite(m.duration)?m.duration:t;m.currentTime=Math.max(0,Math.min(t,d-.01));};
- const scrubStart=()=>{scrubbing=true;};
- const scrubEnd=()=>{scrubbing=false;};
- const scrub=e=>seek(+e.target.value);
- const scrubDone=e=>{seek(+e.target.value);scrubbing=false;};
 
  // Frame stepping pauses the show and lands in the middle of the next or
  // previous video frame, so the video and the lights show the same frame.
@@ -132,19 +122,9 @@ export function useShowPlayer({houses,modes,debugName='winterlight'}){
   const m=media();m.pause();
   const d=Number.isFinite(m.duration)?m.duration:SOUNDTRACK_SECONDS,last=Math.floor((d-firstPts())*rate())-1;
   const f=Math.max(0,Math.min(last,frameAt(clock.time())+frames));
-  m.currentTime=cues?cues.timeOf(f):(f+.5)/SOURCE_RATE;el.timeline.value.value=m.currentTime;
+  m.currentTime=cues?cues.timeOf(f):(f+.5)/SOURCE_RATE;
  }
- // ← → step one frame (Shift: one second), Space plays or pauses; text fields keep their keys.
- function onKey(e){
-  if(e.metaKey||e.ctrlKey||e.altKey)return;
-  const target=e.target,tag=target?.tagName,timeline=el.timeline.value;
-  if(tag==='TEXTAREA'||tag==='SELECT'||target?.isContentEditable||(tag==='INPUT'&&!['range','checkbox'].includes(target.type)))return;
-  if((target?.type==='range'||target?.getAttribute?.('role')==='slider')&&target!==timeline)return;
-  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step((e.key==='ArrowLeft'?-1:1)*(e.shiftKey?Math.round(rate()):1));}
-  else if(e.key===','||e.key==='.'){e.preventDefault();step(e.key===','?-1:1);}
-  else if(e.key===' '&&tag!=='BUTTON'){e.preventDefault();togglePlay();}
-  else if(e.key==='Escape'&&state.focus.length)clearPicks();
- }
+ usePlayerKeys({toggle:()=>togglePlay(),step,stepSecond:()=>Math.round(rate()),escape:()=>{if(state.focus.length)clearPicks();},timeline:()=>el.transport.value?.timeline});
 
  watch(()=>state.volume,v=>{if(el.audio.value)el.audio.value.volume=el.video.value.volume=v/100;});
  watch(()=>state.brightness,()=>{for(const s of Object.values(scenes))s.setBrightness();});
@@ -167,17 +147,17 @@ export function useShowPlayer({houses,modes,debugName='winterlight'}){
   return [focusValues,focusLevels];
  }
  let lastUI=0;
- function animate(now){
-  frameRequest=requestAnimationFrame(animate);
+ useFrameLoop(now=>{
+  if(!clock)return;
   const t=clock.time(),d=Number.isFinite(media().duration)?media().duration:SOUNDTRACK_SECONDS,brightness=state.brightness/100;
   const values=state.allOn?ALL_ON:cues?cues.stateAt(t,states,levels):states.fill(0),level=state.allOn?FULL:levels;
   const [drawValues,drawLevels]=state.focus.length?focused(values,level):[values,level];
   for(const id of HOUSES)if(shows(id))scenes[id]?.draw(drawValues,drawLevels,brightness);el.board.value?.update(values,level);if(state.overlayOn)paintOverlay();
   const paused=media().paused;
-  if(paused||now-lastUI>80){lastUI=now;state.time=formatTime(t);state.duration=formatTime(d);const timeline=el.timeline.value;timeline.max=d;if(!scrubbing)timeline.value=t;timeline.style.setProperty('--progress',`${Math.min(100,t/d*100)}%`);
+  if(paused||now-lastUI>80){lastUI=now;state.time=formatTime(t);state.duration=formatTime(d);el.transport.value?.update(t,d);
    const f=frameAt(t);state.frame=(f+1).toLocaleString();
    state.frameLabel=cues?(f>=cues.startFrame&&f<cues.endFrame?`· video frame ${f+1}`:'· outside the detected range'):'';}
- }
+ });
 
  onMounted(()=>{
   const audio=el.audio.value,video=el.video.value;
@@ -195,15 +175,10 @@ export function useShowPlayer({houses,modes,debugName='winterlight'}){
   })();
   audio.volume=video.volume=state.volume/100;
   for(const m of [audio,video]){m.addEventListener('play',()=>{if(m===media())state.playing=true;});m.addEventListener('pause',()=>{if(m===media())state.playing=false;});}
-  addEventListener('keydown',onKey);
-  for(const type of ['pointerup','pointercancel'])addEventListener(type,scrubEnd);
-  frameRequest=requestAnimationFrame(animate);
   // Read-only diagnostics for browser checks.
   window[debugName]={get status(){const t=clock.time();return {time:t,clock:clock.usingVideo?'video':'soundtrack',videoTime:video.currentTime,frame:frameAt(t),channels:CHANNELS.length,mode:state.mode,view:state.view,bulbs:Object.fromEntries(HOUSES.map(id=>[id,scenes[id]?.bulbCount])),lit:[...states].filter(Boolean).length,focus:[...state.focus],cues:!!cues};}};
  });
  onBeforeUnmount(()=>{
-  cancelAnimationFrame(frameRequest);removeEventListener('keydown',onKey);
-  for(const type of ['pointerup','pointercancel'])removeEventListener(type,scrubEnd);
   clock?.media.pause();for(const id of HOUSES){scenes[id]?.dispose?.();delete scenes[id];}if(videoUrl)URL.revokeObjectURL(videoUrl);delete window[debugName];
  });
 
@@ -216,5 +191,5 @@ export function useShowPlayer({houses,modes,debugName='winterlight'}){
  }
  const clearPicks=()=>{state.focus=[];};
 
- return {el,state,page,shows,setMode,togglePick,clearPicks,pressView,togglePlay,restart,step,scrubStart,scrub,scrubDone,pickVideo,changeVideo};
+ return {el,state,page,shows,setMode,togglePick,clearPicks,pressView,togglePlay,restart,step,seek,pickVideo,changeVideo};
 }

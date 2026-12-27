@@ -66,13 +66,10 @@ usePageMeta({path:'/',title:()=>page.value.title,shareTitle:TITLE,description:DE
             </div>
           </section>
         </div>
-        <div class="scene-controls">
-          <UButton id="view-video" size="xs" color="neutral" variant="soft" icon="i-lucide-scan-eye" :label="page.videoView" @click="player.pressView('video')" />
-          <UButton id="view-orbit" size="xs" color="neutral" variant="soft" icon="i-lucide-trees" label="Garden view" @click="player.pressView('orbit')" />
-          <UButton id="view-yard" size="xs" color="neutral" variant="soft" icon="i-lucide-footprints" label="Yard view" @click="player.pressView('yard')" />
+        <SceneViews :street-label="page.videoView" @view="player.pressView">
           <UButton v-show="state.mode==='ours'&&state.wiring" id="view-garage" size="xs" color="neutral" variant="soft" icon="i-lucide-warehouse" label="Garage view" @click="player.pressView('garage')" />
           <UButton v-show="player.shows('original')" id="view-overlay" size="xs" :color="state.overlayOn?'primary':'neutral'" :variant="state.overlayOn?'subtle':'soft'" icon="i-lucide-layers" label="Overlay video" :aria-pressed="state.overlayOn" @click="player.pressView('overlay')" />
-        </div>
+        </SceneViews>
         <div class="scene-footer"><span>Drag to orbit · Scroll to zoom · ← → step one frame</span><span id="scale-tag" class="scale-tag">{{ page.scaleTag }}</span></div>
         <div v-if="state.sceneError" id="scene-error">{{ state.sceneError }}</div>
       </section>
@@ -120,24 +117,9 @@ usePageMeta({path:'/',title:()=>page.value.title,shareTitle:TITLE,description:DE
       </aside>
     </main>
 
-    <footer class="transport">
-      <button id="play" class="play-button" :class="{playing:state.playing}" :aria-label="state.playing?'Pause show':'Play show'" :disabled="!state.ready" @click="player.togglePlay">
-        <UIcon :name="state.playing?'i-lucide-pause':'i-lucide-play'" />
-      </button>
-      <UButton id="restart" icon="i-lucide-rotate-ccw" color="neutral" variant="ghost" size="lg" aria-label="Restart show" @click="player.restart" />
-      <div class="frame-step">
-        <UButton id="frame-back" icon="i-lucide-chevron-left" color="neutral" variant="soft" size="xs" aria-label="Back one frame" title="Back one frame (←)" @click="player.step(-1)" />
-        <span id="frame-number" class="frame-number" title="Video frame">{{ state.frame }}</span>
-        <UButton id="frame-forward" icon="i-lucide-chevron-right" color="neutral" variant="soft" size="xs" aria-label="Forward one frame" title="Forward one frame (→)" @click="player.step(1)" />
-      </div>
-      <div class="timeline-wrap">
-        <div class="timeline-top"><strong id="range-name">{{ state.rangeName }}</strong><span><b id="time">{{ state.time }}</b> / <span id="duration">{{ state.duration }}</span></span></div>
-        <input id="timeline" :ref="e=>{el.timeline.value=e;}" class="timeline" type="range" aria-label="Show position" min="0" max="185" step="0.01" value="0"
-          @pointerdown="player.scrubStart" @input="player.scrub" @change="player.scrubDone">
-        <div class="timeline-labels"><span id="range-start">{{ state.rangeStart }}</span><span id="range-end">{{ state.rangeEnd }}</span></div>
-      </div>
-      <label class="volume" aria-label="Volume"><UIcon name="i-lucide-volume-2" /><USlider id="volume" v-model="state.volume" :min="0" :max="100" size="xs" aria-label="Volume" /></label>
-    </footer>
+    <ShowTransport :ref="e=>{el.transport.value=e;}" v-model:volume="state.volume" :playing="state.playing" :ready="state.ready" :frame="state.frame"
+      :title="state.rangeName" :time="state.time" :duration="state.duration" :start-label="state.rangeStart" :end-label="state.rangeEnd"
+      @toggle="player.togglePlay" @restart="player.restart" @step="player.step" @seek="player.seek" />
     <audio id="audio" :ref="e=>{el.audio.value=e;}" preload="metadata" src="/media/wizards-in-winter.m4a" />
   </div>
 </template>
