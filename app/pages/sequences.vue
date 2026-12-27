@@ -17,6 +17,7 @@ useHead({title:TITLE,link:[{rel:'canonical',href:`${SITE}/sequences.html`}]});
 useSeoMeta({description:DESCRIPTION,ogTitle:TITLE,ogDescription:DESCRIPTION,ogUrl:`${SITE}/sequences.html`,ogImage:`${SITE}/og-image.jpg`,twitterCard:'summary_large_image'});
 
 const REPEAT_TIP='On: the sequence loops. Off: at its end the next sequence in the list starts.';
+const route=useRoute();
 const viewport=ref(),timeline=ref(),audio=ref();
 const state=reactive({current:SEQUENCES[0].id,playing:false,brightness:SHOW_BRIGHTNESS,repeat:true,volume:35,time:'0:00',duration:formatTime(SEQUENCES[0].seconds),sceneError:'',showNote:''});
 const current=computed(()=>SEQUENCES.find(s=>s.id===state.current));
@@ -55,6 +56,12 @@ function pick(id,autoplay=state.playing){
  if(audio.value)audio.value.currentTime=0;
  state.duration=formatTime(current.value.seconds);
  if(autoplay)play();
+}
+// Picked by hand, the choice also goes in the URL, so it can be shared and survives a reload.
+function choose(id){
+ pick(id,true);
+ const url=new URL(location.href);if(id===SEQUENCES[0].id)url.searchParams.delete('sequence');else url.searchParams.set('sequence',id);
+ history.replaceState(history.state,'',url);
 }
 function next(){const i=SEQUENCES.findIndex(s=>s.id===state.current);pick(SEQUENCES[(i+1)%SEQUENCES.length].id,true);}
 
@@ -99,7 +106,9 @@ const view=name=>scene?.view(name);
 
 onMounted(()=>{
  try{scene=createScene(viewport.value);scene.view('video');}catch(error){state.sceneError='The 3D scene needs WebGL. Enable hardware acceleration or try a WebGL-capable browser.';console.error(error);}
- const id=new URLSearchParams(location.search).get('sequence');if(SEQUENCES.some(s=>s.id===id))pick(id,false);
+ // ?sequence= opens a given one. During hydration the router briefly reports the
+ // prerendered path without its query, so follow it once it settles.
+ watch(()=>route.query.sequence,id=>{if(id!==state.current&&SEQUENCES.some(s=>s.id===id))pick(id,false);},{immediate:true});
  audio.value.volume=state.volume/100;
  audio.value.addEventListener('pause',()=>{if(current.value.show&&!audio.value.ended)state.playing=false;});
  addEventListener('keydown',onKey);
@@ -138,7 +147,7 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frameRequest);removeEventListener('key
         <div class="field-title playlist-title">Playlist <InfoTip text="Every sequence drives every prop, so props that aren't built or connected yet simply stay dark on the real house. Tap a sequence to play it." label="About the playlist" /></div>
         <ul class="playlist" aria-label="Sequences">
           <li v-for="(s,k) in SEQUENCES" :key="s.id">
-            <button type="button" class="seq" :class="{current:s.id===state.current}" :aria-current="s.id===state.current?'true':undefined" :data-sequence="s.id" @click="pick(s.id,true)">
+            <button type="button" class="seq" :class="{current:s.id===state.current}" :aria-current="s.id===state.current?'true':undefined" :data-sequence="s.id" @click="choose(s.id)">
               <span class="seq-number">
                 <UIcon v-if="s.id===state.current&&state.playing" name="i-lucide-audio-lines" class="seq-playing" />
                 <template v-else>{{ k+1 }}</template>
