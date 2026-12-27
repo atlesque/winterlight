@@ -1,6 +1,7 @@
 import {zstdCompressSync,zstdDecompressSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {OWN_CHANNELS} from '../props.js';
+import {BULBS,SCREEN_GAMMA} from '../sequences/field.js';
 import {CONTROLLERS,FSEQ_FPS,FSEQ_FRAMES,TOTAL_CHANNELS,cueFrameAt} from './plan.js';
 import {WIRING} from '../wiring/plan.js';
 import {prepareOriginalCues} from '../original/cues.js';
@@ -55,12 +56,20 @@ export function renderShow(cueData,options={}){
  return frames;
 }
 
-// A generated sequence (src/sequences/) at FSEQ_FPS: its frame(t) gives one
-// state and level per prop channel, rendered like the show's cue frames.
-export function renderSequence(sequence,options={}){
- const o={...DEFAULT_OPTIONS,...options},table=lookup(o),count=OWN_CHANNELS.length;
- const states=new Uint8Array(count),levels=new Uint8Array(count),frames=[];
- for(let k=0;k<Math.round(sequence.seconds*FSEQ_FPS);k++){sequence.frame(k/FSEQ_FPS,states,levels);frames.push(renderFrame(states,levels,table));}
+// A generated sequence (src/sequences/) at FSEQ_FPS: its pixels(t) gives every
+// bulb a colour in screen values, put through the same gamma as the 3D page.
+// Near black one step of a pixel's 255 is a visible jump, so each pixel rounds
+// at its own point: in a slow fade neighbours step at different moments.
+const firstBulb={};BULBS.forEach(b=>{firstBulb[b.channel]??=b.i;});
+const BULB_OF=(()=>{const seen={};return PIXELS.map(p=>{seen[p.channel]??=0;return firstBulb[p.channel]+seen[p.channel]++;});})();
+export function renderSequence(sequence,{gamma=SCREEN_GAMMA,brightness=100}={}){
+ const rgb=new Float32Array(BULBS.length*3),frames=[];
+ for(let k=0;k<Math.round(sequence.seconds*FSEQ_FPS);k++){
+  sequence.pixels(k/FSEQ_FPS,rgb);
+  const out=new Uint8Array(TOTAL_CHANNELS);
+  PIXELS.forEach((p,i)=>{if(p.hidden)return;const b=BULB_OF[i],at=.25+BULBS[b].r1*.5;for(let c=0;c<3;c++)out[i*3+c]=Math.min(255,Math.floor(255*rgb[b*3+c]**gamma*brightness/100+at));});
+  frames.push(out);
+ }
  return frames;
 }
 

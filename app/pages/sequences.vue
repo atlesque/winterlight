@@ -2,6 +2,7 @@
 import {createScene} from '~~/src/scene.js';
 import {OWN_CHANNELS} from '~~/src/props.js';
 import {prepareOriginalCues} from '~~/src/original/cues.js';
+import {BULBS} from '~~/src/sequences/field.js';
 import {SEQUENCES} from '~~/src/sequences/index.js';
 import {formatTime} from '~/composables/useShowPlayer.js';
 
@@ -64,7 +65,7 @@ async function loadCues(){
  }catch{state.showNote='The show\'s cue file could not be loaded.';}
 }
 
-const states=new Uint8Array(OWN_CHANNELS.length),levels=new Uint8Array(OWN_CHANNELS.length);
+const states=new Uint8Array(OWN_CHANNELS.length),levels=new Uint8Array(OWN_CHANNELS.length),pixels=new Float32Array(BULBS.length*3);
 let scrubbing=false,lastUI=0;
 function animate(stamp){
  frameRequest=requestAnimationFrame(animate);
@@ -74,9 +75,8 @@ function animate(stamp){
   if(state.repeat||SEQUENCES.length<2){setTime(0);if(seq.show)audio.value.play().catch(()=>{});t=0;}
   else{next();return;}
  }
- if(seq.show){if(cues)cues.stateAt(t,states,levels);else{states.fill(0);levels.fill(0);}}
- else seq.frame(t,states,levels);
- scene?.draw(states,levels,state.brightness/100,true);
+ if(seq.show){if(cues)cues.stateAt(t,states,levels);else{states.fill(0);levels.fill(0);}scene?.draw(states,levels,state.brightness/100,true);}
+ else scene?.drawPixels(seq.pixels(t,pixels),state.brightness/100);
  if(!state.playing||stamp-lastUI>80){
   lastUI=stamp;state.time=formatTime(t);
   const el=timeline.value;if(el){el.max=seq.seconds;if(!scrubbing)el.value=t;el.style.setProperty('--progress',`${Math.min(100,t/seq.seconds*100)}%`);}
@@ -103,7 +103,7 @@ onMounted(()=>{
  audio.value.addEventListener('pause',()=>{if(current.value.show&&!audio.value.ended)state.playing=false;});
  addEventListener('keydown',onKey);
  frameRequest=requestAnimationFrame(animate);
- window.winterlightSequences={get status(){return {sequence:state.current,time:time(),playing:state.playing,lit:[...states].filter(Boolean).length,levels:[...levels]};},pick,play,pause,setTime};
+ window.winterlightSequences={get status(){return {sequence:state.current,time:time(),playing:state.playing,lit:current.value.show?[...states].filter(Boolean).length:BULBS.filter(b=>pixels[b.i*3]+pixels[b.i*3+1]+pixels[b.i*3+2]>0).length};},pick,play,pause,setTime};
 });
 onBeforeUnmount(()=>{cancelAnimationFrame(frameRequest);removeEventListener('keydown',onKey);audio.value?.pause();delete window.winterlightSequences;});
 </script>

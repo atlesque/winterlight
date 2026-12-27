@@ -8,6 +8,7 @@ import { HOUSE, PROP_LAYOUT } from './house.js';
 import { OWN_CHANNELS } from './props.js';
 import { HOUSE_STRIPS } from './original/layout.js';
 import { WIRING, WIRE_COLORS } from './wiring/plan.js';
+import { SCREEN_GAMMA } from './sequences/field.js';
 import { HOOKS, LETTER_LATHS, LATH, CIRCLE_WIRES } from './hooks.js';
 
 // Our house with the original house's props. Bulbs are one instanced mesh; each
@@ -225,6 +226,21 @@ export function createScene(host) {
       for(const k of channelBulbs[i]){const b=bulbs[k],lit=!b.hidden&&v&&(!b.tone||(v&b.tone));lights.setColorAt(k,tmp.copy(b.color).multiplyScalar(lit?on:OFF));if(lit)sum+=brightness*l/100;}
       glowSum+=sum-channelGlow[i];channelGlow[i]=sum;});
     if(dirty){lights.instanceColor.needsUpdate=true;bounce.intensity=glowSum/bulbs.length*2;}
+    render();
+  }
+  // Draws one colour per bulb: rgb holds three screen values (0–1) for each
+  // bulb, in OWN_CHANNELS order. A full value is as bright as a prop at 100% in draw().
+  function drawPixels(rgb,brightness=1){
+    const drive=brightness*2.2;let sum=0;
+    for(let k=0;k<bulbs.length;k++){
+      if(bulbs[k].hidden){lights.setColorAt(k,tmp.setRGB(0,0,0));continue;}
+      const r=rgb[k*3]**SCREEN_GAMMA,g=rgb[k*3+1]**SCREEN_GAMMA,b=rgb[k*3+2]**SCREEN_GAMMA;
+      sum+=Math.max(r,g,b);lights.setColorAt(k,tmp.setRGB(r*drive,g*drive,b*drive));
+    }
+    lights.instanceColor.needsUpdate=true;bounce.intensity=sum*brightness/bulbs.length*2;last.fill(255);
+    render();
+  }
+  function render(){
     const open=wiring.visible?1:0;doorOpen+=(open-doorOpen)*.12;if(Math.abs(open-doorOpen)<.002)doorOpen=open;
     garageDoor.rotation.x=doorOpen*Math.PI/2*.98;garageLight.intensity=doorOpen*5;
     controls.update();composer.render();
@@ -251,7 +267,7 @@ export function createScene(host) {
   // Light the house as at dusk, so the walls and openings read while measuring.
   function setDusk(on){hemi.intensity=on?.85:.12;moon.intensity=on?1.1:.22;fog.density=on?.006:.018;background.set(on?'#141d2b':'#070b12');fog.color.copy(background);}
   function look(pos,target){camera.position.set(...pos);controls.target.set(...target);camera.position.sub(controls.target).multiplyScalar(aspectFit).add(controls.target);controls.update();}
-  return {draw,bulbCount:bulbs.length,
+  return {draw,drawPixels,bulbCount:bulbs.length,
     setMeasures,project,setDusk,look,
     setBrightness(){last.fill(255);},
     setWiring(on){wiring.visible=on;},

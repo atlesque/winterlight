@@ -25,7 +25,7 @@ export const PROP_RANGES=CONTROLLERS.map(c=>({id:c.id,name:c.name,props:propRows
 // The files the Pi gets, served from /outputs/fpp.
 export const FILES=[
  {file:'show.fseq',what:'Every pixel\'s colour, 40 frames a second. Upload on the Sequences tab.'},
- {file:'idle.fseq',what:'The idle loop between shows: 48 s, no music, made to repeat. Upload on the Sequences tab.'},
+ {file:'idle.fseq',what:'The idle loop between shows: one minute, no music, made to repeat. Upload on the Sequences tab.'},
  {file:'show.mp3',what:'The soundtrack, in sync with frame 0. Upload on the Audio tab.'},
  {file:'co-universes.json',what:'Falcon Player\'s two DDP outputs, to post instead of typing them.'},
  {file:'controller-ports.csv',what:'The port tables below, as a spreadsheet.'},

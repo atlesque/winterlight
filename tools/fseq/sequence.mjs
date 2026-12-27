@@ -20,8 +20,8 @@ const {values:a}=parseArgs({options:{
  brightness:{type:'string',default:String(DEFAULT_OPTIONS.brightness)},
  out:{type:'string',default:'outputs/fpp'},
 }});
-const sequence=SEQUENCES.find(s=>s.id===a.id&&s.frame);
-if(!sequence)throw new Error(`--id takes ${SEQUENCES.filter(s=>s.frame).map(s=>s.id).join(', ')} (the main show is tools/fseq/export.mjs)`);
+const sequence=SEQUENCES.find(s=>s.id===a.id&&s.pixels);
+if(!sequence)throw new Error(`--id takes ${SEQUENCES.filter(s=>s.pixels).map(s=>s.id).join(', ')} (the main show is tools/fseq/export.mjs)`);
 const gamma=Number(a.gamma),brightness=Number(a.brightness);
 if(!(gamma>=1&&gamma<=3))throw new Error('--gamma takes 1 to 3');
 if(!(brightness>0&&brightness<=100))throw new Error('--brightness takes 1 to 100 (percent)');
