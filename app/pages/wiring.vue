@@ -15,7 +15,7 @@ const DRAWN=Object.fromEntries(BOXES.map(b=>[b.id,DRAWINGS[b.id]()]));
 const rowHover=reactive({}),rowFocused=reactive({});
 const rowFocusId=computed(()=>Object.fromEntries(BOXES.map(b=>[b.id,rowHover[b.id]||rowFocused[b.id]||null])));
 const rowFocus=computed(()=>Object.fromEntries(BOXES.map(b=>[b.id,rowFocusId.value[b.id]?rowNets(DRAWN[b.id],rowFocusId.value[b.id]):null])));
-const {hub,zones,parts}=WIRING;
+const {zones,parts}=WIRING;
 const pct=v=>`${Math.round(v*100)}%`;
 const W=1180,RH=58,TOP=50,GAP=28,HEAD=56;
 // Short chip labels: the letter, the tree or strand number, a star for the tree star.

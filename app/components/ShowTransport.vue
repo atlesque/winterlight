@@ -3,7 +3,7 @@
 // frame stepping, the timeline and the volume. The page's animation loop calls
 // update() with the time; the bar moves the slider itself (straight on the DOM,
 // so the loop never goes through Vue) and leaves it alone while it is dragged.
-const props=defineProps({
+defineProps({
  playing:Boolean,
  ready:{type:Boolean,default:true},
  title:{type:String,default:''},

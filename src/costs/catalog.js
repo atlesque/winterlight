@@ -2,7 +2,6 @@
 // VAT included, from European shops checked on 6 November 2026; a part marked
 // `estimate` has no single shop price behind it and is a rounded guess.
 export const CHECKED='2026-11-06';
-const LEDSHOWS='https://shop.ledshows.nl/';
 export const PRICES={
  // LEDshows sold out of pixels in November; Pixel-Imperium had 24 standard
  // strings in stock and makes up the rest with its regulated strings.

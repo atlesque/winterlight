@@ -65,7 +65,7 @@ export function buildWiring(scene){
   part(HOUSE.garage.width,.02,.03,HOUSE.garage.x,.01,.07,new THREE.MeshStandardMaterial({color:'#1b1f24',roughness:.8}));
   const boxMat=new THREE.MeshStandardMaterial({color:'#c9ced4',roughness:.55}),brickMat=new THREE.MeshStandardMaterial({color:'#7c8288',roughness:.9});
   for(const z of WIRING.zones.filter(z=>z.outdoor)){
-    const [bx,by,bz]=z.box;
+    const [bx,,bz]=z.box;
     for(const dz of [-.08,.08])part(.22,.08,.11,bx,.04,bz+dz,brickMat);
     part(.17,.3,.4,bx,.08+.15,bz,boxMat);
     tag('Garden box',[bx,.6,bz]);

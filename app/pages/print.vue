@@ -1,6 +1,5 @@
 <script setup>
 import {PRINT_PROPS,PARTS,BED,FILAMENT,SETTINGS,MINI_SPOKE_CM,STRAND_CM,BRICK,BRICKS,PARASOL,NOZZLES,NOZZLE_STEPS,BASE_PARTS,BASE_SPEED,GRAMS_PER_HOUR,MEASURE,PLATES,PRINT_DONE,plateTaskId} from '~~/src/print/parts.js';
-import {ASSEMBLIES} from '~~/src/print/assembly.js';
 import MANIFEST from '~~/outputs/print/manifest.json';
 
 // The 3D prints page: the PETG parts the garden props still need, sized for

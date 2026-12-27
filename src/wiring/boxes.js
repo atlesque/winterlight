@@ -15,11 +15,7 @@ const FULL=estimate(ALL,DEFAULTS);
 const RUNS=FULL.groups.filter(g=>g.zone==='facade').flatMap(g=>g.injectRuns.map(r=>({...r,group:g.name}))).sort((a,b)=>a.m-b.m);
 const near=[];{let used=0;for(const r of RUNS){if(used+2*r.m>RED_BLACK_M)break;near.push(r);used+=2*r.m;}}
 const far=RUNS.slice(near.length);
-const runName=r=>/^Letter/.test(r.prop)?`letter ${r.prop.split('· ')[1]}`:r.group.toLowerCase();
-const list=rs=>rs.map(runName).join(', ').replace(/, ([^,]*)$/,' and $1');
 export const INJECT={near,far,nearM:near.reduce((t,r)=>t+2*r.m,0),farM:far.reduce((t,r)=>t+r.m,0),redBlack:RED_BLACK_M,rubber:RUBBER_M};
-const INJECT_CABLE=`${list(near)[0].toUpperCase()+list(near).slice(1)}: red and black 4 mm² (${INJECT.nearM} of ${RED_BLACK_M} m). ${list(far)[0].toUpperCase()+list(far).slice(1)}: H07RN-F 2 × 4 mm², brown +12 V, blue 0 V (${INJECT.farM} of ${RUBBER_M} m)`;
-const INJECT_CUTS=RUNS.map(r=>`${runName(r)} ${r.m} m`).join(', ');
 
 const R='red 4 mm²',B='black 4 mm²',P12='+12 V',Z='0 V';
 const w=(id,route,cable,volts,cut)=>({id,route,cable,volts,cut});

@@ -12,7 +12,7 @@ import {ASSEMBLIES,COLORS} from '~~/src/print/assembly.js';
 const props=defineProps({mode:{type:String,default:'prop'},prop:{type:String,required:true},part:{type:String,required:true},bed:{type:Object,required:true},parts:{type:Array,default:()=>[]}});
 const emit=defineEmits(['thumbs']);
 const host=ref(null);
-let renderer,scene,camera,controls,content,bed,frame,observer;
+let renderer,scene,camera,controls,content,bedBox,frame,observer;
 const geometries=new Map(),loader=new STLLoader();
 const load=id=>{
   if(!geometries.has(id))geometries.set(id,loader.loadAsync(`/outputs/print/${id}.stl`).then(g=>{g.computeBoundingBox();g.computeVertexNormals();return g;}));
@@ -106,8 +106,8 @@ async function show(){
   const t=++token,obj=props.mode==='prop'?await assembly(props.prop):placeOnBed(await load(props.part));
   if(t!==token)return;
   if(content)scene.remove(content);
-  content=obj;scene.add(content);bed.visible=props.mode==='part';
-  frameView(props.mode==='part'?bed:content,camera,controls,props.mode==='part'?new THREE.Vector3(.7,.8,1):undefined);
+  content=obj;scene.add(content);bedBox.visible=props.mode==='part';
+  frameView(props.mode==='part'?bedBox:content,camera,controls,props.mode==='part'?new THREE.Vector3(.7,.8,1):undefined);
 }
 // Card previews: every finished prop and every part alone.
 async function thumbs(){
@@ -130,7 +130,7 @@ onMounted(async()=>{
   renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   host.value.appendChild(renderer.domElement);
-  scene=new THREE.Scene();lights(scene);bed=bedGroup();scene.add(bed);
+  scene=new THREE.Scene();lights(scene);bedBox=bedGroup();scene.add(bedBox);
   camera=new THREE.PerspectiveCamera(34,1,1,20000);
   controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.495;
   resize();observer=new ResizeObserver(resize);observer.observe(host.value);

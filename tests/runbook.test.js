@@ -136,7 +136,7 @@ test('measurements are stored, checked against their bounds and tick their measu
  s=await (await call({measures:{[garden[0].id]:garden[0].guess+.1}})).json();
  assert.equal(s.done['measure-garden'],true,'ticked with the last value');
  assert.equal(s.measures[garden[0].id],garden[0].guess+.1);
- s=await (await call({done:{'measure-garden':false}})).json();
+ await (await call({done:{'measure-garden':false}})).json();
  s=await (await call({measures:{[garden[1].id]:garden[1].guess+.02}})).json();
  assert.equal(s.done['measure-garden'],false,'an untick stays when a value is corrected');
  s=await (await call({measures:{[garden[0].id]:null}})).json();
