@@ -6,7 +6,7 @@ import {WIRE_COLORS} from '~~/src/wiring/plan.js';
 // runs where, and how the detected 3-minute show becomes a sequence Falcon
 // Player can play on the real controllers. Hardware numbers come from the
 // wiring plan; the conversion is tools/fseq/export.mjs (docs/falcon-player.md).
-definePageMeta({alias:['/software.html']});
+definePageMeta({layout:'page',alias:['/software.html']});
 const n=v=>v.toLocaleString('en');
 const mmss=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`;
 const [facade,garden]=CONTROLLERS;
@@ -61,19 +61,13 @@ const ROUTE=[
  'Colour order (RGB, found at the bench test) is set per port on the controllers, so the file stays plain RGB.',
 ];
 
-const SITE='https://winterlight.alexander-df0.workers.dev';
 const TITLE='Winterlight · Show software';
 const DESCRIPTION='How the software side of the Winterlight show works: Falcon Player on a Raspberry Pi sending pixel data to two Baldrick 8 controllers, the music to an FM transmitter, and how the detected 3-minute show becomes a sequence the controllers can play.';
-useHead({title:TITLE,link:[{rel:'canonical',href:`${SITE}/software.html`}],bodyAttrs:{class:'software-page'}});
-useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',ogLocale:'en_GB',ogTitle:TITLE,ogDescription:DESCRIPTION,ogUrl:`${SITE}/software.html`,
- ogImage:`${SITE}/og-image.jpg`,ogImageType:'image/jpeg',ogImageWidth:1200,ogImageHeight:630,ogImageAlt:'3D model of a house with a wireframe Christmas tree, a peace sign, Christmas circles and HAPPY HOLIDAYS letters lit up',
- twitterCard:'summary_large_image',twitterTitle:TITLE,twitterDescription:DESCRIPTION,twitterImage:`${SITE}/og-image.jpg`});
+usePageMeta({path:'/software.html',title:TITLE,description:DESCRIPTION,bodyClass:'software-page'});
 </script>
 
 <template>
-  <div class="costs-shell">
-    <FestiveSky />
-    <AppHeader />
+  <div class="page-body">
     <main class="costs software">
       <section class="intro">
         <h1>Show software</h1>

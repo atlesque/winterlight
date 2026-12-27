@@ -7,7 +7,7 @@ import {CUTTING_STEPS,CUTTING_KEY} from '~~/src/guides/cutting.js';
 // that need a hole of their own all come from the 3D model (src/coro.js).
 // The step-by-step guide at the top (src/guides/cutting.js) walks through it
 // one piece at a time, with the sheet drawn under each step.
-definePageMeta({alias:['/cutting.html']});
+definePageMeta({layout:'page',alias:['/cutting.html']});
 const outline=Object.fromEntries(CORO_PROPS.map(p=>[p.kind,coroOutline(p)]));
 const cm=mm=>Math.round(mm/10);
 const sheetsUsed=CORO_SHEETS.length;
@@ -15,19 +15,13 @@ const list=a=>a.length<2?a.join(''):`${a.slice(0,-1).join(', ')} and ${a.at(-1)}
 const name=(t,n)=>{const w=t.replace(/^(?!Christmas)\w/,c=>c.toLowerCase()).replace(/^(\w+) (\w)/,(m,a,b)=>`${a} ${b.toLowerCase()}`);return n>1?`${n} ${w}s`:`1 ${w}`;};
 const captions=CORO_SHEETS.map(s=>list(Object.entries(s.pieces.reduce((m,p)=>(m[p.title]=(m[p.title]||0)+1,m),{})).map(([t,n])=>name(t,n))));
 
-const SITE='https://winterlight.alexander-df0.workers.dev';
 const TITLE='Winterlight · Cutting the coro props';
 const DESCRIPTION=`How to cut the Winterlight coro props from blank 3 mm sheets: ${CORO_PIECES} pieces (two Christmas circles, a peace sign, eight candy canes and the tree star) with ${CORO_HOLES} pixel holes of ${HOLE} mm, full-size and A4 templates, the sheet layout, tools and the order of work.`;
-useHead({title:TITLE,link:[{rel:'canonical',href:`${SITE}/cutting.html`}],bodyAttrs:{class:'cutting-page'}});
-useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',ogLocale:'en_GB',ogTitle:TITLE,ogDescription:DESCRIPTION,ogUrl:`${SITE}/cutting.html`,
- ogImage:`${SITE}/og-image.jpg`,ogImageType:'image/jpeg',ogImageWidth:1200,ogImageHeight:630,ogImageAlt:'3D model of a house with a wireframe Christmas tree, a peace sign, Christmas circles and HAPPY HOLIDAYS letters lit up',
- twitterCard:'summary_large_image',twitterTitle:TITLE,twitterDescription:DESCRIPTION,twitterImage:`${SITE}/og-image.jpg`});
+usePageMeta({path:'/cutting.html',title:TITLE,description:DESCRIPTION,bodyClass:'cutting-page'});
 </script>
 
 <template>
-  <div class="costs-shell">
-    <FestiveSky />
-    <AppHeader />
+  <div class="page-body">
     <main class="costs cutting">
       <section class="intro">
         <h1>Cutting the coro props</h1>

@@ -5,24 +5,18 @@ import {CONTROLLERS,TOTAL_CHANNELS} from '~~/src/software/plan.js';
 // Pi and controller setup: step by step from a blank card to the first test
 // run. Port tables, outputs and prop ranges come from src/software/setup.js,
 // which reads the wiring plan the same way tools/fseq/export.mjs does.
-definePageMeta({alias:['/setup.html']});
+definePageMeta({layout:'page',alias:['/setup.html']});
 const n=v=>v.toLocaleString('en');
 const CURL=`curl -X POST -H 'Content-Type: application/json' --data @outputs/fpp/co-universes.json http://fpp.local/api/channel/output/universeOutputs`;
 const EXPORT='node tools/fseq/export.mjs --facade-ip <facade IP> --garden-ip <garden IP>';
 
-const SITE='https://winterlight.alexander-df0.workers.dev';
 const TITLE='Winterlight · Pi and controller setup';
 const DESCRIPTION='Step by step: Falcon Player on the Raspberry Pi 4, the two Baldrick 8 controllers, the DDP outputs, the show upload and schedule, and the checks at the test run.';
-useHead({title:TITLE,link:[{rel:'canonical',href:`${SITE}/setup.html`}],bodyAttrs:{class:'setup-page'}});
-useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',ogLocale:'en_GB',ogTitle:TITLE,ogDescription:DESCRIPTION,ogUrl:`${SITE}/setup.html`,
- ogImage:`${SITE}/og-image.jpg`,ogImageType:'image/jpeg',ogImageWidth:1200,ogImageHeight:630,ogImageAlt:'3D model of a house with a wireframe Christmas tree, a peace sign, Christmas circles and HAPPY HOLIDAYS letters lit up',
- twitterCard:'summary_large_image',twitterTitle:TITLE,twitterDescription:DESCRIPTION,twitterImage:`${SITE}/og-image.jpg`});
+usePageMeta({path:'/setup.html',title:TITLE,description:DESCRIPTION,bodyClass:'setup-page'});
 </script>
 
 <template>
-  <div class="costs-shell">
-    <FestiveSky />
-    <AppHeader />
+  <div class="page-body">
     <main class="costs setup">
       <section class="intro">
         <h1>Pi and controller setup</h1>

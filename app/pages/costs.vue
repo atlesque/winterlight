@@ -4,7 +4,7 @@ import {PRICES,CHECKED,WATTS_PER_PIXEL,WATTS_SOURCE,PSU_LOAD,PORT_PIXELS,INJECT_
 
 // The interactive LED cost page: tick props or groups off and every total,
 // the infrastructure they need and the breakdown follow.
-definePageMeta({alias:['/costs.html']});
+definePageMeta({layout:'page',alias:['/costs.html']});
 const euro=v=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR',maximumFractionDigits:v>=1000?0:2,minimumFractionDigits:v>=1000?0:2}).format(v);
 const qty=l=>l.item==='pixels'||l.item==='spares'?`${l.qty} px`:['mountStrip','cable','injectWire'].includes(l.item)?`${l.qty} m`:l.item==='coro'?`${l.qty} m²`:l.item==='zipTies'?`${Math.round(l.qty*100)} ties`:`${l.qty} ×`;
 const estimated=l=>PRICES[l.item]?.estimate;
@@ -30,20 +30,14 @@ const full=estimate(ALL,DEFAULTS),pixelGroups=full.groups.filter(g=>g.pixels),ma
 const longestRun=Math.max(...full.groups.flatMap(g=>g.props.map(p=>p.run)));
 const kwh=Math.round(full.watts/3*5*31/1000);
 
-const SITE='https://winterlight.alexander-df0.workers.dev';
 const TITLE='Winterlight · LED cost estimate';
 const DESCRIPTION='Which LEDs to use for every prop of the Winterlight show on our house, and what it costs in euro per prop, per group and in total, with wiring, controllers and power. Switch props on or off to see the total change.';
 const SHORT='Which LEDs to use for every prop of the Winterlight show on our house, and what it costs in euro per prop, per group and in total, with wiring, controllers and power.';
-useHead({title:TITLE,link:[{rel:'canonical',href:`${SITE}/costs.html`}],bodyAttrs:{class:'costs-page'}});
-useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',ogLocale:'en_GB',ogTitle:TITLE,ogDescription:SHORT,ogUrl:`${SITE}/costs.html`,
- ogImage:`${SITE}/og-image.jpg`,ogImageType:'image/jpeg',ogImageWidth:1200,ogImageHeight:630,ogImageAlt:'3D model of a house with a wireframe Christmas tree, a peace sign, Christmas circles and HAPPY HOLIDAYS letters lit up',
- twitterCard:'summary_large_image',twitterTitle:TITLE,twitterDescription:SHORT,twitterImage:`${SITE}/og-image.jpg`});
+usePageMeta({path:'/costs.html',title:TITLE,description:DESCRIPTION,share:SHORT,bodyClass:'costs-page'});
 </script>
 
 <template>
-  <div class="costs-shell">
-    <FestiveSky />
-    <AppHeader />
+  <div class="page-body">
     <main class="costs">
       <section class="intro">
         <h1>LED cost estimate</h1>

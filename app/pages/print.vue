@@ -6,7 +6,7 @@ import MANIFEST from '~~/outputs/print/manifest.json';
 // The 3D prints page: the PETG parts the garden props still need, sized for
 // the Bambu Lab A1. The 3D view shows each finished prop, or each part on the
 // bed as it prints, and every part has its STL and OpenSCAD source.
-definePageMeta({alias:['/print.html']});
+definePageMeta({layout:'page',alias:['/print.html']});
 const info=id=>MANIFEST[id]??{size:[0,0,0],grams:0};
 const size=id=>info(id).size.map(v=>Math.round(v)).join(' × ');
 const total={
@@ -44,19 +44,13 @@ const showProp=id=>{mode.value='prop';prop.value=id;reveal();};
 const showPart=id=>{mode.value='part';part.value=id;prop.value=PARTS.find(p=>p.id===id).prop;reveal();};
 const propName=id=>PRINT_PROPS.find(x=>x.id===id).name;
 
-const SITE='https://winterlight.alexander-df0.workers.dev';
 const TITLE='Winterlight · 3D prints';
 const DESCRIPTION='The PETG parts the Winterlight garden props still need, designed in OpenSCAD for a Bambu Lab A1: mini-tree frames, the wireframe tree\'s crown hub, base ring and star holder, and brick-weighted bases for the candy canes and the ground strip, with a 3D view of each finished prop, STL downloads, what to measure first, a plate plan and print settings for the 0.4 and 0.6 mm nozzles.';
-useHead({title:TITLE,link:[{rel:'canonical',href:`${SITE}/print.html`}],bodyAttrs:{class:'print-page'}});
-useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',ogLocale:'en_GB',ogTitle:TITLE,ogDescription:DESCRIPTION,ogUrl:`${SITE}/print.html`,
- ogImage:`${SITE}/og-image.jpg`,ogImageType:'image/jpeg',ogImageWidth:1200,ogImageHeight:630,ogImageAlt:'3D model of a house with a wireframe Christmas tree, a peace sign, Christmas circles and HAPPY HOLIDAYS letters lit up',
- twitterCard:'summary_large_image',twitterTitle:TITLE,twitterDescription:DESCRIPTION,twitterImage:`${SITE}/og-image.jpg`});
+usePageMeta({path:'/print.html',title:TITLE,description:DESCRIPTION,bodyClass:'print-page'});
 </script>
 
 <template>
-  <div class="costs-shell">
-    <FestiveSky />
-    <AppHeader />
+  <div class="page-body">
     <main class="costs prints">
       <section class="intro">
         <h1>3D prints</h1>

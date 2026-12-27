@@ -6,23 +6,17 @@ import {BAGS,STRING_FACTS,BOARD,WIRING,ROUNDS,EACH_ROUND,CHECKS,LISTING,LOG_FILE
 // before anything goes on the house. Content lives in src/bench/bench.js;
 // the long-form notes are docs/baldrick.md.
 const BENCH_DRAWING=benchDrawing();
-definePageMeta({alias:['/bench.html']});
+definePageMeta({layout:'page',alias:['/bench.html']});
 const n=v=>typeof v==='number'?v.toLocaleString('en'):v;
 const totals={strings:BAGS.reduce((s,b)=>s+b.strings,0),pixels:BAGS.reduce((s,b)=>s+b.pixels,0)};
 
-const SITE='https://winterlight.alexander-df0.workers.dev';
 const TITLE='Winterlight · Bench test';
 const DESCRIPTION='Testing every pixel string on the bench: how one power supply and one Baldrick 8 are wired, the strings\' data direction and colours, the controller settings, the test rounds and what to check when a string stays dark.';
-useHead({title:TITLE,link:[{rel:'canonical',href:`${SITE}/bench.html`}],bodyAttrs:{class:'bench-page'}});
-useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',ogLocale:'en_GB',ogTitle:TITLE,ogDescription:DESCRIPTION,ogUrl:`${SITE}/bench.html`,
- ogImage:`${SITE}/og-image.jpg`,ogImageType:'image/jpeg',ogImageWidth:1200,ogImageHeight:630,ogImageAlt:'3D model of a house with a wireframe Christmas tree, a peace sign, Christmas circles and HAPPY HOLIDAYS letters lit up',
- twitterCard:'summary_large_image',twitterTitle:TITLE,twitterDescription:DESCRIPTION,twitterImage:`${SITE}/og-image.jpg`});
+usePageMeta({path:'/bench.html',title:TITLE,description:DESCRIPTION,bodyClass:'bench-page'});
 </script>
 
 <template>
-  <div class="costs-shell">
-    <FestiveSky />
-    <AppHeader />
+  <div class="page-body">
     <main class="costs bench">
       <section class="intro">
         <h1>Bench test</h1>

@@ -9,7 +9,7 @@ import {applyMeasures,completeSteps,validMeasure} from '~~/src/measures/measures
 // Steps in PRESET (orders already placed, decisions made) start ticked, and
 // the database only holds changes to those defaults. Without the Worker (npm
 // run dev, previews) the page falls back to this browser's storage.
-definePageMeta({alias:['/runbook.html']});
+definePageMeta({layout:'page',alias:['/runbook.html']});
 const API='/api/runbook',LOCAL='winterlight-runbook-v2',PRICES='winterlight-runbook-prices',OLD='winterlight-runbook';
 const euro=v=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR',minimumFractionDigits:v>=1000?0:2,maximumFractionDigits:v>=1000?0:2}).format(v);
 // A price per pixel, to a tenth of a cent.
@@ -110,19 +110,13 @@ const links=s=>s.links||(s.link?[s.link]:[]);
 const qty=p=>p.unit==='×'?`${p.qty} ×`:`${p.qty} ${p.unit}`;
 const checked=new Date(CHECKED).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
 
-const SITE='https://winterlight.alexander-df0.workers.dev';
 const TITLE='Winterlight · Build runbook';
 const DESCRIPTION='Step-by-step runbook for building the Winterlight show on our house: what to order and when, building the props, hanging them, setting up the software and the first test run.';
-useHead({title:TITLE,link:[{rel:'canonical',href:`${SITE}/runbook.html`}],bodyAttrs:{class:'runbook-page'}});
-useSeoMeta({robots:'noindex',description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',ogLocale:'en_GB',ogTitle:TITLE,ogDescription:DESCRIPTION,ogUrl:`${SITE}/runbook.html`,
- ogImage:`${SITE}/og-image.jpg`,ogImageType:'image/jpeg',ogImageWidth:1200,ogImageHeight:630,ogImageAlt:'3D model of a house with a wireframe Christmas tree, a peace sign, Christmas circles and HAPPY HOLIDAYS letters lit up',
- twitterCard:'summary_large_image',twitterTitle:TITLE,twitterDescription:DESCRIPTION,twitterImage:`${SITE}/og-image.jpg`});
+usePageMeta({path:'/runbook.html',title:TITLE,description:DESCRIPTION,noindex:true,bodyClass:'runbook-page'});
 </script>
 
 <template>
-  <div class="costs-shell">
-    <FestiveSky />
-    <AppHeader />
+  <div class="page-body">
     <main class="costs runbook" :class="{'hide-prices':!showPrices}">
       <section class="intro">
         <h1>Build runbook</h1>

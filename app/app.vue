@@ -1,5 +1,7 @@
 <template>
   <UApp :tooltip="{delayDuration: 200}">
-    <NuxtPage />
+    <NuxtLayout>
+      <NuxtPage />
+    </NuxtLayout>
   </UApp>
 </template>

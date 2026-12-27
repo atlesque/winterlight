@@ -6,7 +6,7 @@ import {LOOP,MINITREE_SPOKE,MINITREE_HIDDEN} from '~~/src/props.js';
 // pigtail, pixel 1), the path it takes and where it ends (the OUT pigtail),
 // with the chain from prop to prop on each port. Everything comes from
 // src/wiring/order.js, which reads the model's bulbs in data order.
-definePageMeta({alias:['/pixels.html']});
+definePageMeta({layout:'page',alias:['/pixels.html']});
 const IN='#5fe08a',OUT='#ff6b6b',JUMP='#ff9a2e',POWER='#ffe14d';
 const fmt=v=>Math.round(v*10)/10;
 
@@ -56,19 +56,13 @@ const injText=(items,copies=false)=>{const j=items[0],many=items.length>1;
  return `${j.local?`Between pixels ${j.local} and ${j.local+1} of ${names(items)}`:`At the IN plug of ${names(items)}`}, before port pixel${many?'s':''} ${items.map(x=>x.at+1).join(', ')}: ${many?'a T-splitter each':'a T-splitter'}, fed from PSU ${j.supply}.${copies?` The other ${many?'copies plug':'copy plugs'} straight in.`:''}`;};
 const lead=p=>p.from==='box'?`from the box, ${p.run} m extension`:`from ${p.from}, ${p.run} m extension`;
 
-const SITE='https://winterlight.alexander-df0.workers.dev';
 const TITLE='Winterlight · Pixel order';
 const DESCRIPTION='Where every prop\'s pixel string starts and ends: the first pixel and IN pigtail, the path through the holes, the last pixel and OUT pigtail, and the chain from prop to prop on each controller port.';
-useHead({title:TITLE,link:[{rel:'canonical',href:`${SITE}/pixels.html`}],bodyAttrs:{class:'pixels-page'}});
-useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',ogLocale:'en_GB',ogTitle:TITLE,ogDescription:DESCRIPTION,ogUrl:`${SITE}/pixels.html`,
- ogImage:`${SITE}/og-image.jpg`,ogImageType:'image/jpeg',ogImageWidth:1200,ogImageHeight:630,ogImageAlt:'3D model of a house with a wireframe Christmas tree, a peace sign, Christmas circles and HAPPY HOLIDAYS letters lit up',
- twitterCard:'summary_large_image',twitterTitle:TITLE,twitterDescription:DESCRIPTION,twitterImage:`${SITE}/og-image.jpg`});
+usePageMeta({path:'/pixels.html',title:TITLE,description:DESCRIPTION,bodyClass:'pixels-page'});
 </script>
 
 <template>
-  <div class="costs-shell">
-    <FestiveSky />
-    <AppHeader />
+  <div class="page-body">
     <main class="costs pixels">
       <section class="intro">
         <h1>Pixel order</h1>

@@ -2,13 +2,13 @@
 import {createScene} from '~~/src/scene.js';
 import {createOriginalScene} from '~~/src/original/scene.js';
 import {HOUSES} from '~/composables/useShowPlayer.js';
+import {SITE,SHARE_IMAGE} from '~/composables/usePageMeta.js';
 import {EYES,S_HOOKS,ADHESIVE} from '~~/src/hooks.js';
 const HOOKS_TIP=`Shows what holds the facade props up. Cyan rings are the ${EYES.length} screw eyes drilled into the wall: every outline corner and end plus the middle of long top runs, the two letter laths, and four per Christmas circle, whose two wires are drawn in grey. Magenta rings are the ${S_HOOKS.length} S-hooks over the gutter that carry the upper strip and the garage eave strip. Green rings are the ${ADHESIVE.length} outdoor adhesive hooks that hold the peace sign on the door's glass.`;
 
 // One page, both houses: the original filmed house and ours run the same
 // channels, the same detected cue file and the same video clock. The toggle
 // shows one of them or both stacked; src/props.js places each prop on ours.
-const SITE='https://winterlight.alexander-df0.workers.dev';
 const TITLE='Winterlight · 3D Christmas light show synced to Wizards in Winter';
 const DESCRIPTION='An interactive 3D Christmas light show synced to Wizards in Winter. Switch between the original filmed house and a Belgian house running the same show prop for prop, or watch both in split view.';
 const ORIGINAL_CUES="Prop brightness is detected from the original video, one value per frame. The lights follow that video, or its soundtrack if the video isn't loaded.";
@@ -31,17 +31,8 @@ const TOGGLE=[{mode:'ours',label:'Our house',icon:'i-lucide-house'},{mode:'origi
 const player=useShowPlayer({houses,modes});
 const {el,state,page}=player;
 
-const IMAGE=`${SITE}/og-image.jpg`;
-useHead({
- title:()=>page.value.title,
- link:[{rel:'canonical',href:`${SITE}/`}],
- script:[{type:'application/ld+json',innerHTML:JSON.stringify({'@context':'https://schema.org','@type':'WebSite',name:'Winterlight',url:`${SITE}/`,description:DESCRIPTION,image:IMAGE,inLanguage:'en'})}],
-});
-useSeoMeta({
- description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',ogLocale:'en_GB',ogTitle:TITLE,ogDescription:DESCRIPTION,ogUrl:`${SITE}/`,
- ogImage:IMAGE,ogImageType:'image/jpeg',ogImageWidth:1200,ogImageHeight:630,ogImageAlt:'3D model of a house with a wireframe Christmas tree, a peace sign, Christmas circles and HAPPY HOLIDAYS letters lit up',
- twitterCard:'summary_large_image',twitterTitle:TITLE,twitterDescription:DESCRIPTION,twitterImage:IMAGE,
-});
+usePageMeta({path:'/',title:()=>page.value.title,shareTitle:TITLE,description:DESCRIPTION,
+ head:{script:[{type:'application/ld+json',innerHTML:JSON.stringify({'@context':'https://schema.org','@type':'WebSite',name:'Winterlight',url:`${SITE}/`,description:DESCRIPTION,image:SHARE_IMAGE,inLanguage:'en'})}]}});
 </script>
 
 <template>

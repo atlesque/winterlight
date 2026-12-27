@@ -7,7 +7,7 @@ import {DRAWINGS,rowNets} from '~~/src/wiring/drawings/index.js';
 // garage, where the facade box and the show computer sit, and the garden box
 // outdoors, to every prop, and a table per controller. Everything comes
 // from src/wiring/plan.js, which reads the cost model.
-definePageMeta({alias:['/wiring.html']});
+definePageMeta({layout:'page',alias:['/wiring.html']});
 // The interactive box drawings; a hovered or focused wire-table row lights its traces.
 const DRAWN=Object.fromEntries(BOXES.map(b=>[b.id,DRAWINGS[b.id]()]));
 // Hover wins over keyboard focus, so scrolling away from a hovered row does
@@ -54,19 +54,13 @@ const mainsLabels=blocks.map(b=>({x:BOX.x-8,y:b.psus.at(-1).y+b.psus.at(-1).h+16
 const totals={ports:zones.reduce((s,z)=>s+z.ports.length,0),injections:zones.reduce((s,z)=>s+z.ports.reduce((t,p)=>t+p.injections.length,0),0),
  cable:zones.reduce((s,z)=>s+z.ports.reduce((t,p)=>t+p.cable,0),0),psus:zones.reduce((s,z)=>s+z.psus.length,0)};
 
-const SITE='https://winterlight.alexander-df0.workers.dev';
 const TITLE='Winterlight · Wiring plan';
 const DESCRIPTION='How the Winterlight show on our house is wired: the show computer and the facade box in the garage, the garden box outdoors, their power supplies, every controller port and its chain of props, and power injection.';
-useHead({title:TITLE,link:[{rel:'canonical',href:`${SITE}/wiring.html`}],bodyAttrs:{class:'wiring-page'}});
-useSeoMeta({description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',ogLocale:'en_GB',ogTitle:TITLE,ogDescription:DESCRIPTION,ogUrl:`${SITE}/wiring.html`,
- ogImage:`${SITE}/og-image.jpg`,ogImageType:'image/jpeg',ogImageWidth:1200,ogImageHeight:630,ogImageAlt:'3D model of a house with a wireframe Christmas tree, a peace sign, Christmas circles and HAPPY HOLIDAYS letters lit up',
- twitterCard:'summary_large_image',twitterTitle:TITLE,twitterDescription:DESCRIPTION,twitterImage:`${SITE}/og-image.jpg`});
+usePageMeta({path:'/wiring.html',title:TITLE,description:DESCRIPTION,bodyClass:'wiring-page'});
 </script>
 
 <template>
-  <div class="costs-shell">
-    <FestiveSky />
-    <AppHeader />
+  <div class="page-body">
     <main class="costs wiring">
       <section class="intro">
         <h1>Wiring plan</h1>
