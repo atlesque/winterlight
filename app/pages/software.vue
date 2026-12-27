@@ -52,7 +52,7 @@ const STEPS=[
 const OPEN=[
  {title:'How the switch reaches the house network',text:'The laptop needs to reach the Pi, and the Pi needs the time for its schedule. Either the switch gets a cable to the router, or the Pi joins the home Wi-Fi and keeps its Ethernet for the show. Not decided yet.'},
  {title:'IP addresses',text:'Three fixed addresses, for the Pi and the two controllers, reserved on the router. The runbook step is still open.'},
- {title:'Brightness on real pixels',text:'The cue levels are what the camera saw. The export applies a 2.2 gamma curve at full brightness; both are options of the export script, to tune at the test run.'},
+ {title:'Brightness on real pixels',text:'The cue levels are what the camera saw. The export applies a 2.2 gamma curve at 70% brightness; both are options of the export script, to tune at the test run.'},
 ];
 const ROUTE=[
  'Only one place describes the props: the export reads the same layout and wiring the site and the cost page use, so a prop that changes there changes in the sequence.',
