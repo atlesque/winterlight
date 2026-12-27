@@ -18,7 +18,7 @@ export const SHOW_SECONDS=CUE.frames/CUE.rate;
 // so the video's 33.37 ms frames can't be kept exactly.
 export const FSEQ_FPS=40;
 // How bright the Falcon Player files are exported, in percent of the pixels' full
-// power: the main show and the idle loop alike. The sequences page opens at it too.
+// power: the main show and the loops between shows alike. The sequences page opens at it too.
 export const SHOW_BRIGHTNESS=70;
 export const FSEQ_FRAMES=Math.ceil(SHOW_SECONDS*FSEQ_FPS);
 // The video frame an output frame shows: the one on screen at that moment.

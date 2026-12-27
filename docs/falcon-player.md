@@ -89,7 +89,7 @@ Falcon Player keeps the sequence on the music's clock, so the lights stay in tim
 
 * **Test pattern first** (Status/Control → Display Testing, "RGB Cycle" per channel range): each prop lights on its own range from `props.csv`. If a prop starts lit a few pixels late or early, the chain before it has more or fewer pixels than the model.
 * **Every prop must have exactly its pixel count in the chain.** A 50-pixel string on a 46-pixel letter leaves 4 pixels: cut them off before the next prop's pigtail, or every prop after it on that port shifts by 4. The same goes for the 100-pixel strings used for two props side by side: the pixels between the two props must be cut out, not folded behind. (If spare pixels must stay, change the prop's count in `src/props.js` and re-run the export, as the mini trees do with their 2 dark spares each; see above.)
-* **Brightness.** The cue levels and colours are screen values, so the export applies a 2.2 gamma curve: a 50% fade is 22% PWM, and the yellows come out warm. If the show looks too dark in fades, re-export with `--gamma 1.8`; the export is at 70% of the pixels' full power (`SHOW_BRIGHTNESS` in `src/software/plan.js`), for the show and the idle loop alike; change it there, or with `--brightness` for one export.
+* **Brightness.** The cue levels and colours are screen values, so the export applies a 2.2 gamma curve: a 50% fade is 22% PWM, and the yellows come out warm. If the show looks too dark in fades, re-export with `--gamma 1.8`; the export is at 70% of the pixels' full power (`SHOW_BRIGHTNESS` in `src/software/plan.js`), for the show and the loops between shows alike; change it there, or with `--brightness` for one export.
 
 ## Mini tree test: one tree on port 1
 

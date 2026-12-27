@@ -12,11 +12,11 @@ import {formatTime} from '~/composables/useShowPlayer.js';
 // main show follows its soundtrack, as on the light show page.
 const SITE='https://winterlight.alexander-df0.workers.dev';
 const TITLE='Winterlight · Sequences';
-const DESCRIPTION='Play the idle loop and other light sequences on the 3D model of our house.';
+const DESCRIPTION='Play the loops between shows and the main show on the 3D model of our house.';
 useHead({title:TITLE,link:[{rel:'canonical',href:`${SITE}/sequences.html`}]});
 useSeoMeta({description:DESCRIPTION,ogTitle:TITLE,ogDescription:DESCRIPTION,ogUrl:`${SITE}/sequences.html`,ogImage:`${SITE}/og-image.jpg`,twitterCard:'summary_large_image'});
 
-const REPEAT_TIP='On: the sequence loops, as the idle loop does between shows. Off: at its end the next sequence in the list starts.';
+const REPEAT_TIP='On: the sequence loops. Off: at its end the next sequence in the list starts.';
 const viewport=ref(),timeline=ref(),audio=ref();
 const state=reactive({current:SEQUENCES[0].id,playing:false,brightness:SHOW_BRIGHTNESS,repeat:true,volume:35,time:'0:00',duration:formatTime(SEQUENCES[0].seconds),sceneError:'',showNote:''});
 const current=computed(()=>SEQUENCES.find(s=>s.id===state.current));
@@ -155,7 +155,7 @@ onBeforeUnmount(()=>{cancelAnimationFrame(frameRequest);removeEventListener('key
         <p v-if="state.showNote" class="note">{{ state.showNote }}</p>
 
         <div class="settings">
-          <label class="range-label" for="brightness"><span class="label-with-tip">Light intensity <InfoTip :text="`Starts at ${SHOW_BRIGHTNESS}%, the intensity both Falcon Player files are exported at. Moving it only changes this page.`" label="About light intensity" /></span> <span>{{ state.brightness }}%</span></label>
+          <label class="range-label" for="brightness"><span class="label-with-tip">Light intensity <InfoTip :text="`Starts at ${SHOW_BRIGHTNESS}%, the intensity the Falcon Player files are exported at. Moving it only changes this page.`" label="About light intensity" /></span> <span>{{ state.brightness }}%</span></label>
           <USlider id="brightness" v-model="state.brightness" :min="5" :max="100" size="sm" aria-label="Light intensity" />
           <div class="switch-row">
             <span class="label-with-tip">Repeat this sequence <InfoTip :text="REPEAT_TIP" label="About repeat" /></span>

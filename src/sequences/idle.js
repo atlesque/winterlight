@@ -1,4 +1,5 @@
-import {BULBS,noise,hash,clamp,smooth,mix} from './field.js';
+import {noise,clamp,smooth} from './field.js';
+import {TAU,travel,wave,twinkle,mixed,calmLoop,LETTER_BASE,CALM_SECONDS,GOLD,AMBER,RED,ROSE,CREAM,ICE,BLUE,PINE,GREEN,LEAF} from './calm.js';
 import {PROP_LAYOUT} from '../house.js';
 
 // The idle loop: what the props do between main shows. Calm enough for the
@@ -9,27 +10,6 @@ import {PROP_LAYOUT} from '../house.js';
 //
 // tools/sequences/inspect.mjs draws every prop's pixels over time and measures
 // how fast they change; tests/sequences.test.js holds the limits.
-export const IDLE_SECONDS=60;
-// Brightest and dimmest a pixel gets, and the most it may change in a second (screen values).
-export const IDLE_MAX=.78,IDLE_MIN=.1,IDLE_RATE=.6;
-// What every pixel of a letter holds at least, so the words can always be read:
-// red, green and gold letters. Red looks darker to the eye, so it gets more.
-export const LETTER_BASE=[.63,.44,.47];
-
-const TAU=2*Math.PI,T=IDLE_SECONDS;
-const GOLD=[1,.74,.34],AMBER=[1,.52,.15],EMBER=[1,.27,.08],RED=[1,.13,.1],ROSE=[1,.42,.34],CREAM=[1,.88,.66],ICE=[.6,.8,1],BLUE=[.22,.4,1],PINE=[.08,.62,.26],GREEN=[.1,.95,.36],LEAF=[.45,1,.42];
-
-// Moves through whole noise cells a loop, so it ends where it began.
-const travel=(t,cells)=>cells*t/T;
-// A soft cosine wave, 0 to 1; phase in turns.
-const wave=phase=>.5+.5*Math.cos(TAU*phase);
-// Some pixels swell up and sink back over a few seconds, each at its own moment.
-function twinkle(p,t,share,length=4,seed=0){
- const at=hash(p.i,seed,7),own=length*(.75+.5*p.r3);
- if(at>=share)return 0;
- const since=(((t-p.r2*T)%T)+T)%T;
- return since<own?Math.sin(Math.PI*since/own)**2:0;
-}
 // The breeze: broad and slow, about 25 s from one end of the house to the other.
 const breeze=(p,t)=>noise(p.x*.3-travel(t,6),p.y*.22,travel(t,4),6,4,1);
 
@@ -103,22 +83,12 @@ function icicles(p,t,air){
  const frost=twinkle(p,t,.35,3.5,4);
  return [.13+.24*smooth(wind*1.6-.3)+.19*smooth(fall*1.6-.3)+.05*air+.16*frost,mixed(GOLD,AMBER,1-wind),mixed(ICE,BLUE,.25+(1-fall)*.6),clamp(drop*smooth(1.25-wind*1.1)+frost*.6)];
 }
-function mixed(a,b,s){return [mix(a[0],b[0],s),mix(a[1],b[1],s),mix(a[2],b[2],s)];}
 
-// Fills rgb (three screen values a bulb, in BULBS order) for time t in seconds, looped.
-export function idlePixels(t,rgb=new Float32Array(BULBS.length*3)){
- t=((t%T)+T)%T;
- for(const p of BULBS){
-  const o=p.i*3;if(p.hidden){rgb[o]=rgb[o+1]=rgb[o+2]=0;continue;}
-  const [level,a,b,s]=paint[p.kind](p,t,breeze(p,t)),l=clamp(level,IDLE_MIN,IDLE_MAX);
-  for(let c=0;c<3;c++)rgb[o+c]=l*mix(a[c],b[c],s);
- }
- return rgb;
-}
+export const idlePixels=calmLoop((p,t)=>paint[p.kind](p,t,breeze(p,t)));
 
 export const IDLE={
- id:'idle',name:'Idle loop',seconds:IDLE_SECONDS,loop:true,
+ id:'idle',name:'Idle loop',seconds:CALM_SECONDS,loop:true,
  summary:'Slow light through every pixel, between shows',
- about:`A ${IDLE_SECONDS} s loop for the hours between shows, painted pixel by pixel. The letters stay evenly lit, with a soft sheen gliding over the words, embers rise in the mini trees, stripes climb the canes, ribbons wind up the tree, the circles turn, the peace sign ripples outward, and the ground strip moves like water. One slow breeze crosses the house and lifts every prop as it passes. Nothing flashes, no prop goes dark, and the end flows into the start.`,
+ about:`A ${CALM_SECONDS} s loop for the hours between shows, painted pixel by pixel. The letters stay evenly lit, with a soft sheen gliding over the words, embers rise in the mini trees, stripes climb the canes, ribbons wind up the tree, the circles turn, the peace sign ripples outward, and the ground strip moves like water. One slow breeze crosses the house and lifts every prop as it passes. Nothing flashes, no prop goes dark, and the end flows into the start.`,
  pixels:idlePixels,
 };

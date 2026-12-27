@@ -33,11 +33,13 @@ export const mix=(a,b,t)=>a+(b-a)*t;
 // Smooth 3D noise from 0 to 1, averaging about a half. x repeats every px
 // cells and z every pz cells, both whole numbers. To let it drift, move x by a
 // multiple of px over the loop; to let it change in place, move z by pz.
-const GRAD=[[1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],[1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],[0,1,1],[0,-1,1],[0,1,-1],[0,-1,-1]];
+const GX=[1,-1,1,-1,1,-1,1,-1,0,0,0,0],GY=[1,1,-1,-1,0,0,0,0,1,-1,1,-1],GZ=[0,0,0,0,1,1,-1,-1,1,1,-1,-1];
 const fade=t=>t*t*t*(t*(t*6-15)+10);
+const corner=(X,Y,Z,x,y,z)=>{const g=Math.floor(hash(X,Y,Z)*12);return GX[g]*x+GY[g]*y+GZ[g]*z;};
 export function noise(x,y,z,px,pz,seed=0){
  const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),fx=x-X,fy=y-Y,fz=z-Z,u=fade(fx),v=fade(fy),w=fade(fz);
- const corner=(i,j,k)=>{const g=GRAD[Math.floor(hash(mod(X+i,px)+seed*131,Y+j,mod(Z+k,pz))*12)];return g[0]*(fx-i)+g[1]*(fy-j)+g[2]*(fz-k);};
- const plane=k=>mix(mix(corner(0,0,k),corner(1,0,k),u),mix(corner(0,1,k),corner(1,1,k),u),v);
- return clamp(.5+.62*mix(plane(0),plane(1),w));
+ const X0=mod(X,px)+seed*131,X1=mod(X+1,px)+seed*131,Z0=mod(Z,pz),Z1=mod(Z+1,pz);
+ const low=mix(mix(corner(X0,Y,Z0,fx,fy,fz),corner(X1,Y,Z0,fx-1,fy,fz),u),mix(corner(X0,Y+1,Z0,fx,fy-1,fz),corner(X1,Y+1,Z0,fx-1,fy-1,fz),u),v);
+ const high=mix(mix(corner(X0,Y,Z1,fx,fy,fz-1),corner(X1,Y,Z1,fx-1,fy,fz-1),u),mix(corner(X0,Y+1,Z1,fx,fy-1,fz-1),corner(X1,Y+1,Z1,fx-1,fy-1,fz-1),u),v);
+ return clamp(.5+.62*mix(low,high,w));
 }
