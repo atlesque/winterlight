@@ -1,9 +1,5 @@
 import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
-import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
-import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
-import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {createStage} from '../three/stage.js';
 import {mergeStatic} from '../three/merge-static.js';
 import {disposeScene} from '../three/dispose.js';
 import {CHANNELS,COLORS,TREE,REFERENCE,toMeters,PX_PER_M,HOUSE_STRIPS} from './layout.js';
@@ -17,10 +13,9 @@ const VIDEO_FRAME=(()=>{const {scale,offset}=REFERENCE.toVideo960,{width,height}
  return {x:(x0+x1)/2,y:(y0+y1)/2,halfW:(x1-x0)/2,halfH:(y0-y1)/2};})();
 
 export function createOriginalScene(host){
- const scene=new THREE.Scene(),background=new THREE.Color('#05070c'),fog=new THREE.FogExp2('#05070c',.012);scene.background=background;scene.fog=fog;
- const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.9;host.appendChild(renderer.domElement);
- const camera=new THREE.PerspectiveCamera(30,1,.1,200);
- const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=6;controls.maxDistance=60;controls.maxPolarAngle=Math.PI/2-.03;
+ const {scene,renderer,camera,controls,composer,bloom}=createStage(host,{background:'#05070c',fogDensity:.012,exposure:.9,fov:30,far:200});
+ const background=scene.background,fog=scene.fog;
+ controls.minDistance=6;controls.maxDistance=60;controls.maxPolarAngle=Math.PI/2-.03;
  scene.add(new THREE.HemisphereLight('#8a9cc0','#3a302a',.55));
  // Warm spill from the lights onto the facade, as on camera.
  for(const [x,y,z] of [[-4,3.5,3],[1,3.5,3],[5,3.5,3],[2,1,5]]){const l=new THREE.PointLight('#ffc98a',3.5,0,1.6);l.position.set(x,y,z);scene.add(l);}
@@ -101,8 +96,6 @@ export function createOriginalScene(host){
  const mesh=new THREE.InstancedMesh(sphere,material,bulbs.length),m4=new THREE.Matrix4(),tmp=new THREE.Color();
  bulbs.forEach((b,i)=>{m4.makeScale(b.size,b.size,b.size).setPosition(...b.pos);mesh.setMatrixAt(i,m4);mesh.setColorAt(i,tmp.copy(b.color).multiplyScalar(OFF));});
  mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
- const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
- const bloom=new UnrealBloomPass(new THREE.Vector2(1,1),.95,.5,.1);composer.addPass(bloom);composer.addPass(new OutputPass());
 
  let needsRender=true;
  const last=new Uint8Array(CHANNELS.length).fill(255),lastLevel=new Uint8Array(CHANNELS.length);
