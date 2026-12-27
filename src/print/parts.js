@@ -131,7 +131,7 @@ export const PLATES=[
   why:'Checks that the brick drops into a tray and that a post fits the socket. The trays are drawn for the 19 × 9 × 6.5 cm Rupelblock; if the measured brick differs, change brick_l, brick_w and brick_h in lib.scad and export this and the next steps again.'},
  {id:'ring-weight',name:'Ring segments with brick tray',plates:times(4,{'tree-ring-weight':1}),when:'26 Dec',needs:'brick',status:'All 4 printed 26 Dec.',
   why:'The four segments that each hold a brick: front, back, left and right of the tree.'},
- {id:'foot',name:'Post feet',plates:times(4,{'fence-foot':2}),when:'From 26 Dec',needs:'brick',status:'Plates 1 and 2 of 4 printed (26 and 27 Dec, 2 feet each); plate 3 printing on 27 Dec.',
+ {id:'foot',name:'Post feet',plates:times(4,{'fence-foot':2}),when:'From 26 Dec',needs:'brick',status:'Plates 1 to 3 of 4 printed (26 and 27 Dec, 2 feet each); plate 4 printing on 27 Dec.',
   why:'The other eight feet, one brick each, two to a plate: side by side they just fit the bed with a 10 mm brim. Hidden behind the strip, so they print coarser.'},
  {id:'cane',name:'Cane bases',plates:times(8,{'cane-base':1}),when:'After the test foot',needs:'brick',
   why:'The biggest prints, nearly the whole bed, two bricks each. Run them overnight.'},
@@ -143,5 +143,5 @@ export const PRINT_TICK_IDS=PLATES.flatMap(s=>s.plates.map((_,i)=>`print/${s.id}
 // Plates already printed (see each step's status): they start ticked on the print
 // page, like the runbook's orders, and an untick on the page still wins.
 // A step id ticks all its plates; 'step/pN' ticks one plate of a step still printing.
-const PRINTED=['test-mini','minitree','post','ring','hub','test-foot','ring-weight','foot/p1','foot/p2'];
+const PRINTED=['test-mini','minitree','post','ring','hub','test-foot','ring-weight','foot/p1','foot/p2','foot/p3'];
 export const PRINT_DONE=PRINT_TICK_IDS.filter(id=>PRINTED.includes(id.split('/')[1])||PRINTED.includes(id.slice(6)));
