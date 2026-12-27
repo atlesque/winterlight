@@ -5,20 +5,20 @@ import globals from 'globals';
 
 // Formatting is Prettier's job (npm run format); ESLint only looks for mistakes.
 export default [
-  {ignores: ['dist/', 'outputs/', 'public/', 'node_modules/', '.nuxt/', '.output/']},
+  { ignores: ['dist/', 'outputs/', 'public/', 'node_modules/', '.nuxt/', '.output/'] },
   js.configs.recommended,
   ...vue.configs['flat/essential'],
   prettier,
   {
-    languageOptions: {ecmaVersion: 'latest', sourceType: 'module', globals: {...globals.browser, ...globals.node}},
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.browser, ...globals.node } },
     rules: {
-      'no-unused-vars': ['error', {args: 'none', caughtErrors: 'none', ignoreRestSiblings: true}],
-      'no-empty': ['error', {allowEmptyCatch: true}],
+      'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }],
+      'no-empty': ['error', { allowEmptyCatch: true }],
     },
   },
   {
     // Nuxt auto-imports Vue and its own composables (ref, computed, useHead, …) into app/.
     files: ['app/**/*.{js,vue,ts}'],
-    rules: {'no-undef': 'off', 'vue/multi-word-component-names': 'off'},
+    rules: { 'no-undef': 'off', 'vue/multi-word-component-names': 'off' },
   },
 ];
