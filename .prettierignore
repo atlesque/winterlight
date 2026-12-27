@@ -1,0 +1,8 @@
+dist/
+outputs/
+public/
+docs/
+migrations/
+node_modules/
+package-lock.json
+*.md
