@@ -4,6 +4,8 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {mergeStatic} from '../three/merge-static.js';
+import {disposeScene} from '../three/dispose.js';
 import {CHANNELS,COLORS,TREE,REFERENCE,toMeters,PX_PER_M,HOUSE_STRIPS} from './layout.js';
 
 // The original two-storey house from the filmed show, built from the same
@@ -54,7 +56,8 @@ export function createOriginalScene(host){
  box(1.4,.03,5,1.1,.02,2.5,mats.snow);
 
  // Everything so far is the house; overlay mode hides it so only the lights sit over the video.
- const houseParts=[...scene.children];
+ // Its static meshes are merged per material, so the house draws in a few calls.
+ const houseParts=[...scene.children.filter(o=>!o.isMesh),...mergeStatic([...scene.children])];
 
  // Lights. Bulbs are one instanced mesh; each channel owns a range of bulbs
  // with their base colours, so a state change only rewrites that range.
@@ -101,6 +104,7 @@ export function createOriginalScene(host){
  const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
  const bloom=new UnrealBloomPass(new THREE.Vector2(1,1),.95,.5,.1);composer.addPass(bloom);composer.addPass(new OutputPass());
 
+ let needsRender=true;
  const last=new Uint8Array(CHANNELS.length).fill(255),lastLevel=new Uint8Array(CHANNELS.length);
  // values: colour per channel (0 off); levels: detected brightness 0–100, so fades show.
  function draw(values,levels,brightness=1){
@@ -110,6 +114,10 @@ export function createOriginalScene(host){
    for(const i of channelBulbs[c]){const b=bulbs[i],lit=v&&(!b.tone||(v&b.tone));mesh.setColorAt(i,tmp.copy(b.color).multiplyScalar(lit?on:OFF));}
    for(const g of glows[c])g.material.color.copy(g.color).multiplyScalar(glow);});
   if(dirty)mesh.instanceColor.needsUpdate=true;
+  // Drawn only when a light, the camera or the size changed; update() reports camera moves, damping included.
+  if(controls.update())dirty=true;
+  if(!dirty&&!needsRender)return false;
+  needsRender=false;composer.render();return true;
  }
  function setBrightness(){last.fill(255);}
  const views={
@@ -125,13 +133,16 @@ export function createOriginalScene(host){
  };
  let current='video';
  function view(name){
+  needsRender=true;
   const overlay=name==='overlay';current=name;
   houseParts.forEach(o=>{o.visible=!overlay;});scene.fog=overlay?null:fog;scene.background=overlay?BLACK:background;
   controls.enabled=!overlay;controls.maxDistance=overlay?Infinity:60;camera.far=overlay?OVERLAY_DISTANCE+50:200;
   views[name]();camera.updateProjectionMatrix();controls.update();
  }
- function resize(){const w=host.clientWidth||1,h=host.clientHeight||1;renderer.setSize(w,h,false);composer.setSize(w,h);bloom.resolution.set(w,h);camera.aspect=w/h;if(current==='video'||current==='overlay')view(current);else camera.updateProjectionMatrix();}
- new ResizeObserver(resize).observe(host);resize();
- renderer.setAnimationLoop(()=>{controls.update();composer.render();});
- return {draw,view,setBrightness,bulbCount:bulbs.length,get current(){return current;}};
+ function resize(){needsRender=true;const w=host.clientWidth||1,h=host.clientHeight||1;renderer.setSize(w,h,false);composer.setSize(w,h);bloom.resolution.set(w,h);camera.aspect=w/h;if(current==='video'||current==='overlay')view(current);else camera.updateProjectionMatrix();}
+ const observer=new ResizeObserver(resize);observer.observe(host);resize();
+ // No loop of its own: the page calls draw() every frame while this house is shown, and nothing while it is hidden.
+ return {draw,view,setBrightness,bulbCount:bulbs.length,get current(){return current;},
+  invalidate(){needsRender=true;},
+  dispose(){disposeScene({scene,renderer,composer,controls,observer});}};
 }

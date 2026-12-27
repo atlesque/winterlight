@@ -9,6 +9,8 @@ import { OWN_CHANNELS } from './props.js';
 import { HOUSE_STRIPS } from './original/layout.js';
 import { WIRING, WIRE_COLORS } from './wiring/plan.js';
 import { HOOKS, LETTER_LATHS, LATH, CIRCLE_WIRES } from './hooks.js';
+import { mergeStatic } from './three/merge-static.js';
+import { disposeScene } from './three/dispose.js';
 
 // Our house with the original house's props. Bulbs are one instanced mesh; each
 // channel owns a range of bulbs with their base colours, and draw() takes the
@@ -16,7 +18,7 @@ import { HOOKS, LETTER_LATHS, LATH, CIRCLE_WIRES } from './hooks.js';
 const OFF=.07;
 export function createScene(host) {
   const scene=new THREE.Scene();scene.background=new THREE.Color('#070b12');scene.fog=new THREE.FogExp2('#070b12',.018);
-  const renderer=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.8;host.appendChild(renderer.domElement);
+  const renderer=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.8;host.appendChild(renderer.domElement);
   const camera=new THREE.PerspectiveCamera(43,1,.1,100);camera.position.set(14,9,20);
   const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(4.25,2.8,-1.5);controls.enableDamping=true;controls.minDistance=5;controls.maxDistance=35;controls.maxPolarAngle=Math.PI/2-.035;controls.update();
   // A dark night: the moon and sky only sketch the house in, so the lights carry the scene.
@@ -97,7 +99,8 @@ export function createScene(host) {
   box(.39,.085,.014,mailbox.x,.84,mailboxFront+.008,mats.metal);
   box(.34,.035,.018,mailbox.x,.845,mailboxFront+.018,mats.dark);
   // Everything so far is the house; overlay mode hides it so only the lights sit over the video.
-  const houseParts=[...scene.children],background=scene.background,fog=scene.fog,BLACK=new THREE.Color('#000');
+  // Its many small static meshes are merged per material, which cuts the draw calls from about 150 to a few dozen.
+  const houseParts=[...scene.children.filter(o=>!o.isMesh||o.isInstancedMesh),...mergeStatic([...scene.children])],background=scene.background,fog=scene.fog,BLACK=new THREE.Color('#000');
   // Wire frames behind each channel's bulbs, posts under the ground strip and a base under the tree.
   const frameMats={frame:mats.frame,leaf:new THREE.MeshStandardMaterial({color:'#1f3a26',roughness:.8}),cane:new THREE.MeshStandardMaterial({color:'#d9d4cc',roughness:.6}),coro:new THREE.MeshStandardMaterial({color:'#cfd3d6',roughness:.7,side:THREE.DoubleSide})};
   for(const c of OWN_CHANNELS){
@@ -208,10 +211,15 @@ export function createScene(host) {
   OWN_CHANNELS.forEach((c,i)=>{if(HOUSE_STRIPS.has(c.id))for(const k of channelBulbs[i])bulbs[k].strip=true;});
   bulbs.forEach((b,i)=>{const s=b.size*(b.strip?STRIP_BULB:1);m4.makeScale(s,s,s).setPosition(...b.pos);lights.setMatrixAt(i,m4);lights.setColorAt(i,tmp.copy(b.color).multiplyScalar(OFF));});
   lights.instanceMatrix.needsUpdate=true;scene.add(lights);
+  // The prop frames, posts, laths and the wiring and hook layers are static too.
+  mergeStatic(scene.children.filter(o=>!houseParts.includes(o)));mergeStatic([...wiring.children]);mergeStatic([...hooks.children]);
   const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(800,600),.95,.5,.1));composer.addPass(new OutputPass());
   const bounce=new THREE.PointLight('#ffd9a0',0,9,2);bounce.position.set(6.5,1.5,2.6);scene.add(bounce);
   let aspectFit=1;
-  const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;const fit=Math.max(1,1.4/camera.aspect);camera.position.sub(controls.target).multiplyScalar(fit/aspectFit).add(controls.target);aspectFit=fit;controls.maxDistance=Math.max(35,35*fit);camera.updateProjectionMatrix();renderer.setSize(w,h);composer.setSize(w,h);};new ResizeObserver(resize).observe(host);resize();
+  // The scene is drawn only when something changed: a light, the camera, the
+  // door, a layer or the size. A paused show then costs next to nothing.
+  let needsRender=true;const invalidate=()=>{needsRender=true;};
+  const resize=()=>{needsRender=true;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;const fit=Math.max(1,1.4/camera.aspect);camera.position.sub(controls.target).multiplyScalar(fit/aspectFit).add(controls.target);aspectFit=fit;controls.maxDistance=Math.max(35,35*fit);camera.updateProjectionMatrix();renderer.setSize(w,h);composer.setSize(w,h);};const observer=new ResizeObserver(resize);observer.observe(host);resize();
   const views={video:[[4.25,4.5,14],[4.25,3,0]],orbit:[[12,7,13],[4.25,2.8,-1.5]],yard:[[9.5,1.6,7.5],[6.3,1.3,1.5]],overlay:[[4.25,4.5,14],[4.25,3,0]],garage:[[1.1,1.1,2.6],[2.8,.45,-.45]]};
   const last=new Uint8Array(OWN_CHANNELS.length).fill(255),lastLevel=new Uint8Array(OWN_CHANNELS.length);
   let glowSum=0,doorOpen=0;const channelGlow=new Float32Array(OWN_CHANNELS.length);
@@ -223,9 +231,13 @@ export function createScene(host) {
       for(const k of channelBulbs[i]){const b=bulbs[k],lit=!b.hidden&&v&&(!b.tone||(v&b.tone));lights.setColorAt(k,tmp.copy(b.color).multiplyScalar(lit?on:OFF));if(lit)sum+=brightness*l/100;}
       glowSum+=sum-channelGlow[i];channelGlow[i]=sum;});
     if(dirty){lights.instanceColor.needsUpdate=true;bounce.intensity=glowSum/bulbs.length*2;}
-    const open=wiring.visible?1:0;doorOpen+=(open-doorOpen)*.12;if(Math.abs(open-doorOpen)<.002)doorOpen=open;
-    garageDoor.rotation.x=doorOpen*Math.PI/2*.98;garageLight.intensity=doorOpen*5;
-    controls.update();composer.render();
+    const open=wiring.visible?1:0;
+    if(open!==doorOpen){doorOpen+=(open-doorOpen)*.12;if(Math.abs(open-doorOpen)<.002)doorOpen=open;
+      garageDoor.rotation.x=doorOpen*Math.PI/2*.98;garageLight.intensity=doorOpen*5;renderer.shadowMap.needsUpdate=true;dirty=true;}
+    // update() reports whether the camera moved, including while its damping settles.
+    if(controls.update())dirty=true;
+    if(!dirty&&!needsRender)return false;
+    needsRender=false;composer.render();return true;
   }
   // The measuring layer (the measure page): a dimension line per tape
   // measurement with end ticks, amber while still to measure and green once
@@ -233,6 +245,7 @@ export function createScene(host) {
   // puts its own labels on the lines with project().
   const measureGroup=new THREE.Group();scene.add(measureGroup);
   function setMeasures(list){
+    needsRender=true;
     for(const o of [...measureGroup.children]){measureGroup.remove(o);o.geometry?.dispose();o.material?.dispose();}
     for(const m of list){
       const color=new THREE.Color(m.done?'#5fe39a':'#ffb347').multiplyScalar(m.active?.9:.45),mat=new THREE.MeshBasicMaterial({color,toneMapped:false,depthTest:!m.active});
@@ -247,13 +260,15 @@ export function createScene(host) {
   const projected=new THREE.Vector3();
   function project(p){projected.set(...p).project(camera);const r=renderer.domElement;return {x:(projected.x+1)/2*r.clientWidth,y:(1-projected.y)/2*r.clientHeight,visible:projected.z<1&&Math.abs(projected.x)<1.05&&Math.abs(projected.y)<1.05};}
   // Light the house as at dusk, so the walls and openings read while measuring.
-  function setDusk(on){hemi.intensity=on?.85:.12;moon.intensity=on?1.1:.22;fog.density=on?.006:.018;background.set(on?'#141d2b':'#070b12');fog.color.copy(background);}
-  function look(pos,target){camera.position.set(...pos);controls.target.set(...target);camera.position.sub(controls.target).multiplyScalar(aspectFit).add(controls.target);controls.update();}
+  function setDusk(on){needsRender=true;hemi.intensity=on?.85:.12;moon.intensity=on?1.1:.22;fog.density=on?.006:.018;background.set(on?'#141d2b':'#070b12');fog.color.copy(background);}
+  function look(pos,target){needsRender=true;camera.position.set(...pos);controls.target.set(...target);camera.position.sub(controls.target).multiplyScalar(aspectFit).add(controls.target);controls.update();}
   return {draw,bulbCount:bulbs.length,
     setMeasures,project,setDusk,look,
     setBrightness(){last.fill(255);},
-    setWiring(on){wiring.visible=on;},
-    setHooks(on){hooks.visible=on;},
-    view(name){const overlay=name==='overlay';for(const o of houseParts)o.visible=!overlay;scene.background=overlay?BLACK:background;scene.fog=overlay?null:fog;camera.position.set(...views[name][0]);controls.target.set(...views[name][1]);camera.position.sub(controls.target).multiplyScalar(aspectFit).add(controls.target);controls.update();},
-    snapshot(){return renderer.domElement.toDataURL('image/png');}};
+    setWiring(on){wiring.visible=on;needsRender=true;},
+    setHooks(on){hooks.visible=on;needsRender=true;},
+    invalidate,
+    dispose(){disposeScene({scene,renderer,composer,controls,observer});},
+    view(name){needsRender=true;const overlay=name==='overlay';for(const o of houseParts)o.visible=!overlay;scene.background=overlay?BLACK:background;scene.fog=overlay?null:fog;camera.position.set(...views[name][0]);controls.target.set(...views[name][1]);camera.position.sub(controls.target).multiplyScalar(aspectFit).add(controls.target);controls.update();},
+    snapshot(){composer.render();return renderer.domElement.toDataURL('image/png');}};
 }

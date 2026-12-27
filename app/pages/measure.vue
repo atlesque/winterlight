@@ -11,7 +11,7 @@ import {MEASUREMENTS,MEASURE_STEPS,applyMeasures,completeSteps,validMeasure,BASE
 // The page and its API sit behind Cloudflare Access with the runbook. Without
 // the Worker (npm run dev, previews) values stay in this browser, in the same
 // place the runbook keeps its local ticks.
-definePageMeta({alias:['/measure.html']});
+definePageMeta({layout:'page',alias:['/measure.html']});
 const API='/api/runbook',LOCAL='winterlight-runbook-v2';
 const STEPS=Object.entries(MEASURE_STEPS).map(([id,title])=>({id,title,items:MEASUREMENTS.filter(m=>m.step===id)}));
 const number=Object.fromEntries(MEASUREMENTS.map((m,i)=>[m.id,i+1]));
@@ -65,7 +65,8 @@ const overview=()=>scene?.look([5.2,3.6,10.5],[4.6,1.9,1]);
 
 onMounted(async()=>{
  try{scene=createScene(viewport.value);scene.setDusk(true);scene.setMeasures(lines());overview();
-  const loop=()=>{frame=requestAnimationFrame(loop);scene.draw(ALL_ON,LEVELS,.5);placeTags();};loop();
+  // The scene redraws only when the camera or a line changed; the labels follow it then.
+  const loop=()=>{frame=requestAnimationFrame(loop);if(scene.draw(ALL_ON,LEVELS,.5))placeTags();};loop();
  }catch(e){sceneError.value='The 3D model needs WebGL. Enable hardware acceleration or try a WebGL-capable browser; the list still works.';console.error(e);}
  try{const r=await fetch(API,{headers:{accept:'application/json'},redirect:'manual'});if(!r.ok)throw new Error(r.type==='opaqueredirect'?'sign-in redirect':`HTTP ${r.status}`);
   setAll((await r.json()).measures);mode.value='shared';
@@ -74,21 +75,15 @@ onMounted(async()=>{
  // Read-only diagnostics for browser checks.
  window.winterlightMeasure={get status(){return {mode:mode.value,values:{...values},active:active.value,measured:result.value.measured};}};
 });
-onBeforeUnmount(()=>{cancelAnimationFrame(frame);delete window.winterlightMeasure;});
+onBeforeUnmount(()=>{cancelAnimationFrame(frame);scene?.dispose();scene=null;delete window.winterlightMeasure;});
 
-const SITE='https://winterlight.alexander-df0.workers.dev';
 const TITLE='Winterlight · Measure the house';
 const DESCRIPTION='Every measurement the Winterlight build still needs, shown on the 3D model of our house, with a field to enter each one. The values feed the build runbook.';
-useHead({title:TITLE,link:[{rel:'canonical',href:`${SITE}/measure.html`}],bodyAttrs:{class:'measure-page'}});
-useSeoMeta({robots:'noindex',description:DESCRIPTION,ogType:'website',ogSiteName:'Winterlight',ogLocale:'en_GB',ogTitle:TITLE,ogDescription:DESCRIPTION,ogUrl:`${SITE}/measure.html`,
- ogImage:`${SITE}/og-image.jpg`,ogImageType:'image/jpeg',ogImageWidth:1200,ogImageHeight:630,ogImageAlt:'3D model of a house with a wireframe Christmas tree, a peace sign, Christmas circles and HAPPY HOLIDAYS letters lit up',
- twitterCard:'summary_large_image',twitterTitle:TITLE,twitterDescription:DESCRIPTION,twitterImage:`${SITE}/og-image.jpg`});
+usePageMeta({path:'/measure.html',title:TITLE,description:DESCRIPTION,noindex:true,bodyClass:'measure-page'});
 </script>
 
 <template>
-  <div class="costs-shell">
-    <FestiveSky />
-    <AppHeader />
+  <div class="page-body">
     <main class="costs measure">
       <section class="intro">
         <h1>Measure the house</h1>

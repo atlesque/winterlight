@@ -37,11 +37,19 @@ export function useShowPlayer({houses,modes,debugName='winterlight'}){
  // Overlay mode: the original model's lights over the original video, lined up
  // in Video view, so each frame can be compared with what was filmed. Our house
  // doesn't line up with the filmed one, so it keeps the front view meanwhile.
+ // A house's 3D scene is built the first time it is shown, so the page only
+ // pays for the original house once someone switches to it.
+ function ensureScene(id){
+  if(scenes[id]||!shows(id)||!el.viewports[id].value)return;
+  try{scenes[id]=houses[id].createScene(el.viewports[id].value);}
+  catch(error){state.sceneError='The 3D scene needs WebGL. Enable hardware acceleration or try a WebGL-capable browser.';console.error(error);}
+ }
  function setView(name){
   if(name==='overlay'&&!shows('original'))name='video';
   // The garage view looks into our house's open garage; the original house has none.
   if(name==='garage'&&state.mode!=='ours')name='orbit';
   state.view=name;state.overlayOn=name==='overlay';
+  for(const id of HOUSES)ensureScene(id);
   scenes.original?.view(name==='garage'?'orbit':name);scenes.ours?.view(state.overlayOn?'video':name);
  }
  const pressView=name=>setView(name==='overlay'&&state.overlayOn?'video':name);
@@ -173,7 +181,6 @@ export function useShowPlayer({houses,modes,debugName='winterlight'}){
 
  onMounted(()=>{
   const audio=el.audio.value,video=el.video.value;
-  for(const id of HOUSES){try{scenes[id]=houses[id].createScene(el.viewports[id].value);scenes[id].view('video');}catch(error){state.sceneError='The 3D scene needs WebGL. Enable hardware acceleration or try a WebGL-capable browser.';console.error(error);}}
   clock=createShowClock(audio,video);
   const query=new URLSearchParams(location.search);
   setMode(query.get('house'));
@@ -197,7 +204,7 @@ export function useShowPlayer({houses,modes,debugName='winterlight'}){
  onBeforeUnmount(()=>{
   cancelAnimationFrame(frameRequest);removeEventListener('keydown',onKey);
   for(const type of ['pointerup','pointercancel'])removeEventListener(type,scrubEnd);
-  clock?.media.pause();if(videoUrl)URL.revokeObjectURL(videoUrl);delete window[debugName];
+  clock?.media.pause();for(const id of HOUSES){scenes[id]?.dispose?.();delete scenes[id];}if(videoUrl)URL.revokeObjectURL(videoUrl);delete window[debugName];
  });
 
  // Picking props on the board: a lamp toggles its channel, a group's title
