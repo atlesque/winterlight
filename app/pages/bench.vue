@@ -194,8 +194,7 @@ usePageMeta({ path: '/bench.html', title: TITLE, description: DESCRIPTION, bodyC
         </p>
         <ol class="checks">
           <li v-for="c in CHECKS" :key="c.title">
-            <b>{{ c.title }}</b
-            ><span v-html="c.html" />
+            <b>{{ c.title }}</b><span v-html="c.html" />
           </li>
         </ol>
       </section>

@@ -67,20 +67,17 @@ usePageMeta({ path: '/cutting.html', title: TITLE, description: DESCRIPTION, bod
 
       <div class="kpis-row">
         <div class="glass">
-          <b>{{ CORO_PIECES }}</b
-          ><span>pieces to cut</span>
+          <b>{{ CORO_PIECES }}</b><span>pieces to cut</span>
         </div>
         <div class="glass">
-          <b>{{ CORO_HOLES }}</b
-          ><span>pixel holes of {{ HOLE }} mm</span>
+          <b>{{ CORO_HOLES }}</b><span>pixel holes of {{ HOLE }} mm</span>
         </div>
         <div class="glass">
           <b>{{ sheetsUsed }} of {{ SHEET.bought }}</b
           ><span>sheets of {{ cm(SHEET.w) }} × {{ cm(SHEET.h) }} cm, the rest spare</span>
         </div>
         <div class="glass">
-          <b>{{ CORO_PROPS.length }}</b
-          ><span>templates to print, one of each</span>
+          <b>{{ CORO_PROPS.length }}</b><span>templates to print, one of each</span>
         </div>
       </div>
 
@@ -331,14 +328,15 @@ usePageMeta({ path: '/cutting.html', title: TITLE, description: DESCRIPTION, bod
                 <td>{{ p.title }}</td>
                 <td>{{ p.start }}</td>
                 <td>
-                  <template v-if="p.hidden.length">{{ list(p.hidden.map(h => String(h.pixel))) }}</template
-                  ><template v-else>none</template>
+                  <template v-if="p.hidden.length">{{ list(p.hidden.map(h => String(h.pixel))) }}</template><template
+                    v-else
+                    >none</template
+                  >
                 </td>
                 <td>
                   <template v-if="p.extensions.length">{{
                     list(p.extensions.map(e => `about ${e.add} cm from pixel ${e.from} to ${e.to}`))
-                  }}</template
-                  ><template v-else>none</template>
+                  }}</template><template v-else>none</template>
                 </td>
               </tr>
             </tbody>

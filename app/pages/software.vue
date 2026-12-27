@@ -338,19 +338,16 @@ usePageMeta({ path: '/software.html', title: TITLE, description: DESCRIPTION, bo
 
       <div class="wiring-kpis">
         <div class="glass">
-          <b>{{ CONTROLLERS.length }}</b
-          ><span>controllers on the network</span>
+          <b>{{ CONTROLLERS.length }}</b><span>controllers on the network</span>
         </div>
         <div class="glass">
-          <b>{{ n(TOTAL_CHANNELS) }}</b
-          ><span>channels a frame (3 per pixel)</span>
+          <b>{{ n(TOTAL_CHANNELS) }}</b><span>channels a frame (3 per pixel)</span>
         </div>
         <div class="glass">
           <b>{{ FSEQ_FPS }} fps</b><span>show sequence</span>
         </div>
         <div class="glass">
-          <b>{{ mmss(SHOW_SECONDS) }}</b
-          ><span>show length</span>
+          <b>{{ mmss(SHOW_SECONDS) }}</b><span>show length</span>
         </div>
       </div>
 
@@ -393,8 +390,11 @@ usePageMeta({ path: '/software.html', title: TITLE, description: DESCRIPTION, bo
       <ol class="pipeline">
         <li v-for="(s, i) in STEPS" :key="s.title" class="glass">
           <div class="step-top">
-            <span class="step-n">{{ i + 1 }}</span
-            ><UIcon :name="s.icon" class="card-icon" /><span class="tag" :class="s.status">{{ STATUS[s.status] }}</span>
+            <span class="step-n">{{ i + 1 }}</span><UIcon :name="s.icon" class="card-icon" /><span
+              class="tag"
+              :class="s.status"
+              >{{ STATUS[s.status] }}</span
+            >
           </div>
           <h3>{{ s.title }}</h3>
           <p>{{ s.text }}</p>

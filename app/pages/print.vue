@@ -133,16 +133,13 @@ usePageMeta({ path: '/print.html', title: TITLE, description: DESCRIPTION, bodyC
 
       <div class="wiring-kpis">
         <div class="glass">
-          <b>{{ total.parts }}</b
-          ><span>parts to print, spares included</span>
+          <b>{{ total.parts }}</b><span>parts to print, spares included</span>
         </div>
         <div class="glass">
-          <b>{{ kg(total.grams) }}</b
-          ><span>of PETG, about {{ rolls }} of the {{ FILAMENT.rolls }} rolls bought</span>
+          <b>{{ kg(total.grams) }}</b><span>of PETG, about {{ rolls }} of the {{ FILAMENT.rolls }} rolls bought</span>
         </div>
         <div class="glass">
-          <b>{{ BRICKS }}</b
-          ><span>paving bricks for ballast, about {{ BRICKS * BRICK.kg }} kg</span>
+          <b>{{ BRICKS }}</b><span>paving bricks for ballast, about {{ BRICKS * BRICK.kg }} kg</span>
         </div>
         <div class="glass">
           <b>{{ Math.round(hoursFor(NOZZLES[1])) }} h</b
@@ -253,8 +250,7 @@ usePageMeta({ path: '/print.html', title: TITLE, description: DESCRIPTION, bodyC
             <tbody>
               <tr v-for="m in MEASURE" :key="m.what" :class="{ warn: m.warn }">
                 <td>
-                  <b>{{ m.what }}</b
-                  ><small>{{ m.has }}</small>
+                  <b>{{ m.what }}</b><small>{{ m.has }}</small>
                 </td>
                 <td>
                   {{ m.drawn }}<small v-if="m.warn" class="warn-text">{{ m.warn }}</small
@@ -456,9 +452,9 @@ usePageMeta({ path: '/print.html', title: TITLE, description: DESCRIPTION, bodyC
           <h3>Filament</h3>
           <ul class="points">
             <li>
-              <b>{{ FILAMENT.name }}</b
-              >, 1.75 mm: {{ FILAMENT.rolls }} rolls of 1 kg in black: six arrived 12 Nov, the seventh with the Bambu
-              Lab order of 20 Dec on 23 Dec. PETG rather than PLA: these stand out in the cold and wet carrying bricks.
+              <b>{{ FILAMENT.name }}</b>, 1.75 mm: {{ FILAMENT.rolls }} rolls of 1 kg in black: six arrived 12 Nov, the
+              seventh with the Bambu Lab order of 20 Dec on 23 Dec. PETG rather than PLA: these stand out in the cold
+              and wet carrying bricks.
             </li>
             <li>
               The parts need about {{ kg(total.grams) }}, leaving about {{ Math.round(spare / 10) * 10 }} g spare.

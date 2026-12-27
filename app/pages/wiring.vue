@@ -299,16 +299,13 @@ usePageMeta({ path: '/wiring.html', title: TITLE, description: DESCRIPTION, body
 
       <div class="wiring-kpis">
         <div class="glass">
-          <b>{{ totals.ports }}</b
-          ><span>controller ports</span>
+          <b>{{ totals.ports }}</b><span>controller ports</span>
         </div>
         <div class="glass">
-          <b>{{ totals.psus }}</b
-          ><span>power supplies</span>
+          <b>{{ totals.psus }}</b><span>power supplies</span>
         </div>
         <div class="glass">
-          <b>{{ totals.injections }}</b
-          ><span>power injections</span>
+          <b>{{ totals.injections }}</b><span>power injections</span>
         </div>
         <div class="glass">
           <b>{{ totals.cable }} m</b><span>pixel extension cable</span>
@@ -343,8 +340,9 @@ usePageMeta({ path: '/wiring.html', title: TITLE, description: DESCRIPTION, body
               <tr v-for="p in z.ports" :key="p.n">
                 <td><i class="port-dot" :style="{ background: p.color }" /> {{ p.n }}</td>
                 <td>
-                  <strong>{{ p.name }}</strong
-                  ><small v-if="p.props.length > 1">{{ p.props.map(x => short(p, x)).join(' → ') }}</small>
+                  <strong>{{ p.name }}</strong><small v-if="p.props.length > 1">{{
+                    p.props.map(x => short(p, x)).join(' → ')
+                  }}</small>
                 </td>
                 <td class="num">{{ p.pixels }}</td>
                 <td class="num">{{ p.cable }} m</td>

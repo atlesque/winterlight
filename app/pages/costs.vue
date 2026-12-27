@@ -406,8 +406,9 @@ usePageMeta({ path: '/costs.html', title: TITLE, description: DESCRIPTION, share
         <h3 class="per-group-title">Pixels per group</h3>
         <div class="mini-bars">
           <div v-for="g in pixelGroups" :key="g.id" class="bar-row" :title="`${g.name}: ${g.pixels} pixels`">
-            <span>{{ g.name }}</span
-            ><span class="bar"><i :style="{ width: `${(g.pixels / maxPixels) * 100}%` }" /></span><b>{{ g.pixels }}</b>
+            <span>{{ g.name }}</span><span class="bar"
+              ><i :style="{ width: `${(g.pixels / maxPixels) * 100}%` }" /></span
+            ><b>{{ g.pixels }}</b>
           </div>
         </div>
         <p class="note">
@@ -433,8 +434,7 @@ usePageMeta({ path: '/costs.html', title: TITLE, description: DESCRIPTION, share
                   {{ p.name }} <UBadge v-if="p.estimate" label="estimate" color="primary" variant="subtle" size="sm" />
                 </td>
                 <td>
-                  <a v-if="p.url" :href="p.url" rel="noopener">{{ p.shop }}</a
-                  ><template v-else>–</template>
+                  <a v-if="p.url" :href="p.url" rel="noopener">{{ p.shop }}</a><template v-else>–</template>
                 </td>
                 <td class="num">{{ euro(p.price) }}</td>
               </tr>

@@ -102,8 +102,7 @@ defineExpose({ update, timeline });
     </div>
     <div class="timeline-wrap">
       <div class="timeline-top">
-        <strong id="range-name">{{ title }}</strong
-        ><span
+        <strong id="range-name">{{ title }}</strong><span
           ><b id="time">{{ time }}</b> / <span id="duration">{{ duration }}</span></span
         >
       </div>
@@ -122,8 +121,7 @@ defineExpose({ update, timeline });
         @change="onChange"
       />
       <div class="timeline-labels">
-        <span id="range-start">{{ startLabel }}</span
-        ><span id="range-end">{{ endLabel }}</span>
+        <span id="range-start">{{ startLabel }}</span><span id="range-end">{{ endLabel }}</span>
       </div>
     </div>
     <label v-show="showVolume" class="volume" aria-label="Volume"
