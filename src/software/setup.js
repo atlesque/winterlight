@@ -25,6 +25,7 @@ export const PROP_RANGES=CONTROLLERS.map(c=>({id:c.id,name:c.name,props:propRows
 // The files the Pi gets, served from /outputs/fpp.
 export const FILES=[
  {file:'show.fseq',what:'Every pixel\'s colour, 40 frames a second. Upload on the Sequences tab.'},
+ {file:'idle.fseq',what:'The idle loop between shows: 48 s, no music, made to repeat. Upload on the Sequences tab.'},
  {file:'show.mp3',what:'The soundtrack, in sync with frame 0. Upload on the Audio tab.'},
  {file:'co-universes.json',what:'Falcon Player\'s two DDP outputs, to post instead of typing them.'},
  {file:'controller-ports.csv',what:'The port tables below, as a spreadsheet.'},
@@ -62,10 +63,11 @@ export const STEPS=[
   {id:'check',html:'Check both rows are ticked and show the right IPs.'},
  ]},
  {id:'show',title:'Upload, playlist and schedule',tasks:[
-  {id:'upload',html:'Content Setup, File Manager: upload <code>show.fseq</code> on the Sequences tab and <code>show.mp3</code> on the Audio tab.',note:'Both are in the files list above this guide.'},
+  {id:'upload',html:'Content Setup, File Manager: upload <code>show.fseq</code> and <code>idle.fseq</code> on the Sequences tab and <code>show.mp3</code> on the Audio tab.',note:'All three are in the files list above this guide.'},
   {id:'playlist',html:'Content Setup, Playlists: a new playlist "Winterlight" with one "Sequence and Media" entry, show.fseq with show.mp3.'},
+  {id:'idle-playlist',html:'A second playlist "Idle" with one "Sequence Only" entry, idle.fseq, set to repeat.',note:'The sequences page plays the same loop on the 3D model.'},
   {id:'play',html:'Play it once from the Status page.'},
-  {id:'schedule',html:'Content Setup, Scheduler: the Winterlight playlist on the show evenings, repeating, for example 17:00 to 22:00 from Thu 31 Dec.',note:'Check the Status page shows the next run.'},
+  {id:'schedule',html:'Content Setup, Scheduler: the Idle playlist on the show evenings, repeating, for example 17:00 to 22:00 from Thu 31 Dec. The Winterlight show runs once or twice a night on request.',note:'To run the show, start the Winterlight playlist with the "Insert Playlist Immediate" command, so Idle carries on after it. Check once that it does; if not, start Idle again from the Status page.'},
   {id:'fm',html:'Tune the FM transmitter to a free frequency and listen from a parked car.',note:'The music and the lights should match.'},
   {id:'backup',html:'Shut the Pi down from FPP\'s menu and clone its card to the second 64 GB card.',note:'If the first card dies on a show night, swap and reboot. Always shut down from the menu, never by pulling the plug.'},
  ]},

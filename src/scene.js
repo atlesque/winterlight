@@ -216,9 +216,11 @@ export function createScene(host) {
   const last=new Uint8Array(OWN_CHANNELS.length).fill(255),lastLevel=new Uint8Array(OWN_CHANNELS.length);
   let glowSum=0,doorOpen=0;const channelGlow=new Float32Array(OWN_CHANNELS.length);
   // values: colour per channel (0 off, multicolour 1 yellow / 2 blue / 3 both); levels: brightness 0–100.
-  function draw(values,levels,brightness=1){
+  // They are indexed like the original's channels (the cue file), or, with own
+  // set, like OWN_CHANNELS, so a sequence can drive the extra mini tree on its own.
+  function draw(values,levels,brightness=1,own=false){
     let dirty=false;
-    OWN_CHANNELS.forEach((c,i)=>{const j=c.cueIndex,v=values[j],l=v?levels[j]:0;if(v===last[i]&&l===lastLevel[i])return;last[i]=v;lastLevel[i]=l;dirty=true;
+    OWN_CHANNELS.forEach((c,i)=>{const j=own?i:c.cueIndex,v=values[j],l=v?levels[j]:0;if(v===last[i]&&l===lastLevel[i])return;last[i]=v;lastLevel[i]=l;dirty=true;
       const on=OFF+(brightness*2.2-OFF)*l/100;let sum=0;
       for(const k of channelBulbs[i]){const b=bulbs[k],lit=!b.hidden&&v&&(!b.tone||(v&b.tone));lights.setColorAt(k,tmp.copy(b.color).multiplyScalar(lit?on:OFF));if(lit)sum+=brightness*l/100;}
       glowSum+=sum-channelGlow[i];channelGlow[i]=sum;});

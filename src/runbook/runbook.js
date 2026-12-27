@@ -351,7 +351,8 @@ export const CHAPTERS=[
   {id:'sw-outputs',text:'Add Falcon Player\'s two DDP outputs, one per controller',tip:`Channel Outputs, E1.31 / ArtNet / DDP: ${CONTROLLERS.map(c=>`${c.id} from channel ${c.start}, ${c.channels} channels`).join('; ')}; both "DDP - One Based", or post outputs/fpp/co-universes.json. Re-run the export with the controllers\' real IPs first.`},
   {id:'sw-sequence',text:'Export the show file: node tools/fseq/export.mjs',link:{href:'/software.html',label:'Show software'},tip:'Writes show.fseq (every pixel, 40 frames a second) and show.mp3 to outputs/fpp; the committed copies are ready to use. Re-run it after any change to a prop\'s pixel count. xLights isn\'t needed.'},
   {id:'sw-upload',text:'Upload show.fseq and show.mp3 to Falcon Player and make a playlist with one Seq+Med entry'},
-  {id:'sw-schedule',text:'Schedule the playlist for the evenings'},
+  {id:'sw-idle',text:'Upload idle.fseq and make an Idle playlist that repeats it',link:{href:'/sequences.html',label:'Sequences'},tip:'The calm loop between shows. Re-export with node tools/fseq/sequence.mjs after changing it in src/sequences/idle.js.'},
+  {id:'sw-schedule',text:'Schedule the Idle playlist for the evenings; start the show on request'},
   {id:'sw-fm',text:'Tune the FM transmitter to a free frequency'},
  ]},
  {id:'test',title:'Test run',icon:'i-lucide-play',due:'2026-12-30',steps:[

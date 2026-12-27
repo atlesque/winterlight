@@ -3,6 +3,7 @@
 // after the show itself and the runbook in the order the build works through them.
 const PAGES=[
   {label:'Light show',description:'The 3D show on both houses',icon:'i-lucide-sparkles',to:'/',paths:['/','/index.html']},
+  {label:'Sequences',description:'Idle loop and playlist on our house',icon:'i-lucide-list-music',to:'/sequences.html',paths:['/sequences','/sequences.html']},
   {label:'Build runbook',description:'From ordering to the first test run',icon:'i-lucide-list-checks',to:'/runbook.html',paths:['/runbook','/runbook.html']},
   {label:'Measure the house',description:'What to measure, on the 3D model',icon:'i-lucide-ruler',to:'/measure.html',paths:['/measure','/measure.html']},
   {label:'LED cost estimate',description:'LEDs and euro costs per prop',icon:'i-lucide-gift',to:'/costs.html',paths:['/costs','/costs.html']},

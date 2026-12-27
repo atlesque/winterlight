@@ -55,6 +55,15 @@ export function renderShow(cueData,options={}){
  return frames;
 }
 
+// A generated sequence (src/sequences/) at FSEQ_FPS: its frame(t) gives one
+// state and level per prop channel, rendered like the show's cue frames.
+export function renderSequence(sequence,options={}){
+ const o={...DEFAULT_OPTIONS,...options},table=lookup(o),count=OWN_CHANNELS.length;
+ const states=new Uint8Array(count),levels=new Uint8Array(count),frames=[];
+ for(let k=0;k<Math.round(sequence.seconds*FSEQ_FPS);k++){sequence.frame(k/FSEQ_FPS,states,levels);frames.push(renderFrame(states,levels,table));}
+ return frames;
+}
+
 // FSEQ v2.0, zstd-compressed in blocks of frames, as FPP's own FSEQFile.cpp
 // reads it (docs/FSEQ_Sequence_File_Format.txt in the FPP repo): a 32-byte
 // header, the block index (first frame and compressed length of each block),
