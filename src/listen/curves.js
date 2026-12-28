@@ -1,4 +1,4 @@
-// The number work the analyses share (tools/autoseq/common.py). Curves have 50 points a second.
+// The number work of the analysis, as in tools/autoseq/common.py. Curves have 50 points a second.
 export const CURVE_RATE = 50;
 
 export function percentile(values, q) {

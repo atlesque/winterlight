@@ -4,9 +4,11 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { countBeats } from '../src/listen/beats.js';
 import { eachFrame, hann } from '../src/listen/fft.js';
+import { form } from '../src/listen/form.js';
 import { arrange } from '../src/listen/grid.js';
 import { readModel } from '../src/listen/model.js';
 import { chroma, salience } from '../src/listen/pitch.js';
+import { SINGING_RATE, singing } from '../src/listen/singing.js';
 import { HITS, HOP, joinSound, samplesFor, separate } from '../src/listen/spectra.js';
 import { connect } from '../src/listen/falcon-player.js';
 import { safeName, titleOf } from '../src/listen/song-name.js';
@@ -84,6 +86,55 @@ test('notes get their name and height', () => {
     heights = salience(song, { low: 195.99771799087463, notes: 29, weights: [1, 0.8, 0.6, 0.4] });
   assert.equal(strongest(names.data.subarray(10 * 12, 11 * 12)), 9);
   assert.equal(strongest(heights.data.subarray(100 * 29, 101 * 29)), 2); // two semitones above G3
+});
+
+test('singing is told from a steady instrument', () => {
+  const song = new Float32Array(12 * RATE);
+  // Three steady notes, and from 4 to 8 s a voice as loud as one of them that goes to another note every half second.
+  for (const f of [220, 277, 330]) sine(f, 12, 0.2).forEach((x, i) => (song[i] += x));
+  let phase = 0;
+  for (let i = 4 * RATE; i < 8 * RATE; i++) {
+    phase += (2 * Math.PI * [523, 587, 494, 659, 440][Math.floor((2 * i) / RATE) % 5]) / RATE;
+    song[i] += 0.2 * Math.sin(phase);
+  }
+  const voice = singing(song),
+    loud = (from, to) => {
+      const part = voice.slice(Math.round(from * SINGING_RATE), Math.round(to * SINGING_RATE));
+      return part.reduce((a, b) => a + b, 0) / part.length;
+    };
+  assert.ok(loud(5, 7) > 3 * loud(1, 3), `${loud(5, 7)} against ${loud(1, 3)}`);
+  assert.ok(loud(5, 7) > 3 * loud(9, 11));
+});
+
+test('a verse and a chorus that are equally loud are told apart by how much of the sound is in use', () => {
+  // Bars of 2 s. Every kind of part fills other bands, from the bass (0) to the cymbals (127), at the same total power;
+  // the part before the chorus is even fuller than the chorus.
+  const kinds = { verse: [0, 10, 60, 76], before: [0, 112], chorus: [0, 10, 16, 94], end: [0, 6] },
+    order = ['verse', 'before', 'chorus', 'verse', 'before', 'chorus', 'chorus', 'end'],
+    bars = order.flatMap(kind => Array(8).fill(kind)),
+    frames = bars.length * 200,
+    mel = new Float32Array(frames * 128).fill(1e-4);
+  bars.forEach((kind, b) => {
+    const spans = kinds[kind],
+      used = [];
+    for (let k = 0; k < spans.length; k += 2) for (let m = spans[k]; m < spans[k + 1]; m++) used.push(m);
+    for (let f = b * 200; f < (b + 1) * 200; f++)
+      for (const m of used) mel[f * 128 + m] = (100 / used.length) * (1 + 0.1 * Math.sin(f * m));
+  });
+  const parts = form(
+    { mel, voice: new Float32Array(1500).fill(1), notes: { data: new Float32Array(bars.length * 20 * 12).fill(1) } },
+    bars.map((_, k) => 2 * k),
+    2 * bars.length,
+  );
+  assert.deepEqual(
+    parts.map(p => p.from),
+    [0, 16, 32, 48, 64, 80, 112],
+  );
+  const [verse, before, chorus, again, , last] = parts.map(p => p.level);
+  assert.ok(verse < 0.5 && Math.abs(verse - again) < 0.02, `verse ${verse} and ${again}`);
+  assert.ok(before > verse && before <= 0.7, `before the chorus ${before}`);
+  assert.ok(chorus >= 0.9 && last >= 0.9, `chorus ${chorus} and ${last}`);
+  assert.equal(parts[2].kind, parts[5].kind);
 });
 
 test('a song without a beat says so', () => {

@@ -12,5 +12,5 @@ scikit-learn
 resampy
 pretty_midi
 mir_eval
-# pip install --no-build-isolation madmom==0.16.1   (method grid)
+# pip install --no-build-isolation madmom==0.16.1   (models.py)
 # pip install --no-deps basic-pitch==0.4.0          (method instruments)

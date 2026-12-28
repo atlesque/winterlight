@@ -1,9 +1,10 @@
 import { CURVE_RATE, clamp, level, mean, median, percentile, robust, toCurve } from './curves.js';
+import { SINGING_RATE } from './singing.js';
 import { HITS, RATE } from './spectra.js';
-import { CHROMA_RATE } from './pitch.js';
+import { form, sungCurve } from './form.js';
 
-// Method "grid", the arranger: how the song is counted, which chords it has and what repeats. The same as
-// tools/autoseq/grid.py, step by step, so change both; docs/auto-sequences.md says how it works.
+// Method "grid", the arranger: how the song is counted, which chords it has and what repeats.
+// docs/auto-sequences.md says how it works.
 
 const sum = values => values.reduce((a, b) => a + b, 0);
 const event = (t, d, v, h = 0.5) => ({ t, d, v: clamp(v), h: clamp(h) });
@@ -42,29 +43,6 @@ const at = (x, t, near) => {
   return v;
 };
 
-// The colour of the sound: twelve numbers per frame from the mel bands (MFCC 2 to 13).
-function timbre(mel, frames) {
-  const n = mel.length / frames,
-    wave = Array.from({ length: 12 }, (_, c) =>
-      Array.from({ length: n }, (_, k) => Math.sqrt(2 / n) * Math.cos((Math.PI * (2 * k + 1) * (c + 1)) / (2 * n))),
-    ),
-    db = Float64Array.from(mel, v => 10 * Math.log10(Math.max(1e-10, v))),
-    out = new Float64Array(frames * 12);
-  let top = -Infinity;
-  for (const v of db) if (v > top) top = v;
-  for (let f = 0; f < frames; f++)
-    for (let c = 0; c < 12; c++)
-      for (let k = 0; k < n; k++) out[f * 12 + c] += wave[c][k] * Math.max(top - 80, db[f * n + k]);
-  // Each around zero and about as large as the others.
-  for (let c = 0; c < 12; c++) {
-    let m = 0,
-      s = 0;
-    for (let f = 0; f < frames; f++) m += out[f * 12 + c] / frames;
-    for (let f = 0; f < frames; f++) s += (out[f * 12 + c] - m) ** 2 / frames;
-    for (let f = 0; f < frames; f++) out[f * 12 + c] = (out[f * 12 + c] - m) / (Math.sqrt(s) + 1e-9);
-  }
-  return out;
-}
 const averages = (x, wide, from, to) => {
   const a = Math.min(from, x.length / wide - 1),
     b = clamp(to, a + 1, x.length / wide),
@@ -72,96 +50,8 @@ const averages = (x, wide, from, to) => {
   for (let f = a; f < b; f++) for (let c = 0; c < wide; c++) row[c] += x[f * wide + c] / (b - a);
   return row;
 };
-const distance = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 
 const barsOf = beats => beats.filter(b => b.n === 1).map(b => b.t);
-
-// Groups of two bars, or four quick ones, that sound alike get the same letter; a new letter starts a section.
-function sections(notes, colour, energy, beats, seconds) {
-  let starts = barsOf(beats);
-  if (!starts.length || starts[0] > 0.3) starts = [0, ...starts];
-  const edges = [...starts, seconds],
-    rows = starts.map((a, k) => {
-      const b = edges[k + 1],
-        chroma = averages(
-          notes,
-          12,
-          Math.floor(a * CHROMA_RATE),
-          Math.max(Math.floor(a * CHROMA_RATE) + 1, Math.floor(b * CHROMA_RATE)),
-        ),
-        top = Math.max(...chroma) || 1,
-        x = Math.floor(a * RATE),
-        e = Math.floor(a * CURVE_RATE);
-      return [
-        ...chroma.map(v => (0.7 * v) / top),
-        ...averages(colour, 12, x, Math.max(x + 1, Math.floor(b * RATE))).map(v => 0.45 * v),
-        2.2 * mean(energy, e, Math.max(e + 1, Math.floor(b * CURVE_RATE))),
-      ];
-    }),
-    size = median(edges.slice(1).map((e, k) => e - edges[k])) < 2.2 ? 4 : 2,
-    groups = [];
-  for (let k = 0; k < rows.length; k += size) {
-    const part = rows.slice(k, k + size);
-    groups.push(part[0].map((_, c) => sum(part.map(r => r[c])) / part.length));
-  }
-  const apart = groups.flatMap((a, i) => groups.slice(i + 1).map(b => distance(a, b))),
-    usual = apart.length ? median(apart) : 1,
-    kinds = [],
-    parts = [],
-    labels = [];
-  groups.forEach((g, k) => {
-    const near = kinds.map(q => distance(g, q));
-    let n = near.length ? near.indexOf(Math.min(...near)) : -1;
-    if (n < 0 || near[n] >= 0.8 * usual) n = kinds.push(g) - 1;
-    const label = String.fromCharCode(65 + n);
-    for (let b = 0; b < size; b++) labels.push(label);
-    if (parts.at(-1)?.label !== label) parts.push({ from: k ? edges[size * k] : 0, label });
-  });
-  parts.forEach((p, k) => (p.to = parts[k + 1]?.from ?? seconds));
-  return { parts, labelOf: bar => labels[bar] ?? parts.at(-1).label };
-}
-
-// Cuts long sections where the song gets clearly louder or quieter, and joins short ones that make no difference.
-// Over a whole song a verse and a chorus with the same chords can sound alike to `sections`.
-export function steps(parts, energy, bars) {
-  const loud = (a, b) => {
-      const x = Math.floor(a * CURVE_RATE);
-      return mean(energy, x, Math.max(x + 1, Math.floor(b * CURVE_RATE)));
-    },
-    phrases = [];
-  for (let k = 0; k + 4 < bars.length; k += 4) phrases.push(loud(bars[k], bars[k + 4]));
-  const least = phrases.length > 3 ? Math.max(0.05, 0.2 * (percentile(phrases, 90) - percentile(phrases, 10))) : 1,
-    out = [];
-  const cut = (from, to, label) => {
-    const inside = bars.filter(t => from - 0.1 <= t && t < to - 0.1);
-    let size = 0,
-      place = 0;
-    // Never closer than four bars to an end, and compared over up to eight bars on both sides.
-    for (let k = 4; k < inside.length - 3; k += 2) {
-      const change = Math.abs(loud(inside[Math.max(0, k - 8)], inside[k]) - loud(inside[k], inside[k + 8] ?? to));
-      if (change >= size) {
-        size = change;
-        place = inside[k];
-      }
-    }
-    if (size > least) {
-      cut(from, place, label);
-      cut(place, to, label);
-    } else out.push({ from, to, label });
-  };
-  for (const p of parts) cut(p.from, p.to, p.label);
-  const bar = bars.length > 1 ? median(bars.slice(1).map((b, k) => b - bars[k])) : 2;
-  for (let k = 1; k < out.length;) {
-    const a = out[k - 1],
-      b = out[k],
-      short = Math.min(a.to - a.from, b.to - b.from);
-    if (short < 0.5 * bar || (short < 3.5 * bar && Math.abs(loud(a.from, a.to) - loud(b.from, b.to)) < 0.04)) {
-      const label = a.to - a.from < b.to - b.from ? b.label : a.label;
-      out.splice(k - 1, 2, { from: a.from, to: b.to, label });
-    } else k++;
-  }
-  return out.map(p => ({ ...p, energy: loud(p.from, p.to) }));
-}
 
 // Pitches from 0 (the layer's lowest) to 1 (its highest), ignoring stray outliers.
 function heights(pitches) {
@@ -172,7 +62,7 @@ function heights(pitches) {
 
 // One pitch per half beat, the smoothest strong path through how strongly every pitch sounds; equal neighbours make
 // one note.
-function line({ data, count }, slots, step, seconds) {
+function line({ data, count }, slots, step) {
   const cells = slots.filter((_, k) => k % 2 === 0).map(s => s.t),
     score = cells.map(t =>
       averages(data, count, t > 0 ? Math.floor(t * RATE) : 0, Math.floor(Math.max(0, t + 2 * step) * RATE) + 1),
@@ -205,9 +95,50 @@ function line({ data, count }, slots, step, seconds) {
     else events.push(event(Math.max(0, t), 2 * step, 0.3 + (0.7 * loud[k]) / loudest, height[k]));
     previous = path[k];
   });
-  const held = new Float64Array(Math.ceil(seconds * CURVE_RATE));
-  for (const e of events) held.fill(e.v, Math.floor(e.t * CURVE_RATE), Math.floor((e.t + e.d) * CURVE_RATE));
-  return { events, curve: held };
+  return events;
+}
+
+// Everything that thumps: each new low note, of the bass guitar and the bass drum together, as a listener on the street
+// feels them. The line says how high the note is; the curve says how much low end there is at all.
+const LOW = 8, // of the 128 bands, up to about 280 Hz
+  LOWEST = 3; // up to 125 Hz
+function lowEnd(mel, notes, slots, seconds) {
+  const frames = mel.length / 128,
+    power = (from, to) =>
+      Float64Array.from({ length: frames }, (_, f) => {
+        let v = 0;
+        for (let m = from; m < to; m++) v += mel[f * 128 + m];
+        return Math.sqrt(v);
+      }),
+    // How much louder it gets within 30 ms, next to the song's own loud moments.
+    rise = x => {
+      const top = percentile(x, 95) || 1;
+      return x.map((v, f) => Math.max(0, v - (x[f - 3] ?? 0)) / top);
+    },
+    lowest = rise(power(0, LOWEST)),
+    low = rise(power(LOWEST, LOW)),
+    all = power(0, LOW),
+    loud = percentile(all, 95) || 1,
+    hits = slots.map(s => Math.max(at(lowest, s.t, 4), 0.8 * at(low, s.t, 4))),
+    strong = percentile(hits, 90) || 1,
+    events = [];
+  slots.forEach((s, k) => {
+    const v = clamp(hits[k] / strong);
+    // The same rise can be near two sixteenths; it belongs to the one where it is strongest.
+    if (v < 0.4 || hits[k - 1] > hits[k] || hits[k + 1] > hits[k]) return;
+    const note = notes.findLast(n => n.t <= s.t + 0.02),
+      next = slots[k + 1]?.t ?? seconds;
+    events.push({ t: Math.max(0, s.t), d: next - s.t, v, h: note?.h ?? 0.5 });
+  });
+  events.forEach((e, k) => (e.d = Math.min(1, (events[k + 1]?.t ?? seconds) - e.t)));
+  return {
+    events,
+    curve: toCurve(
+      all.map(v => clamp(1 + Math.log10(v / loud + 1e-6))),
+      RATE,
+      seconds,
+    ),
+  };
 }
 
 // A level curve drawn from the events: up at once, then falling off.
@@ -229,8 +160,8 @@ const FIFTHS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 // Everything that was heard, as the analysis the mappings read (docs/auto-sequences.md).
 //   counted  [seconds, number in the bar] per beat     chords   from nameChords()
 //   drums    { hits, loudest }, ringing and mel per frame, from separate()
-//   bass, tune  from salience()     notes  from chroma()     left, right  the song
-export function arrange({ counted, chords, drums, ringing, mel, bass, tune, notes, left, right, title }) {
+//   bass, tune  from salience()     notes  from chroma()     voice  from singing()     left, right  the song
+export function arrange({ counted, chords, drums, ringing, mel, bass, tune, notes, voice, left, right, title }) {
   if (counted.length < 8) throw new Error('No steady beat found in this song');
   const seconds = left.length / 44100,
     frames = ringing.length,
@@ -261,20 +192,19 @@ export function arrange({ counted, chords, drums, ringing, mel, bass, tune, note
     return { t: Math.max(0, t), n, v: n === 1 ? 1 : n === 3 && perBar === 4 ? 0.7 : 0.5 };
   });
 
-  // Sixteenths, with the number of their bar and their place in it.
+  // Sixteenths, with their place in the bar.
   const step = period / 4,
     slots = [];
-  let bar = 0;
   times.forEach((t, k) => {
-    if (numbers[k] === 1 && k) bar++;
     const next = times[k + 1] ?? t + period;
-    for (let q = 0; q < 4; q++) slots.push({ t: t + ((next - t) * q) / 4, bar, place: (numbers[k] - 1) * 4 + q });
+    for (let q = 0; q < 4; q++) slots.push({ t: t + ((next - t) * q) / 4, place: (numbers[k] - 1) * 4 + q });
   });
   while (slots.length && slots[0].t < -0.02) slots.shift();
   while (slots.length && slots.at(-1).t >= seconds) slots.pop();
 
   const energy = level(left, right),
-    { parts, labelOf } = sections(notes.data, timbre(mel, frames), energy, beats, seconds),
+    parts = form({ mel, voice, notes }, barsOf(beats), seconds),
+    partAt = t => parts.findLast(p => p.from <= t + 0.05) ?? parts[0],
     layers = [];
   for (const [role, name, weight] of [
     ['pulse', 'Low drum', 0.9],
@@ -283,12 +213,12 @@ export function arrange({ counted, chords, drums, ringing, mel, bass, tune, note
   ]) {
     const x = robust(hits[role], 99),
       heard = slots.map(s => at(x, s.t, 2)),
-      // What the bars of one section have in common is the pattern. A hit belongs to it when its place is among the
+      // What the bars of one kind of part have in common is the pattern. A hit belongs to it when its place is among the
       // strong ones; a single strong hit outside it is a fill.
       usual = new Map(),
       top = new Map();
     slots.forEach((s, k) => {
-      const key = labelOf(s.bar) + s.place,
+      const key = `${partAt(s.t).kind} ${s.place}`,
         row = usual.get(key) ?? [];
       row.push(heard[k]);
       usual.set(key, row);
@@ -296,12 +226,13 @@ export function arrange({ counted, chords, drums, ringing, mel, bass, tune, note
     for (const [key, row] of usual) {
       const v = sum(row) / row.length;
       usual.set(key, v);
-      top.set(key[0], Math.max(top.get(key[0]) ?? 0, v));
+      const kind = Number(key.split(' ')[0]);
+      top.set(kind, Math.max(top.get(kind) ?? 0, v));
     }
     const events = [];
     slots.forEach((s, k) => {
-      const label = labelOf(s.bar),
-        share = usual.get(label + s.place) / Math.max(top.get(label), 0.2);
+      const { kind } = partAt(s.t),
+        share = usual.get(`${kind} ${s.place}`) / Math.max(top.get(kind), 0.2);
       if ((share > 0.55 && heard[k] > 0.2) || heard[k] > 0.85)
         events.push(
           event(Math.max(0, s.t), step * 0.9, 0.3 + 0.7 * (0.5 * share + 0.5 * heard[k]), s.place / (4 * perBar - 1)),
@@ -335,8 +266,14 @@ export function arrange({ counted, chords, drums, ringing, mel, bass, tune, note
     events: played,
     curve: toCurve(robust(ringing), RATE, seconds),
   });
-  layers.push({ role: 'bass', name: 'Bass line', weight: 0.8, ...line(bass, slots, step, seconds) });
-  layers.push({ role: 'voice', name: 'Tune', weight: 1, ...line(tune, slots, step, seconds) });
+  layers.push({ role: 'bass', name: 'Bass', weight: 0.8, ...lowEnd(mel, line(bass, slots, step), slots, seconds) });
+  layers.push({
+    role: 'voice',
+    name: 'Tune',
+    weight: 1,
+    events: line(tune, slots, step),
+    curve: toCurve(sungCurve(voice), SINGING_RATE, seconds),
+  });
 
   const round = (v, digits) => Number(v.toFixed(digits)),
     curve = c => Array.from(c, v => Math.round(100 * clamp(v)));
@@ -350,11 +287,13 @@ export function arrange({ counted, chords, drums, ringing, mel, bass, tune, note
     rate: CURVE_RATE,
     tempo: round(60 / period, 2),
     beats: beats.map(b => [round(b.t, 3), b.n, b.v]),
-    sections: steps(parts, energy, barsOf(beats)).map(s => ({
-      from: round(s.from, 3),
-      to: round(s.to, 3),
-      label: s.label,
-      energy: round(s.energy, 3),
+    sections: parts.map(p => ({
+      from: round(p.from, 3),
+      to: round(p.to, 3),
+      label: String.fromCharCode(65 + p.kind),
+      energy: round(mean(energy, Math.floor(p.from * CURVE_RATE), Math.floor(p.to * CURVE_RATE)), 3),
+      level: round(p.level, 2),
+      sung: round(p.sung, 2),
     })),
     energy: curve(energy),
     layers: layers.map(l => ({

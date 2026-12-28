@@ -4,9 +4,9 @@
     python tools/autoseq/analyze.py SONG --method bands --out outputs/autoseq/song/bands.json
 
 SONG is any audio or video file ffmpeg reads (MP3, MP4, M4A, WAV, …). --start
-and --seconds take a part of it. The methods are bands, grid and instruments
-(see docs/auto-sequences.md); instruments also needs --stems, the folder with the
-separated instruments of the same song. The JSON it writes says nothing about lights: src/autoseq/ turns
+and --seconds take a part of it. The methods are bands and instruments (see
+docs/auto-sequences.md; for grid, use tools/autoseq/listen.mjs); instruments also needs --stems, the folder with
+the separated instruments of the same song. The JSON it writes says nothing about lights: src/autoseq/ turns
 it into a sequence for whatever props there are.
 """
 import argparse
@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import load, write  # noqa: E402
 
-ABOUT = {'bands': 'Loudness in seven frequency bands', 'grid': 'Beats, bars, chords and repeats', 'instruments': 'Every instrument on its own'}
+ABOUT = {'bands': 'Loudness in seven frequency bands', 'instruments': 'Every instrument on its own'}
 
 
 def main():

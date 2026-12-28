@@ -8,7 +8,7 @@ import { readModel } from './model.js';
 // Makes a light sequence from a song file, in the browser: reads the sound, listens to it, puts it on our house's
 // props and writes the Falcon Player file. Workers do the heavy parts, one per processor.
 const RATE = 44100;
-export const MAPPING = 'blocks-clear', // the favourite of the last blind test
+export const MAPPING = 'concert',
   LONGEST = 15 * 60; // seconds; a longer file is a mix or a recording, and wouldn't fit in memory
 
 // Runs tasks in workers, each on the first one that is free.

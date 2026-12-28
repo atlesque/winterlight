@@ -17,19 +17,19 @@ const span = (low, high) => [Math.ceil((low * SIZE) / 44100), Math.ceil((high * 
 export const HITS = { kick: span(30, 120), body: span(160, 260), snare: span(1200, 5000), hats: span(7000, 15000) };
 const RINGING = [Math.floor((200 * SIZE) / 44100) + 1, Math.ceil((2000 * SIZE) / 44100)];
 
-// The running median of 31 values at x[at + k * step], mirrored at the ends, written to out[k].
-const sorted = new Float32Array(2 * REACH + 1);
-function medians(x, at, step, count, out) {
-  const wide = sorted.length,
+// The running median of 2 * reach + 1 values at x[at + k * step], mirrored at the ends, written to out[k].
+export function medians(x, at, step, count, out, reach = REACH) {
+  const sorted = new Float32Array(2 * reach + 1),
+    wide = sorted.length,
     mirror = k => (k < 0 ? -k - 1 : k >= count ? 2 * count - k - 1 : k),
     value = k => x[at + Math.max(0, Math.min(count - 1, mirror(k))) * step];
-  for (let i = 0; i < wide; i++) sorted[i] = value(i - REACH);
+  for (let i = 0; i < wide; i++) sorted[i] = value(i - reach);
   sorted.sort();
-  out[0] = sorted[REACH];
+  out[0] = sorted[reach];
   for (let k = 1; k < count; k++) {
     // One value leaves and one comes in; only what lies between them moves.
-    const gone = value(k - REACH - 1),
-      come = value(k + REACH);
+    const gone = value(k - reach - 1),
+      come = value(k + reach);
     let i = 0,
       top = wide - 1;
     while (i < top) {
@@ -40,7 +40,7 @@ function medians(x, at, step, count, out) {
     if (come > gone) for (; i < wide - 1 && sorted[i + 1] < come; i++) sorted[i] = sorted[i + 1];
     else for (; i > 0 && sorted[i - 1] > come; i--) sorted[i] = sorted[i - 1];
     sorted[i] = come;
-    out[k] = sorted[REACH];
+    out[k] = sorted[reach];
   }
 }
 

@@ -65,12 +65,12 @@ export function held(t, e, release = 0.12, rest = 0.75) {
 // lit or unlit as a whole but never half dark.
 //
 // Every sequence is also brought to about the same amount of light over the
-// song, so one mapping doesn't win or lose on brightness; its own loud and
-// quiet moments stay as they are.
+// song, or over the parts in `during`, so one mapping doesn't win or lose on
+// brightness; its own loud and quiet moments stay as they are.
 const READABLE = 0.72,
   EVEN = 0.17,
   GAMMA = 2.2;
-export function sequence(analysis, rig, moment) {
+export function sequence(analysis, rig, moment, { even = EVEN, during = [{ t: 0, end: analysis.seconds }] } = {}) {
   let gain = 1;
   const whole = rig.groups.filter(g => g.whole).flatMap(g => g.units),
     level = (rgb, p) => Math.max(rgb[p.i * 3], rgb[p.i * 3 + 1], rgb[p.i * 3 + 2]);
@@ -108,13 +108,16 @@ export function sequence(analysis, rig, moment) {
     },
   };
   const rgb = new Float32Array(rig.count * 3),
-    looks = 97;
+    looks = 97,
+    total = during.reduce((sum, d) => sum + d.end - d.t, 0);
   let light = 0;
   for (let k = 0; k < looks; k++) {
-    made.pixels(((k + 0.37) * analysis.seconds) / looks, rgb);
+    let at = ((k + 0.37) * total) / looks;
+    const inside = during.find(d => at < d.end - d.t || ((at -= d.end - d.t), false)) ?? during[0];
+    made.pixels(inside.t + at, rgb);
     for (const p of rig.pixels) light += level(rgb, p) ** GAMMA;
   }
   light /= looks * rig.pixels.length;
-  if (light > 0) gain = clamp((EVEN / light) ** (1 / GAMMA), 0.6, 1.5);
+  if (light > 0) gain = clamp((even / light) ** (1 / GAMMA), 0.6, 1.5);
   return made;
 }

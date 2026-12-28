@@ -2,10 +2,11 @@ import { beatFeatures, countBeats, hearBeats, NETWORKS } from './beats.js';
 import { CHORD_PIECE, chordFeatures, chordPiece, hearChords, nameChords } from './chords.js';
 import { arrange } from './grid.js';
 import { chroma, salience } from './pitch.js';
+import { singing } from './singing.js';
 import { HOP, PIECE, joinSound, samplesFor, separate } from './spectra.js';
 
-// Listens to a song and writes down what it does, in the browser: step 1 of a light sequence from any song, with the
-// result of `tools/autoseq/analyze.py --method grid`. The heavy steps are tasks that can run in workers.
+// Listens to a song and writes down what it does: step 1 of a light sequence from any song, method "grid". It runs in
+// the browser, and in Node with tools/autoseq/listen.mjs. The heavy steps are tasks that can run in workers.
 const TASKS = {
   beatFeatures: ([samples], model) => beatFeatures(samples, model),
   hearBeats: ([features, n], model) => hearBeats(features, n, model),
@@ -15,6 +16,7 @@ const TASKS = {
   separate: ([samples, from, to, total]) => separate(samples, from, to, total),
   salience: ([sound, what]) => salience(sound, what),
   chroma: ([sound]) => chroma(sound),
+  singing: ([sound]) => singing(sound),
 };
 export const runTask = (name, args, model) => TASKS[name](args, model);
 
@@ -80,10 +82,11 @@ export async function listen(
           ),
         ),
         ringing = joinSound(parts, length),
-        [bass, tune, notes] = await Promise.all([
+        [bass, tune, notes, voice] = await Promise.all([
           share(0.01, run('salience', [mono, BASS])),
           share(0.01, run('salience', [ringing, TUNE])),
           share(0.02, run('chroma', [ringing])),
+          share(0.01, run('singing', [ringing])),
         ]);
       return {
         drums: { hits: join(parts.map(p => p.hits)), loudest: Math.max(...parts.map(p => p.loudest)) },
@@ -92,6 +95,7 @@ export async function listen(
         bass,
         tune,
         notes,
+        voice,
       };
     };
   const [counted, named, heard] = await Promise.all([beats(), chords(), sounds()]);

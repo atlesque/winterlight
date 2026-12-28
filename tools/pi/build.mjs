@@ -28,7 +28,7 @@ for (const name of ['index.html', '_nuxt', '_payload.json', 'models', 'favicon.s
   if (existsSync(join(site, name))) cpSync(join(site, name), join(out, name), { recursive: true });
 const size = readdirSync(out, { recursive: true }).reduce((n, f) => n + statSync(join(out, f)).size, 0);
 // macOS would add its own ._ files.
-execFileSync('tar', ['-czf', 'winterlight.tgz', 'winterlight'], {
+execFileSync('tar', ['--no-xattrs', '-czf', 'winterlight.tgz', 'winterlight'], {
   cwd: join(root, 'work/pi'),
   env: { ...process.env, COPYFILE_DISABLE: '1' },
 });

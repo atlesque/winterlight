@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the networks of method "grid" as one file for the browser (src/listen/).
+"""Writes the networks of method "grid" as one file for src/listen/, in the browser or in Node.
 
     python tools/autoseq/models.py --out work/models/listen.bin
 
@@ -7,14 +7,17 @@ The file is a line of JSON (names, shapes and places) followed by 32-bit floats.
 4.0, so the file isn't in this repository; tools/pi/build.mjs puts it next to the page.
 """
 import argparse
+import collections
+import collections.abc
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import grid  # noqa: E402,F401  (makes madmom work on this Python)
+# madmom 0.16.1 predates Python 3.10.
+for name in ('MutableSequence', 'Iterable', 'Mapping', 'Sequence'):
+    if not hasattr(collections, name):
+        setattr(collections, name, getattr(collections.abc, name))
 
 GATES = ('input_gate', 'forget_gate', 'cell', 'output_gate')
 
@@ -22,7 +25,7 @@ GATES = ('input_gate', 'forget_gate', 'cell', 'output_gate')
 def filterbank(steps, size):
     """The rows of the filterbank a madmom chain uses for frames of `size` samples."""
     from madmom.audio.signal import Signal
-    x = Signal(np.zeros(size * 4, np.int16), sample_rate=grid.SR)
+    x = Signal(np.zeros(size * 4, np.int16), sample_rate=44100)
     for step in steps:
         x = step(x)
         if hasattr(x, 'filterbank'):

@@ -2,7 +2,7 @@
 
 A song (MP3, WAV, or the sound of an MP4) becomes a light sequence in two steps:
 
-1. **Analysis** (`tools/autoseq/analyze.py`, Python) listens to the song once and writes down what it does: beats, bars, sections, loudness and up to seven layers of events. It says nothing about lights, so one analysis serves every set of props.
+1. **Analysis** (`src/listen/`, JavaScript, for the song page and `tools/autoseq/listen.mjs`; two other methods in `tools/autoseq/analyze.py`, Python) listens to the song once and writes down what it does: beats, bars, sections, loudness and up to seven layers of events. It says nothing about lights, so one analysis serves every set of props.
 2. **Mapping** (`src/autoseq/`, JavaScript) puts an analysis on props. It reads the props as a list of groups, units and pixel positions, never by name, so another house needs another list and nothing else. The result has the same `pixels(t)` as the other generated sequences: it plays on the 3D model and exports to Falcon Player.
 
 For a song a guest suggests there is a page that does both steps in the browser and sends the result to the Falcon Player: [song-page.md](song-page.md).
@@ -26,7 +26,7 @@ The first three became the analyses.
 All three write the same file, so any mapping takes any of them.
 
 - **`bands`, frequency bands.** Seven bands from 30 Hz to 15 kHz, each with automatic gain. An event is a sudden rise in a band, its height the spectral centre inside the band. The beat is the steadiest pulse that most bands share. A section starts where the balance of the bands changes most.
-- **`grid`, beat grid.** madmom's recurrent network finds beats and downbeats. Everything else is read on that grid: which sixteenths the drums hit in the bars of a section (hits outside the pattern only count when they are strong, as fills), the chords snapped to beats, the bass line and the tune as the smoothest strong path through the pitches, one step per half beat. Groups of bars that sound alike get the same section letter, and a long section is cut where the song gets clearly louder or quieter.
+- **`grid`, beat grid.** madmom's recurrent network finds beats and downbeats. Everything else is read on that grid: which sixteenths the drums hit in the bars of a part (hits outside the pattern only count when they are strong, as fills), the chords snapped to beats, every sixteenth on which the low end jumps up (bass guitar and bass drum together), and the tune as the smoothest strong path through the pitches, one step per half beat. The curve of the voice says how clearly somebody sings: over a long window an instrument is a steady line in the spectrum, and a voice keeps moving. The parts of the song are described [below](#the-parts-of-a-song).
 - **`instruments`, instruments.** Works on separated stems. The drum stem gives kick, snare and cymbals; Basic Pitch turns the others into notes; guitar notes on their own above the chords are the lead, notes struck together are strums. The beat follows the drummer and the bass player. A section starts when the line-up changes.
 
 ### The file
@@ -35,12 +35,22 @@ All three write the same file, so any mapping takes any of them.
 { format: "winterlight-analysis", version: 1, method, about, source: { title, start, sha256 },
   seconds, rate: 50, tempo,
   beats:    [[time, number in the bar, strength], …],
-  sections: [{ from, to, label, energy }, …],      the same letter means the same kind of part
+  sections: [{ from, to, label, energy, level, sung }, …],      the same letter means the same kind of part
   energy:   [0 to 100, …],                         loudness between the song's own quiet and loud
   layers:   [{ role, name, weight, events: [[time, length, strength, height], …], curve: [0 to 100, …] }, …] }
 ```
 
-Roles: `pulse` (kick), `snap` (snare), `shimmer` (cymbals), `bass`, `chords`, `lead` (instrumental melody) and `voice`. An analysis leaves out what it can't hear. Height is low to high pitch within the layer. Curves have `rate` points a second.
+Roles: `pulse` (kick), `snap` (snare), `shimmer` (cymbals), `bass`, `chords`, `lead` (instrumental melody) and `voice`. An analysis leaves out what it can't hear. Height is low to high pitch within the layer. Curves have `rate` points a second. Only `grid` gives a section its `level` (how big a moment it is, 1 for the chorus) and `sung` (how much of it has singing).
+
+### The parts of a song
+
+Loudness can't tell a verse from a chorus: a record may be mastered so that both are equally loud. In "Get Lucky" they are. `src/listen/form.js` looks at how much of the spectrum is in use instead.
+
+1. **Describe every bar**: how full each of 11 frequency bands is next to that band's own loud moments, how much singing there is, and which notes.
+2. **Cut** where the bars on both sides are most alike among themselves. A cut has a price, and parts of 4, 8 or 16 bars are cheaper than others.
+3. **Group** parts that sound alike under one letter.
+4. **Find the chorus**: the fullest kind of part that comes back. The part before the chorus can be fuller still; then it always leads to the same other part, which never leads back and has more of the song.
+5. **Give every part a level** from 0 to 1 by how full it is between the song's calm parts and its chorus. What leads to a chorus gets 0.7 at most. If more than 60% of the song would be a chorus, its least full parts step back.
 
 ## Step 2: the mappings
 
@@ -64,6 +74,17 @@ Roles: `pulse` (kick), `snap` (snare), `shimmer` (cymbals), `bass`, `chords`, `l
 | `run-soft`, `run-clear`       | A new colour runs through the words, a letter every half beat      | The same two                                                    |
 | `build`                       | Whole words and every letter its own colour                        | The favourite of round 2 as it was, without the beat and white rules above |
 
+### The concert
+
+`concert` (`src/autoseq/concert.js`) is what the song page uses. It came from watching whole songs with `blocks-clear`: the letters were always lit, the bass hardly showed, and a verse looked like the chorus. The props, the colours and the pace of the band members stay. What is new:
+
+- **The level of the part decides.** Below 0.3 only the outlines for the bass, the strips for the chords and the ground strip play. More groups join one by one on the way up, and red, gold and green are kept for a level of 0.8 and more. A part that leads to a chorus grows, everything goes dark for the last two beats, and the chorus starts at once.
+- **The bass has its own light.** The outlines and the ground strip jump on every low note and die away, and everything else swells with it once a beat.
+- **The words follow the singing.** They light up letter by letter when somebody starts a line, and go dark when nobody sings. In a verse HAPPY and HOLIDAYS take turns, a line each. In a chorus both are there, except for two bars in eight in which they take turns.
+- **A player that rests is dark.**
+
+In "Get Lucky" the light of a verse went from 90% of the chorus to 20%, and the match between jumps of the low end and jumps of the light on the outlines from 0.41 to 0.68 (correlation).
+
 Shared rules (`src/autoseq/light.js`): letters stay readable, hidden spare pixels stay dark, and every sequence is brought to about the same average light. `tests/autoseq.test.js` checks that, and that the whole house flashes at most three times a second.
 
 ## A new song
@@ -72,19 +93,20 @@ Shared rules (`src/autoseq/light.js`): letters stay readable, hidden spare pixel
 # Once: Python 3.11, ffmpeg
 python3.11 -m venv work/autoseq && . work/autoseq/bin/activate
 pip install -r tools/autoseq/requirements.txt
-pip install --no-build-isolation madmom==0.16.1    # method grid
+pip install --no-build-isolation madmom==0.16.1    # the networks of method grid
 pip install --no-deps basic-pitch==0.4.0           # method instruments
+python tools/autoseq/models.py --out work/models/listen.bin
 
-# Step 1, once per song. --start and --seconds take a part of it.
+# Step 1, once per song. With analyze.py, --start and --seconds take a part of it.
+node tools/autoseq/listen.mjs song.mp3 --out song/grid.json
 python tools/autoseq/analyze.py song.mp3 --method bands --out song/bands.json
-python tools/autoseq/analyze.py song.mp3 --method grid --out song/grid.json
 python tools/autoseq/analyze.py song.mp3 --method instruments --stems stems/song --out song/instruments.json
 
-# Step 2: the Falcon Player file for our house (mappings: cast, canvas, director, build, blocks-soft, blocks-clear, run-soft, run-clear)
-node tools/autoseq/sequence.mjs song/grid.json --mapping blocks-clear --media song.mp3 --out song.fseq
+# Step 2: the Falcon Player file for our house (mappings: concert, cast, canvas, director, build, blocks-soft, blocks-clear, run-soft, run-clear)
+node tools/autoseq/sequence.mjs song/grid.json --mapping concert --media song.mp3 --out song.fseq
 ```
 
-- A song of 4:14 takes about 39 s in `grid` on four 2.3 GHz cores, with at most 2.7 GB of memory, and 9 s to put on the props and write.
+- A song of 4:14 takes about 40 s in `grid` on four 2.3 GHz cores, and 9 s to put on the props and write.
 - If madmom doesn't build, download its source package, delete the generated `.c` files in `madmom/` and install that folder: they were made for an older Python.
 - The stems are `vocals`, `drums`, `bass` and `other` (`.wav` or `.flac`), or with `guitar` and `piano` split off as well. The desktop pipeline (`docs/transcription-desktop.md`) makes them; so does `npx demucs song.wav --output stems`, about as long as the song on a laptop and about 5 GB of memory a minute of song. `--drums-midi` takes a drum transcription in place of the drum stem.
 - madmom's models are CC BY-NC-SA 4.0 and Demucs' weights are for personal and research use, so neither is in this repository. Don't commit stems or songs.
@@ -95,7 +117,7 @@ node tools/autoseq/sequence.mjs song/grid.json --mapping blocks-clear --media so
 
 ## The blind test
 
-The clip is 30 seconds of "California Lullabye" by [Josh Woodward](https://www.joshwoodward.com/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), from 3:06.74: a quiet verse, a stop, then the full band with drums, bass, rhythm guitar, lead guitar and vocals. The analyses are in `outputs/autoseq/california-lullabye/`. The clip and what they were made from:
+The clip is 30 seconds of "California Lullabye" by [Josh Woodward](https://www.joshwoodward.com/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), from 3:06.74: a quiet verse, a stop, then the full band with drums, bass, rhythm guitar, lead guitar and vocals. The analyses are in `outputs/autoseq/california-lullabye/`; `grid.json` there is from the Python version of the method, before the parts had a level. The clip and what they were made from:
 
 ```sh
 ffmpeg -ss 186.74 -t 30 -i california-lullabye.mp3 -af "afade=t=in:d=0.02,afade=t=out:st=29.5:d=0.5" -ar 44100 california-lullabye.wav
@@ -106,4 +128,4 @@ ffmpeg -i california-lullabye.wav -c:a libmp3lame -b:a 192k public/media/califor
 
 - **Round 1** (December 2026): three analyses with `cast`, `canvas` and `director`, rated by one person. Favourite: beat grid with `cast`, 4 of 5 stars. Average per mapping: `cast` 3.7, `canvas` 2.7, `director` 2.0; per analysis: instruments 3.0, bands and grid 2.7. The low scores were for speed: changes that come too fast, already in the verse. Wanted: slower light, a verse with fewer props than the chorus, whole words and colours that follow the song.
 - **Round 2** (December 2026): the beat grid with three ways to colour a slower `cast` at two speeds, and the favourite of round 1 among them, rated by the same person. Favourite: one colour to all colours at a change every other beat (`build`), 4 of 5 stars. Average per style: one colour to all colours 4.0, a white spotlight on one player 4.0, the whole house in pairs of colours 3.0. The speeds scored the same within every style. The favourite of round 1 went from 4 stars to 2. Wanted: hardly any white, a clearer answer to the beat, and letters that sometimes change one by one. Measured in the chorus, light came up 60 to 80 ms after the sound, and white was half of all light in the two styles that were not the favourite, against a fifth in `build`.
-- **Round 3** (December 2026): two ways to change letters one by one, each with a soft and a clear beat, and the favourite of round 2 among them, rated by the same person. Favourite: `blocks-clear`, 5 of 5 stars, now the default of `sequence.mjs`. `run-clear` and the favourite of round 2 also got 5. A clear beat got 5 stars both times, a soft one 4; the two ways with letters scored the same.
+- **Round 3** (December 2026): two ways to change letters one by one, each with a soft and a clear beat, and the favourite of round 2 among them, rated by the same person. Favourite: `blocks-clear`, 5 of 5 stars. `run-clear` and the favourite of round 2 also got 5. A clear beat got 5 stars both times, a soft one 4; the two ways with letters scored the same.

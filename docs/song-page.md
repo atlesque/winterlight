@@ -11,19 +11,19 @@ All computing happens in the browser of the laptop or phone that has the page op
 
 ## How it works
 
-It is the favourite of the blind test (docs/auto-sequences.md): the beat grid analysis, then the mapping `blocks-clear`.
+It is the beat grid analysis, the favourite of the blind test, and then the mapping `concert` ([auto-sequences.md](auto-sequences.md)).
 
 | Step                                     | Code                                                                                                                                      |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Page                                     | `app/pages/songs.vue`                                                                                                                     |
 | From a file to a sequence, with workers  | `src/listen/studio.js`, `src/listen/worker.js`                                                                                            |
-| Analysis, as `tools/autoseq/grid.py`     | `src/listen/index.js`: `beats.js`, `chords.js` (madmom's networks), `spectra.js` (drums and harmony), `pitch.js`, `grid.js` (the result)  |
+| Analysis                                 | `src/listen/index.js`: `beats.js`, `chords.js` (madmom's networks), `spectra.js` (drums and harmony), `pitch.js`, `singing.js`, `form.js` (verse and chorus), `grid.js` (the result) |
 | Lights                                   | `src/autoseq/`                                                                                                                            |
 | Falcon Player file                       | `src/software/frames.js` (pixels), `src/software/fseq-format.js` (the format), zstd as WebAssembly                                        |
 | Watching a file from the Pi              | `src/listen/recorded.js`                                                                                                                  |
 | Upload and queue                         | `src/listen/falcon-player.js`                                                                                                             |
 
-The analysis is plain JavaScript, because a page on plain `http` gets no WebGPU, no shared memory and no `crypto.subtle`. It gives what the Python version gives: for 12 whole songs the beats are the same but for one, and so are the calm, growing and full parts (one song: 98%). A song of 4:14 takes 30 seconds on four slow cores; Python takes 39.
+The analysis is plain JavaScript, because a page on plain `http` gets no WebGPU, no shared memory and no `crypto.subtle`. It started as a copy of a Python version, with the same beats but for one in 12 whole songs. `tools/autoseq/listen.mjs` runs it on the command line. A song of 4:14 takes about 35 seconds on four slow cores.
 
 The networks that hear beats and chords are madmom's, under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). They are not in this repository or on the public site, and neither is the page. `npm run dev` shows it at `/songs`.
 
