@@ -5,7 +5,10 @@ import { ANALYSES, CONCERT, MAPPINGS, STAGES, LETTERS, BEATS, makeSequence } fro
 import { ROLES, readAnalysis } from '../src/autoseq/analysis.js';
 import { buildRig, ownHouse } from '../src/autoseq/rig.js';
 import { castRoles } from '../src/autoseq/cast.js';
-import { looks } from '../src/autoseq/players.js';
+import { looks, swell } from '../src/autoseq/players.js';
+import { THREE, TWO, palettes } from '../src/autoseq/palettes.js';
+import { movesFor } from '../src/autoseq/moves.js';
+import { packPlan, readPlan } from '../src/autoseq/plan.js';
 import { fullness } from '../src/autoseq/stage.js';
 import { ROUND, SONG } from '../src/autoseq/round.js';
 import {
@@ -375,6 +378,113 @@ test('concert: the outlines jump on every bass note, and the house is dark just 
       assert.ok(hit > 2.5 * light(t - 0.1) && hit > 0.05, `note at ${t} s: ${light(t - 0.1)} to ${hit}`);
     }
   assert.ok(light(63.8, rig.pixels) < 0.1 * light(64.1, rig.pixels));
+});
+
+test('concert: a part that comes back has its colours back, and parts beside each other differ', () => {
+  const parts = [...'ABBCDDEFEFGGB'].map((label, i) => ({
+      label,
+      x: { A: 0, B: 0.6, C: 0, D: 0.05, E: 0.6, F: 0.5, G: 1 }[label],
+      t: i * 20,
+      end: (i + 1) * 20,
+    })),
+    given = palettes(parts, 0.8);
+  assert.equal(given.size, 7);
+  assert.equal(new Set([...given.values()].map(p => p.name)).size, 7, 'seven parts, seven looks');
+  assert.ok(THREE.some(p => p.name === given.get('G').name));
+  for (const label of 'ABCDEF') assert.ok(TWO.some(p => p.name === given.get(label).name));
+  // More parts than there are colours still gives each of them some.
+  assert.equal(
+    palettes(
+      [...'ABCDEFGHIJK'].map((label, i) => ({ label, x: 0.3, t: i, end: i + 1 })),
+      0.8,
+    ).size,
+    11,
+  );
+});
+
+test('concert: every move stays between dark and full, and moves', () => {
+  const plays = castRoles(readAnalysis(WHOLE), rig),
+    line = Array.from({ length: 9 }, (_, i) => ({ t: i, tier: 1, v: 1, h: (i % 3) / 2, i })),
+    seen = new Set();
+  for (const g of rig.groups.filter(g => !g.whole)) {
+    const moves = movesFor(g, plays.get(g));
+    assert.equal(new Set(moves.map(m => m.name)).size, moves.length);
+    for (const move of moves) {
+      seen.add(move.name);
+      const values = [];
+      for (let t = 0; t < 8; t += 0.125) {
+        const me = { line, swell: swell(t, line), hit: lag => Math.exp(-3 * ((t + 1 - lag) % 1)) },
+          bar = { k: Math.floor(t / 2), at: (t / 2) % 1 },
+          c = { x: 0.6, base: 0.1, full: t < 4 ? 0 : 1, turn: t / 8, steps: 2 * t, bar };
+        for (const p of g.pixels) values.push(move.run(p, t, me, c));
+      }
+      const least = Math.min(...values),
+        most = Math.max(...values);
+      assert.ok(least >= 0 && most <= 1.001 && most - least > 0.3, `${g.title}, ${move.name}: ${least} to ${most}`);
+    }
+  }
+  assert.ok(seen.size > 15, `${seen.size} moves`);
+});
+
+test('concert: the plan says what the lights do, also after a trip through a file', () => {
+  const s = makeSequence(WHOLE, 'concert'),
+    plan = s.plan(),
+    rgb = new Float32Array(channels);
+  assert.deepEqual(
+    plan.parts.map(p => [p.from, p.to, p.label]),
+    PARTS.map(p => [p.from, p.to, p.label]),
+  );
+  assert.deepEqual(plan.parts[0].colors, plan.parts[4].colors);
+  for (const [a, b] of [
+    [0, 2],
+    [2, 3],
+    [0, 3],
+  ])
+    assert.notDeepEqual(plan.parts[a].colors, plan.parts[b].colors);
+  assert.equal(plan.players.length, rig.groups.length);
+  plan.players.forEach(({ name, spans }, k) => {
+    const pixels = rig.groups[k].pixels;
+    assert.equal(name, rig.groups[k].title);
+    spans.forEach((span, i) => {
+      assert.ok(span.to > span.from && span.from >= (spans[i - 1]?.to ?? 0) && span.to <= LONG && span.move);
+      if (span.to - span.from < 4) return;
+      // In the middle of a span the prop has light, in the colours of the span.
+      const sum = [0, 0, 0];
+      for (let t = span.from + 1.5; t < span.to - 1.5; t += 0.1) {
+        s.pixels(t, rgb);
+        for (const p of pixels) for (let c = 0; c < 3; c++) sum[c] += rgb[p.i * 3 + c] ** 2.2;
+      }
+      const top = Math.max(...sum);
+      assert.ok(top > 0, `${name} at ${span.from} s`);
+      const strongest = sum.indexOf(top);
+      assert.ok(
+        span.colors.some(c => c[strongest] > 0.6),
+        `${name} from ${span.from} to ${span.to} s: ${sum.map(v => (v / top).toFixed(2))}`,
+      );
+    });
+  });
+  // Nobody sings in the intro, so the words have nothing there.
+  const words = plan.players[rig.groups.findIndex(g => g.whole)];
+  assert.ok(words.spans.every(p => p.from >= 15.5 && p.to <= 97) && words.spans.length > 4);
+
+  const back = readPlan(packPlan(plan)),
+    near = (a, b) => a.length === b.length && a.every((v, k) => v.every((x, c) => Math.abs(x - b[k][c]) < 0.003));
+  assert.equal(back.seconds, plan.seconds);
+  back.parts.forEach((p, i) => {
+    const { colors, ...rest } = plan.parts[i];
+    assert.ok(near(p.colors, colors));
+    assert.deepEqual({ ...p, colors: 0 }, { ...rest, colors: 0 });
+  });
+  back.players.forEach(({ name, plays, spans }, i) => {
+    const was = plan.players[i];
+    assert.deepEqual([name, plays, spans.length], [was.name, was.plays, was.spans.length]);
+    spans.forEach((p, k) => {
+      const q = was.spans[k];
+      assert.deepEqual([p.from, p.to, p.move], [q.from, q.to, q.move]);
+      assert.ok(near(p.colors, q.colors));
+    });
+  });
+  for (const text of ['', undefined, 'no plan', '{"v":2}', '{"v":1}']) assert.equal(readPlan(text), null);
 });
 
 test('the same analysis plays on other props', () => {

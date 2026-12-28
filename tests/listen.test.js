@@ -13,7 +13,8 @@ import { HITS, HOP, joinSound, samplesFor, separate } from '../src/listen/spectr
 import { connect } from '../src/listen/falcon-player.js';
 import { safeName, titleOf } from '../src/listen/song-name.js';
 import { makeSequence } from '../src/autoseq/index.js';
-import { decodeFseq, frameCount, renderSequence } from '../src/software/fseq.js';
+import { decodeFseq, encodeFseq, frameCount, renderSequence } from '../src/software/fseq.js';
+import { packPlan } from '../src/autoseq/plan.js';
 import { recorded } from '../src/listen/recorded.js';
 import { BULBS } from '../src/sequences/field.js';
 import { TOTAL_CHANNELS } from '../src/software/plan.js';
@@ -135,6 +136,11 @@ test('a verse and a chorus that are equally loud are told apart by how much of t
   assert.ok(before > verse && before <= 0.7, `before the chorus ${before}`);
   assert.ok(chorus >= 0.9 && last >= 0.9, `chorus ${chorus} and ${last}`);
   assert.equal(parts[2].kind, parts[5].kind);
+  // For the colours: the same letter for what comes back, another one for what differs. The end is too short to count.
+  assert.deepEqual(
+    parts.slice(0, 6).map(p => p.group),
+    [0, 1, 2, 0, 1, 2],
+  );
 });
 
 test('a song without a beat says so', () => {
@@ -205,6 +211,25 @@ test('a Falcon Player file shows the same on the 3D house as on the lights', asy
     sequence.pixels(1e6, new Float32Array(BULBS.length * 3));
   }
   await assert.rejects(recorded(new Uint8Array(100).buffer), /FSEQ/);
+});
+
+test('a Falcon Player file carries the plan of its lights', async () => {
+  const red = [[1, 0, 0]],
+    plan = {
+      seconds: 0.5,
+      parts: [{ from: 0, to: 0.5, label: 'A', level: 1, colors: red }],
+      players: [{ name: 'Star', plays: 'Tune', spans: [{ from: 0, to: 0.5, colors: red, move: 'With the tune' }] }],
+    },
+    frames = Array.from({ length: 20 }, () => Buffer.alloc(TOTAL_CHANNELS, 3)),
+    read = async options => {
+      const file = encodeFseq(frames, { media: 'song.mp3', ...options });
+      assert.equal(decodeFseq(file).frame(19)[5], 3);
+      return recorded(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
+    };
+  const song = await read({ plan: packPlan(plan) });
+  assert.deepEqual(song.plan, plan);
+  assert.equal(song.media, 'song.mp3');
+  assert.equal((await read({})).plan, null);
 });
 
 // A stand-in for the Falcon Player 10.5, with what a test on the real one showed: it reads a playlist's file when the

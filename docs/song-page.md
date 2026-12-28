@@ -5,6 +5,7 @@
 - **Play on the house when ready** off: the song goes to the Pi, but only plays after a tap on "Play on the house".
 - **Queue**: what plays and what waits. It is on the Pi, so the songs also play with the page closed. The cross takes a song that waits out of the queue.
 - **Songs**: every song made before. Tap it to watch it on the 3D house; the house button puts it in the queue again. The bin deletes it from the Pi: the sequence, the music and the playlist, after a yes. It says so when the song is playing or one of your own playlists uses it.
+- **Timeline**: what the lights do in the song on the 3D house. The first row has the parts: the same letter sounds alike and has the same colours and moves, and a higher part has more props. Then a row per player, with the instrument it follows, its colours and the name of its move. Click to go there. A song made before the timeline existed has none; drop it in again to get one.
 - **Other sequences**: everything else on the Pi that is for all our lights, such as the show and the idle loop, to watch on the 3D house.
 
 All computing happens in the browser of the laptop or phone that has the page open. The Pi only hands out the page's files (12 MB, of which 10 MB networks) and stores the results.
@@ -21,6 +22,7 @@ It is the beat grid analysis, the favourite of the blind test, and then the mapp
 | Lights                                   | `src/autoseq/`                                                                                                                            |
 | Falcon Player file                       | `src/software/frames.js` (pixels), `src/software/fseq-format.js` (the format), zstd as WebAssembly                                        |
 | Watching a file from the Pi              | `src/listen/recorded.js`                                                                                                                  |
+| Timeline                                 | `app/components/SongTimeline.vue`, from the plan in `src/autoseq/plan.js`                                                                 |
 | Upload and queue                         | `src/listen/falcon-player.js`                                                                                                             |
 
 The analysis is plain JavaScript, because a page on plain `http` gets no WebGPU, no shared memory and no `crypto.subtle`. It started as a copy of a Python version, with the same beats but for one in 12 whole songs. `tools/autoseq/listen.mjs` runs it on the command line. A song of 4:14 takes about 35 seconds on four slow cores.
@@ -28,6 +30,8 @@ The analysis is plain JavaScript, because a page on plain `http` gets no WebGPU,
 The networks that hear beats and chords are madmom's, under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). They are not in this repository or on the public site, and neither is the page. `npm run dev` shows it at `/songs`.
 
 The Falcon Player's web server only lets a page load things from its own address. So the page plays the song through Web Audio instead of an `<audio>` element, and its workers are files.
+
+The timeline's plan travels in the `.fseq` itself, as a variable header `wp` next to the name of the music (`mf`) and of the producer (`sp`). The Falcon Player skips headers that it doesn't know.
 
 ## The queue
 

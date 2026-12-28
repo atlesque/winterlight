@@ -116,6 +116,38 @@ function sort(parts) {
   return kinds;
 }
 
+// Which parts belong together for whoever listens, as a number per part. This is wider than a kind: a second verse with
+// one more guitar is still the verse. The two groups that are most alike join, again and again.
+const TOGETHER = 0.22,
+  INTRO = 0.35, // an opening is often the first verse before anybody sings
+  GROUPS = 7,
+  SHORT = 10; // seconds; too little of the song to be a part of its own
+function group(parts) {
+  const long = parts.filter(p => p.to - p.from >= SHORT),
+    groups = (long.length ? long : parts).map(p => [p]),
+    away = (a, b) => average(a.flatMap(p => b.map(q => apart(p.about, q.about)))),
+    join = (a, b) => groups[a].push(...groups.splice(b, 1)[0]);
+  if (groups.length > 1 && away(groups[0], groups[1]) < INTRO) join(0, 1);
+  while (groups.length > 1) {
+    let best = { far: Infinity };
+    for (let a = 0; a < groups.length; a++)
+      for (let b = a + 1; b < groups.length; b++) {
+        const far = away(groups[a], groups[b]);
+        if (far < best.far) best = { far, a, b };
+      }
+    if (best.far > TOGETHER && groups.length <= GROUPS) break;
+    join(best.a, best.b);
+  }
+  for (const p of parts)
+    if (!groups.some(g => g.includes(p))) {
+      const near = groups.map(g => away(g, [p]));
+      groups[near.indexOf(Math.min(...near))].push(p);
+    }
+  // Numbered in the order in which they are heard.
+  groups.sort((a, b) => Math.min(...a.map(p => p.i)) - Math.min(...b.map(p => p.i)));
+  groups.forEach((g, k) => g.forEach(p => (p.group = k)));
+}
+
 const MOST = 0.6;
 // How big a moment every part is in the song, from 0 to 1: the chorus is 1, whatever builds up to it stays below.
 function weigh(parts, kinds) {
@@ -173,7 +205,7 @@ function weigh(parts, kinds) {
   }
 }
 
-// The parts of a song: [{ from, to, kind, full, sung, level }]. bars are the moments its bars start.
+// The parts of a song: [{ from, to, kind, group, full, sung, level }]. bars are the moments its bars start.
 export function form(heard, bars, seconds) {
   const edges = [...bars.filter(t => t < seconds - 0.5), seconds],
     rows = describe(heard, edges),
@@ -200,5 +232,14 @@ export function form(heard, bars, seconds) {
       };
     });
   weigh(parts, sort(parts));
-  return parts.map(({ from, to, kind, full, sung, level }) => ({ from, to, kind: kind.id, full, sung, level }));
+  group(parts);
+  return parts.map(({ from, to, kind, group, full, sung, level }) => ({
+    from,
+    to,
+    kind: kind.id,
+    group,
+    full,
+    sung,
+    level,
+  }));
 }

@@ -1,3 +1,4 @@
+import { PROPS } from '../original/layout.js';
 import { OWN_CHANNELS } from '../props.js';
 import { BULBS, hash } from '../sequences/field.js';
 
@@ -32,14 +33,14 @@ function pieces(pixels) {
   });
 }
 
-// strings: [{ id, group, name, whole, pixels: [{ i, x, y, z, own }] }], in metres; i is the
+// strings: [{ id, group, title, name, whole, pixels: [{ i, x, y, z, own }] }], in metres; i is the
 // pixel's place in the output, own its colour when plainly lit, as [r, g, b] from 0 to 1.
-// whole keeps a unit's pixels alike, for props that have to stay readable, such as letters.
+// title names the whole group, for people. whole keeps a unit's pixels alike, for props that have to stay readable, such as letters.
 export function buildRig(strings, count) {
   const groups = [];
   for (const s of strings) {
     let g = groups.find(x => x.id === s.group);
-    if (!g) groups.push((g = { id: s.group, name: s.name, whole: !!s.whole, units: [] }));
+    if (!g) groups.push((g = { id: s.group, title: s.title ?? s.group, name: s.name, whole: !!s.whole, units: [] }));
     for (const part of pieces(s.pixels)) g.units.push({ string: s.id, pixels: part.map(p => ({ ...p })) });
   }
   const all = groups.flatMap(g => g.units.flatMap(u => u.pixels)),
@@ -99,6 +100,7 @@ export function ownHouse() {
   const strings = OWN_CHANNELS.map((c, channel) => ({
     id: c.id,
     group: c.kind === 'star' ? 'star' : c.prop,
+    title: c.kind === 'star' ? 'Star' : PROPS.find(g => g.id === c.prop).name,
     name: c.kind === 'star' ? 'Star' : c.name,
     whole: c.kind === 'letter',
     pixels: BULBS.filter(b => b.channel === channel && !b.hidden).map(b => ({

@@ -290,7 +290,7 @@ export function arrange({ counted, chords, drums, ringing, mel, bass, tune, note
     sections: parts.map(p => ({
       from: round(p.from, 3),
       to: round(p.to, 3),
-      label: String.fromCharCode(65 + p.kind),
+      label: String.fromCharCode(65 + p.group),
       energy: round(mean(energy, Math.floor(p.from * CURVE_RATE), Math.floor(p.to * CURVE_RATE)), 3),
       level: round(p.level, 2),
       sung: round(p.sung, 2),

@@ -48,7 +48,7 @@ Loudness can't tell a verse from a chorus: a record may be mastered so that both
 
 1. **Describe every bar**: how full each of 11 frequency bands is next to that band's own loud moments, how much singing there is, and which notes.
 2. **Cut** where the bars on both sides are most alike among themselves. A cut has a price, and parts of 4, 8 or 16 bars are cheaper than others.
-3. **Group** parts that sound alike under one letter.
+3. **Group** parts that sound alike. This happens twice: strictly for finding the chorus, and wider for the letters, where a second verse with one more guitar is still the verse. A song has seven letters at most, and a part under 10 seconds takes the letter that is nearest.
 4. **Find the chorus**: the fullest kind of part that comes back. The part before the chorus can be fuller still; then it always leads to the same other part, which never leads back and has more of the song.
 5. **Give every part a level** from 0 to 1 by how full it is between the song's calm parts and its chorus. What leads to a chorus gets 0.7 at most. If more than 60% of the song would be a chorus, its least full parts step back.
 
@@ -76,12 +76,26 @@ Loudness can't tell a verse from a chorus: a record may be mastered so that both
 
 ### The concert
 
-`concert` (`src/autoseq/concert.js`) is what the song page uses. It came from watching whole songs with `blocks-clear`: the letters were always lit, the bass hardly showed, and a verse looked like the chorus. The props, the colours and the pace of the band members stay. What is new:
+`concert` (`src/autoseq/concert.js`) is what the song page uses. It came from watching whole songs with `blocks-clear`: the letters were always lit, the bass hardly showed, and a verse looked like the chorus. The props and the pace of the band members stay. What is new:
 
-- **The level of the part decides.** Below 0.3 only the outlines for the bass, the strips for the chords and the ground strip play. More groups join one by one on the way up, and red, gold and green are kept for a level of 0.8 and more. A part that leads to a chorus grows, everything goes dark for the last two beats, and the chorus starts at once.
+- **The level of the part decides.** Below 0.3 only the outlines for the bass, the strips for the chords and the ground strip play. More groups join one by one on the way up, and three colours at once are kept for a level of 0.8 and more. A part that leads to a chorus grows, everything goes dark for the last two beats, and the chorus starts at once.
 - **The bass has its own light.** The outlines and the ground strip jump on every low note and die away, and everything else swells with it once a beat.
 - **The words follow the singing.** They light up letter by letter when somebody starts a line, and go dark when nobody sings. In a verse HAPPY and HOLIDAYS take turns, a line each. In a chorus both are there, except for two bars in eight in which they take turns.
 - **A player that rests is dark.**
+- **Every kind of part has its own colours** (`src/autoseq/palettes.js`). The calm part that lasts longest is blue and aqua, the biggest one red, gold and green. Each other letter gets the colours that differ most from the parts beside it: violet and pink, red and amber, green and lime, pink and red, teal and blue, amber and gold. A part that comes back has its colours back. Within a part the props trade its colours, every four bars in a full part and every eight in a calm one.
+- **Every kind of part has its own moves** (`src/autoseq/moves.js`), and a part of 16 bars or more goes on to other ones after eight:
+
+| Props                                      | Moves                                                                                                    |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Level strips                               | Slow wave, Running light, Filling up, From both sides, Twinkling                                         |
+| Whatever plays the bass or the low drum    | Jumping, Drawn, One by one, Round and round, all with the bass                                           |
+| Rows: candy canes, mini trees              | Taking turns or A few at a time, Rolling wave, There and back, Building up, From the middle              |
+| The tree                                   | Turning arms, Rising rings, Spiral, Strands take turns                                                   |
+| Circles, peace sign, star                  | With the tune, Sweeping round, Opening up                                                                |
+| The words, in a calm part                  | A word per line, Both words sing, Rolling letters                                                        |
+| The words, in a full part                  | Colours move along, Colours run through, Whole words change                                              |
+
+`sequence.plan()` says which part, colours and moves every player has when. `src/autoseq/plan.js` packs it into 2 to 6 kB of text for the `.fseq`, and the song page shows it as a timeline.
 
 In "Get Lucky" the light of a verse went from 90% of the chorus to 20%, and the match between jumps of the low end and jumps of the light on the outlines from 0.41 to 0.68 (correlation).
 

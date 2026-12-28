@@ -19,6 +19,7 @@ const base = useRuntimeConfig().app.baseURL;
 const STEPS = { read: 'Reading the song', listen: 'Listening', write: 'Making the lights', send: 'Sending to the Pi' };
 const viewport = ref(),
   transport = ref(),
+  timeline = ref(),
   picker = ref();
 const state = reactive({
   able: null, // true with the networks that listen, from tools/autoseq/models.py
@@ -52,7 +53,8 @@ let scene = null,
   gone = false,
   asked = 0;
 const made = shallowRef(null), // the last song made here: { name, media, audio, fseq, seconds, stored }
-  shown = shallowRef(null); // what the 3D house shows: { seconds, pixels }
+  shown = shallowRef(null), // what the 3D house shows: { seconds, pixels }
+  plan = shallowRef(null); // its parts and players, for the timeline
 const plain = name => (name.startsWith(PREFIX) ? name.slice(PREFIX.length) : name);
 const lists = computed(() => [
   { title: 'Songs', names: state.songs, playable: true },
@@ -98,9 +100,10 @@ async function watchQueue() {
   timer = setTimeout(watchQueue, 5000);
 }
 
-function show(title, sequence, sound) {
+function show(title, sequence, sound, itsPlan) {
   music.load(sound);
   shown.value = sequence;
+  plan.value = itsPlan;
   state.shown = title;
   state.seconds = sequence.seconds;
 }
@@ -114,7 +117,12 @@ async function add(file) {
     media = `${name}.${kept ? kept[1].toLowerCase() : 'wav'}`;
   made.value = null;
   try {
-    const { sound, sequence, fseq } = await makeFromSong({
+    const {
+      sound,
+      sequence,
+      fseq,
+      plan: itsPlan,
+    } = await makeFromSong({
       file,
       title: state.title,
       media,
@@ -124,7 +132,7 @@ async function add(file) {
     if (gone) return;
     made.value = { name, media, audio: kept ? file : wav(sound), fseq, seconds: sequence.seconds };
     asked++;
-    show(state.title, sequence, sound);
+    show(state.title, sequence, sound, itsPlan);
     if (state.pi) await send(state.autoplay);
   } catch (error) {
     state.problem = `${error.message.replace(/\.$/, '')}.`;
@@ -203,7 +211,7 @@ async function open(name) {
     const sequence = await recorded(await (await pi.readSequence(name)).arrayBuffer()),
       sound = sequence.media ? await readSound(await pi.readMusic(sequence.media)) : silence(sequence.seconds);
     if (gone || mine !== asked) return;
-    show(plain(name), sequence, sound);
+    show(plain(name), sequence, sound, sequence.plan);
     // On a phone the house is below the lists.
     viewport.value.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     await music.play();
@@ -256,6 +264,7 @@ useFrameLoop(stamp => {
     lastUI = stamp;
     state.time = formatTime(t);
     transport.value?.update(t, state.seconds || 1);
+    timeline.value?.update(t);
   }
 });
 usePlayerKeys({ toggle: togglePlay, timeline: () => transport.value?.timeline });
@@ -476,6 +485,8 @@ onBeforeUnmount(() => {
       </aside>
     </main>
 
+    <SongTimeline v-if="plan" ref="timeline" :plan="plan" @seek="seek" />
+
     <ShowTransport
       ref="transport"
       v-model:volume="state.volume"
@@ -692,6 +703,10 @@ onBeforeUnmount(() => {
 }
 .problem {
   color: #f0b9a5;
+}
+/* The timeline takes its room from the 3D house. */
+.songs-page:has(.song-timeline) .show-main {
+  min-height: 330px;
 }
 @media (max-width: 720px) {
   .sidebar {

@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { renderSequence, encodeFseq, DEFAULT_OPTIONS } from '../../src/software/fseq.js';
 import { makeSequence } from '../../src/autoseq/index.js';
+import { packPlan } from '../../src/autoseq/plan.js';
 
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
@@ -32,7 +33,11 @@ if (!(brightness > 0 && brightness <= 100)) throw new Error('--brightness takes 
 const file = positionals[0],
   sequence = makeSequence(JSON.parse(readFileSync(file, 'utf8')), a.mapping),
   frames = renderSequence(sequence, { gamma, brightness }),
-  fseq = encodeFseq(frames, { media: a.media, producer: 'Winterlight tools/autoseq/sequence.mjs' }),
+  fseq = encodeFseq(frames, {
+    media: a.media,
+    producer: 'Winterlight tools/autoseq/sequence.mjs',
+    plan: sequence.plan && packPlan(sequence.plan()),
+  }),
   out = a.out ?? file.replace(/(\.json)?$/, `-${a.mapping}.fseq`);
 writeFileSync(out, fseq);
 console.log(`${out}: ${frames.length} frames, ${sequence.seconds} s, ${(fseq.length / 1e6).toFixed(2)} MB`);
