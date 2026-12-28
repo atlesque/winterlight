@@ -26,7 +26,7 @@ The first three became the analyses.
 All three write the same file, so any mapping takes any of them.
 
 - **`bands`, frequency bands.** Seven bands from 30 Hz to 15 kHz, each with automatic gain. An event is a sudden rise in a band, its height the spectral centre inside the band. The beat is the steadiest pulse that most bands share. A section starts where the balance of the bands changes most.
-- **`grid`, beat grid.** madmom's recurrent network finds beats and downbeats. Everything else is read on that grid: which sixteenths the drums hit in the bars of a part (hits outside the pattern only count when they are strong, as fills), the chords snapped to beats, every sixteenth on which the low end jumps up (bass guitar and bass drum together), and the tune as the smoothest strong path through the pitches, one step per half beat. The curve of the voice says how clearly somebody sings: over a long window an instrument is a steady line in the spectrum, and a voice keeps moving. The parts of the song are described [below](#the-parts-of-a-song).
+- **`grid`, beat grid.** madmom's recurrent network finds beats and downbeats. Everything else is read on that grid: which moments of a beat the drums hit in the bars of a part (hits outside the pattern only count when they are strong, as fills), the chords snapped to beats, every moment on which the low end jumps up (bass guitar and bass drum together), and the tune as the smoothest strong path through the pitches, one step per half beat. [The beat](#the-beat), [the singing](#the-singing) and [the parts of a song](#the-parts-of-a-song) are described below.
 - **`instruments`, instruments.** Works on separated stems. The drum stem gives kick, snare and cymbals; Basic Pitch turns the others into notes; guitar notes on their own above the chords are the lead, notes struck together are strums. The beat follows the drummer and the bass player. A section starts when the line-up changes.
 
 ### The file
@@ -34,13 +34,29 @@ All three write the same file, so any mapping takes any of them.
 ```
 { format: "winterlight-analysis", version: 1, method, about, source: { title, start, sha256 },
   seconds, rate: 50, tempo,
-  beats:    [[time, number in the bar, strength], …],
+  beats:    [[time, number in the bar, strength, 3 or 4 moments in it], …],
   sections: [{ from, to, label, energy, level, sung }, …],      the same letter means the same kind of part
   energy:   [0 to 100, …],                         loudness between the song's own quiet and loud
+  race:     [0 to 100, …],                         how much the drums race
+  stops:    [[from, to], …],                       where the whole band holds still for a moment
   layers:   [{ role, name, weight, events: [[time, length, strength, height], …], curve: [0 to 100, …] }, …] }
 ```
 
-Roles: `pulse` (kick), `snap` (snare), `shimmer` (cymbals), `bass`, `chords`, `lead` (instrumental melody) and `voice`. An analysis leaves out what it can't hear. Height is low to high pitch within the layer. Curves have `rate` points a second. Only `grid` gives a section its `level` (how big a moment it is, 1 for the chorus) and `sung` (how much of it has singing).
+Roles: `pulse` (kick), `snap` (snare), `shimmer` (cymbals), `bass`, `chords`, `lead` (the tune) and `voice` (the singing). An analysis leaves out what it can't hear. Height is low to high pitch within the layer. Curves have `rate` points a second. Only `grid` gives a section its `level` (how big a moment it is, 1 for the chorus) and `sung` (how much of it has singing), and only `grid` has `race` and `stops`; a mapping does without them.
+
+### The beat
+
+`src/listen/rhythm.js` corrects what the network counted:
+
+- **A fast song counted in half its beats** gets the others too. That happens when a beat lasts more than 0.72 s and its middle is hit nearly as hard as its start. "Unleashed" by Epica went from 63 to 125 beats a minute, so its bars from 3.8 to 1.9 s.
+- **A beat has three or four moments** to hit something, whichever the drums use in the beats around it.
+- **Every part starts with a new bar**, also when the change comes halfway one.
+- **The drums race** when the bass drum or the snare has more than five strong hits a second, and the bass drum's own pattern is as dense. A beat that anybody can dance to has two to four.
+- **The band holds still** where it is 10 dB quieter than usual for 0.4 to 3 s.
+
+### The singing
+
+`src/listen/singing.js` needs no separated instruments. A singer stands in the middle of a recording, so whatever is at its sides goes first. An instrument is a steady line in the spectrum and a drum fills all of it at once, and those go next. A syllable is where the rest gets louder all at once. Compared with the separated vocals of seven songs it says rightly whether somebody sings 83% of the time, and its loudness matches theirs with a correlation of 0.76.
 
 ### The parts of a song
 
@@ -48,9 +64,10 @@ Loudness can't tell a verse from a chorus: a record may be mastered so that both
 
 1. **Describe every bar**: how full each of 11 frequency bands is next to that band's own loud moments, how much singing there is, and which notes.
 2. **Cut** where the bars on both sides are most alike among themselves. A cut has a price, and parts of 4, 8 or 16 bars are cheaper than others.
-3. **Group** parts that sound alike under one letter.
-4. **Find the chorus**: the fullest kind of part that comes back. The part before the chorus can be fuller still; then it always leads to the same other part, which never leads back and has more of the song.
-5. **Give every part a level** from 0 to 1 by how full it is between the song's calm parts and its chorus. What leads to a chorus gets 0.7 at most. If more than 60% of the song would be a chorus, its least full parts step back.
+3. **Find the beat** on which the music really changes, up to two bars from the cut: where the seconds before and after differ most, and a sudden change counts most. Bars alone put a change up to 4 s off.
+4. **Group** parts that sound alike: the two kinds that are most alike join, again and again, until the rest differs too much. A second verse with one more guitar is still the verse. A song has seven letters at most, and a part under 10 seconds takes the letter that is nearest.
+5. **Find the chorus**: the fullest kind of part that comes back. The part before the chorus can be fuller still; then it always leads to the same other part, which hardly ever leads back and has more of the song.
+6. **Give every part a level** from 0 to 1 by how full it is between the song's calm parts and its chorus. What leads to a chorus gets 0.7 at most. If more than 60% of the song would be a chorus, its least full parts step back.
 
 ## Step 2: the mappings
 
@@ -76,14 +93,34 @@ Loudness can't tell a verse from a chorus: a record may be mastered so that both
 
 ### The concert
 
-`concert` (`src/autoseq/concert.js`) is what the song page uses. It came from watching whole songs with `blocks-clear`: the letters were always lit, the bass hardly showed, and a verse looked like the chorus. The props, the colours and the pace of the band members stay. What is new:
+`concert` (`src/autoseq/concert.js`) is what the song page uses. It came from watching whole songs with `blocks-clear`: the letters were always lit, the bass hardly showed, and a verse looked like the chorus. The props and the pace of the band members stay. What is new:
 
-- **The level of the part decides.** Below 0.3 only the outlines for the bass, the strips for the chords and the ground strip play. More groups join one by one on the way up, and red, gold and green are kept for a level of 0.8 and more. A part that leads to a chorus grows, everything goes dark for the last two beats, and the chorus starts at once.
-- **The bass has its own light.** The outlines and the ground strip jump on every low note and die away, and everything else swells with it once a beat.
-- **The words follow the singing.** They light up letter by letter when somebody starts a line, and go dark when nobody sings. In a verse HAPPY and HOLIDAYS take turns, a line each. In a chorus both are there, except for two bars in eight in which they take turns.
-- **A player that rests is dark.**
+- **The level of the part decides.** Below 0.3 only the outlines for the bass, the strips for the chords, the ground strip and the circles that sing play. More groups join one by one on the way up, and three colours at once are kept for a level of 0.8 and more. A part that leads to a chorus grows, everything goes dark for the last two beats, and the chorus starts at once.
+- **The bass has its own light.** The outlines and the ground strip move with every low note and die away, and everything else swells with it once a beat.
+- **The words follow the singing.** They light up when somebody starts a line, get a push with every syllable, and go dark when nobody sings. In a chorus they stay on at a third of their light when nobody sings, and take turns for two bars in eight. The circles and the peace sign follow the syllables too, and the tune when nobody sings.
+- **A player that rests is dark**, and so is the whole house while the band holds still.
+- **A new part is there at once**: within 0.12 s for a chorus and 0.4 s for any other.
+- **Every kind of part has its own colours** (`src/autoseq/palettes.js`). The calm part that lasts longest is blue and aqua, the biggest one red, gold and green. Each other letter gets the colours that differ most from the parts beside it: violet and pink, red and amber, green and lime, pink and red, teal and blue, amber and gold. A part that comes back has its colours back. Every scene lays them on the props in another way: plain, prop by prop, in blocks that move along, or flowing over from one to the other.
 
-In "Get Lucky" the light of a verse went from 90% of the chorus to 20%, and the match between jumps of the low end and jumps of the light on the outlines from 0.41 to 0.68 (correlation).
+**Speed.** Light moves in steps, always in time with the beat. A step takes about 1.2 s in a calm part, 1 s in one that builds up and half a second in a full one: a beat, or half, two or four of them, so it doesn't matter how fast the song was counted. Where the drums race every step is a hit, two to four a beat, and many props go one place on with every hit of the bass drum. What makes it quick is light that travels; no prop flashes more than about four times a second, and the whole house never more than three.
+
+**Scenes.** A part has scenes of about 16 s when it is calm, 12 s when it builds up, 8 s when it is full and 6 s where the drums race, in whole bars. Every scene has other moves (`src/autoseq/moves.js`), and no prop makes one again within four scenes. In every second scene of a full part, and every fourth of another, the whole house moves as one picture. There are about 90 moves, and a song uses 50 to 80 of them:
+
+| Props                              | Moves                                                                                                                                                                                                      |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Level strips                       | Slow wave, Running light, Filling up, From both sides, Every other piece, Twinkling, Comet, Ripples from the middle, Pieces at random, Two lights that cross, Marching dots, Tide, Breathing                 |
+| Whatever plays the bass or low drum | Jumping, Drawn, One by one, Round and round, Left and right, Dashes, Growing, Drawn from both ends, Rolling over the front, all with the bass                                                             |
+| Rows: candy canes, mini trees      | Taking turns or A few at a time, Rolling wave, There and back, Building up, From the middle, Every other one, Any of them, Two by two, From both ends, Comet, Tide                                          |
+| The tree                           | Turning arms, Rising rings, Spiral, Strands take turns, As high as the tune, Snowfall, Falling rings, Fan, Double spiral, Lighthouse, Twinkling, Filling from below                                         |
+| Circles, peace sign, star          | With the tune, Sweeping round, Opening up, Two hands, Half and half, Drawn round, Filling up, Twinkling, Three turning lights                                                                               |
+| The whole house                    | Wave from left to right, Rings from the middle, Left answers right, Falling light, Curtain, Fireworks, Rising light, Searchlights, Patchwork, Slanting wave, High answers low, Big fan                       |
+| Where the drums race               | Racing with the drums, A piece or One for every kick, Kicks from the middle or both ends, Fast comet, Fast wave, Racing round, Dashes, Spinning, Strands race, Rings shoot up, Two fast hands                |
+| The words, in a calm part          | A word per line, Both words sing, Rolling letters, Letter by letter, From the middle                                                                                                                       |
+| The words, in a full part          | Colours move along, Colours run through, Whole words change, Every other letter, Colours from the middle                                                                                                   |
+
+`sequence.plan()` says which part, colours and moves every player has when. `src/autoseq/plan.js` packs it into 4 to 10 kB of text for the `.fseq`, and the song page shows it as a timeline.
+
+In "Get Lucky" a verse has a third of the light of the chorus; with `blocks-clear` that was 90%.
 
 Shared rules (`src/autoseq/light.js`): lit letters stay readable, hidden spare pixels stay dark, and every sequence is brought to about the same average light. `tests/autoseq.test.js` checks that, and that the whole house flashes at most three times a second.
 

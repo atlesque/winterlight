@@ -1,71 +1,148 @@
-import { sequence, glow, clamp, smooth, mix } from './light.js';
-import { WHITE, SKY } from './light.js';
+import { sequence, glow, clamp, smooth, mix, WHITE } from './light.js';
 import { castRoles } from './cast.js';
 import { lastAt } from './analysis.js';
 import { fullness } from './stage.js';
-import { DRUMS, FESTIVE, PLAY, colorOf, cross, even, paced, swell, wordsOf } from './players.js';
+import { DRUMS, colorOf, cross, even, looks, paced, swell, wordsOf } from './players.js';
+import { CALM_WORDS, FULL_WORDS, TOGETHER, movesFor } from './moves.js';
+import { palettes } from './palettes.js';
 
-// Mapping "concert": the band members of stage.js for whole songs, with more dark. It follows three things:
+// Mapping "concert": the band members of stage.js for whole songs, with more dark. It follows six things:
+//   - Which part it is (the analysis' label). Parts that sound alike share their colours (palettes.js); a part that
+//     differs gets others.
 //   - How big a moment the part is (the analysis' level). Few props and little light in a verse, one group more at a
-//     time while it builds up, and all of it only in the chorus. A verse that is its intro with singing on top looks
-//     like that intro, with the words on top.
+//     time while it builds up, and all of it only in the chorus.
 //   - The low end. The large outlines jump on every bass note, and the house swells along.
-//   - The singing. The words light up while somebody sings and go dark when nobody does.
+//   - The singing. The words light up while somebody sings and move with every syllable, and so do a few other props.
+//   - How fast the drums go. The light moves in steps of about a second in a quiet part and half a second in a full one,
+//     always in time, and with every hit where the drums race.
+//   - Where the whole band holds still. Then the house does too.
+// Every part has several scenes, each with other moves (moves.js); in some of them the whole house moves as one.
 // A player that rests leaves its props dark. For the rest the rules of stage.js hold: soft on the beat, letters
-// readable as whole words, little white, and colours that belong to the part.
+// readable as whole words and little white.
+//
+// Next to the pixels it gives its plan: which part, colours and moves every player has when, for the timeline.
 
-// Plain blue is so dark that a quiet part would hardly show on the outlines.
-const BLUE = [0.16, 0.46, 1],
-  AQUA = [0.1, 0.8, 0.95],
-  SHOWTIME = 0.8, // the level from which a part gets everything
+const SHOWTIME = 0.8, // the level from which a part gets everything
   LIFT = 0.25; // how much more level makes an entrance
 // From which level a role plays along, and how much later each next group with the same role does.
-const JOINS = { bass: 0, chords: 0, pulse: 0.15, lead: 0.28, voice: 0.28, snap: 0.5, shimmer: 0.6 },
+const JOINS = { bass: 0, chords: 0, voice: 0.1, pulse: 0.15, lead: 0.28, snap: 0.5, shimmer: 0.6 },
   LATER = 0.22;
-const HOLD = { melody: [4, 4, 2], drums: [2, 1, 1] }, // beats
+const HOLD = { melody: [2, 2, 1], drums: [2, 1, 1] }, // beats
   JUMP = 0.05; // seconds a bass note takes to come up
 // The light of a full part, averaged over every pixel, as light.js counts it.
 const BRIGHT = 0.24;
 
-const scene = (tier, turn) =>
-  tier === 2
-    ? { each: FESTIVE, turn, letters: FESTIVE.map(even) }
-    : tier === 1
-      ? { low: BLUE, high: AQUA, words: [AQUA, AQUA] }
-      : { low: BLUE, high: SKY, words: [SKY, SKY] };
+// How long a step of the light takes, in seconds: for a quiet, a growing and a full part.
+const STEPS = [1.2, 0.95, 0.52],
+  // How long a scene lasts, about, and where the drums race.
+  SCENES = [16, 12, 8],
+  FAST = 6;
+// The options nearest to a length.
+const nearest = (options, wanted, size = 1) =>
+  options.reduce((a, b) => (Math.abs(Math.log((b * size) / wanted)) < Math.abs(Math.log((a * size) / wanted)) ? b : a));
 
-// The plan: what every part gets, when the level moves, and when colours change.
-function plan(analysis, early) {
-  const { sections, bars } = analysis,
-    guess = fullness(sections);
-  const parts = sections.map((s, i) => {
-    const x = s.level ?? guess[i];
-    return { t: s.t, end: s.to, x, tier: x < 0.2 ? 0 : x < SHOWTIME ? 1 : 2 };
-  });
+// The parts of the song: how big each is, and how it starts and ends.
+function partsOf(analysis, early) {
+  const guess = fullness(analysis.sections),
+    parts = analysis.sections.map((s, i) => {
+      const x = s.level ?? guess[i];
+      return { t: s.t, end: s.to, x, label: s.label, tier: x < 0.2 ? 0 : x < SHOWTIME ? 1 : 2 };
+    });
   parts.forEach((p, i) => {
     p.before = parts[i - 1];
     p.next = parts[i + 1];
     p.rise = i ? p.x - parts[i - 1].x : 0;
-    // The chorus is there at once; anything smaller takes its time.
     p.enters = p.tier === 2 && p.rise > LIFT;
-    if (p.enters) p.t -= early;
+    // A light that comes up takes a moment, so it starts a little before the change.
+    if (i) p.t -= early;
     // A part that leads to a chorus grows towards it.
     p.grows = p.tier === 1 && p.next?.tier === 2 && p.x > 0.45;
   });
-  // Parts of the same tier in a row keep their colours, and a full stretch changes them every four bars.
-  const scenes = [],
-    stretches = parts.filter(p => p.before?.tier !== p.tier);
-  stretches.forEach((p, i) => {
-    const end = stretches[i + 1]?.t ?? analysis.seconds,
-      first = Math.max(0, lastAt(bars, p.t + 0.35)),
-      colours = turn => ({ ...scene(p.tier, turn), first: bars[first].first, until: end });
-    for (const q of parts) if (q.t >= p.t && q.t < end) q.first = first;
-    scenes.push({ t: p.t, fade: p.enters ? 0.18 : p.before?.tier === 2 ? 0.7 : 1.4, ...colours(0) });
-    if (p.tier === 2)
-      for (let k = first + 4; bars[k]?.t < end - 0.7; k += 4)
-        scenes.push({ t: bars[k].t - early, fade: 0.5, ...colours((k - first) / 4) });
+  return parts;
+}
+
+// Which bars have racing drums. It takes more to start than to go on, and one bar on its own doesn't count.
+function racingBars(analysis, parts) {
+  const { bars } = analysis;
+  let on = false;
+  const fast = bars.map(b => {
+    let v = 0;
+    for (let k = 0; k < 8; k++) v += analysis.race(b.t + ((k + 0.5) * (b.end - b.t)) / 8) / 8;
+    on = v > (on ? 0.25 : 0.45) && parts[Math.max(0, lastAt(parts, b.t + 0.05))].tier > 0;
+    return on ? v : 0;
   });
-  return { parts, scenes };
+  return fast.map((v, k) => (fast[k - 1] || fast[k + 1] ? v : 0));
+}
+
+// Time in steps: { flow, glide } at t. flow goes on evenly, and glide moves on every step and then waits for the next.
+function stepper(analysis, parts, fast) {
+  const { beats, bars } = analysis;
+  let sum = 0;
+  const rows = beats.map((b, k) => {
+    const long = (beats[k + 1]?.t ?? analysis.seconds) - b.t,
+      { tier } = parts[Math.max(0, lastAt(parts, b.t + 0.05))],
+      race = fast[Math.max(0, lastAt(bars, b.t + 0.05))],
+      by = race
+        ? race > 0.8 && long / b.parts > 0.1
+          ? b.parts
+          : 2
+        : 1 / nearest([0.5, 1, 2, 4], STEPS[tier], Math.max(0.1, long)),
+      row = { t: b.t, from: sum, by, long: Math.max(0.05, long) };
+    sum += by;
+    return row;
+  });
+  return t => {
+    const { t: start, from, by, long } = rows[Math.max(0, lastAt(rows, t))],
+      done = clamp((t - start) / long),
+      inside = by > 1 ? done * by : done,
+      whole = Math.floor(inside),
+      size = by > 1 ? 1 : by;
+    return { flow: from + by * done, glide: from + size * (whole + smooth((inside - whole) / 0.6)) };
+  };
+}
+
+// The scenes: each has its own colours, or the same ones the other way round, and its own moves.
+function scenesOf(analysis, parts, fast) {
+  const { bars } = analysis,
+    colours = palettes(parts, SHOWTIME),
+    usual = analysis.seconds / bars.length,
+    seen = new Map(),
+    scenes = [];
+  let together = 0;
+  for (const p of parts) {
+    const { colors, order } = colours.get(p.label),
+      first = Math.max(0, lastAt(bars, p.t + 0.35)),
+      length = b => nearest([1, 2, 4, 8, 16], fast[b] ? FAST : SCENES[p.tier], usual),
+      starts = [first];
+    p.first = first;
+    for (let b = first + 1; bars[b]?.t < p.end - 0.7; b++) {
+      const from = starts.at(-1),
+        turned = !fast[b] !== !fast[from];
+      // The last scene of a part isn't a short one.
+      if (turned || (b - from >= length(from) && p.end - bars[b].t > 0.5 * length(from) * usual)) starts.push(b);
+    }
+    starts.forEach((bar, k) => {
+      const nth = seen.get(p.label) ?? 0,
+        race = fast[bar] > 0,
+        every = race ? 3 : p.tier === 2 ? 2 : 4;
+      seen.set(p.label, nth + 1);
+      scenes.push({
+        t: k ? bars[bar].t - 0.07 : p.t,
+        // A new part is there at once; within a part the light goes over more slowly.
+        fade: k ? (race ? 0.25 : p.tier === 2 ? 0.4 : 0.9) : p.enters ? 0.12 : p.tier === 2 ? 0.25 : 0.4,
+        tier: p.tier,
+        colors,
+        order,
+        nth,
+        race,
+        together: p.tier && nth % every === every - 1 ? TOGETHER[together++ % TOGETHER.length] : null,
+        first: bars[bar].first,
+        moves: new Map(), // per group
+      });
+    });
+  }
+  scenes.forEach((s, k) => (s.until = scenes[k + 1]?.t ?? analysis.seconds));
+  return scenes;
 }
 
 // The bass, thinned out to its strongest note per beat, or per half beat in a full part that isn't fast.
@@ -143,10 +220,35 @@ function follow(analysis) {
   };
 }
 
+// What a light can't show is left out: hits or syllables closer together than this count as one, as strong as the
+// strongest of them.
+const GAP = 0.32; // seconds
+function spaced(events) {
+  const out = [];
+  for (const e of events) {
+    const last = out.at(-1);
+    if (!last || e.t - last.t >= GAP) out.push({ ...e });
+    else if (e.v > last.v) Object.assign(last, { v: e.v, h: e.h });
+  }
+  return out;
+}
+
+// The syllables, and the tune where nobody sings.
+const sungLine = (analysis, singing, tune) =>
+  spaced(
+    [
+      ...(analysis.layer('voice')?.events ?? []).map(e => ({ ...e, t: e.t - 0.06 })),
+      ...tune.filter(e => singing.light(e.t + 0.1) < 0.3),
+    ].sort((a, b) => a.t - b.t),
+  ).map(({ t, v, h }, i) => ({ t, v, h, i, tier: 2 }));
+
 export function concert(analysis, rig) {
   // A light that comes up takes a moment. It starts that much sooner, so it is there on the note.
   const early = 0.7,
-    { parts, scenes } = plan(analysis, 0.1 * early),
+    parts = partsOf(analysis, 0.1 * early),
+    fast = racingBars(analysis, parts),
+    scenes = scenesOf(analysis, parts, fast),
+    stepsAt = stepper(analysis, parts, fast),
     beat = 60 / analysis.tempo,
     // The first bar of a song can be a short one.
     perBar = Math.max(...analysis.bars.map(b => b.beats)),
@@ -162,21 +264,34 @@ export function concert(analysis, rig) {
       ]),
     ),
     playing = Object.fromEntries(analysis.layers.map(l => [l.role, spells(l, bar)]));
+  // Whoever sings also plays the tune where nobody does.
+  if (lines.lead && lines.voice) {
+    lines.voice = sungLine(analysis, singing, lines.lead);
+    playing.voice = spells({ events: lines.voice.map(e => ({ ...e, d: 0.3 })) }, bar);
+  }
+  const kicks = (analysis.layer('pulse')?.events ?? []).filter(e => e.v > 0.4).map(e => ({ t: e.t - 0.03 }));
 
   const count = {},
+    lists = new Map(), // who shares a list of moves
     infos = new Map(
       rig.groups.map(g => {
         const role = roles.get(g),
           words = g.whole ? wordsOf(g) : null,
           // The words don't take a place in the queue: they come and go with the singing.
-          rank = words ? 0 : (count[role] = (count[role] ?? -1) + 1);
+          rank = words ? 0 : (count[role] = (count[role] ?? -1) + 1),
+          moves = movesFor(g, role),
+          nth = lists.get(moves.own) ?? 0;
+        if (!words) lists.set(moves.own, nth + 1);
         return [
           g,
           {
             role,
             line: lines[role],
-            join: words ? 0 : JOINS[role] + LATER * (role === 'voice' ? Math.max(0, rank - 1) : rank),
+            join: words ? 0 : JOINS[role] + LATER * rank,
             deep: ['pulse', 'bass', 'chords'].includes(role),
+            low: role === 'bass' || role === 'pulse',
+            moves,
+            nth,
             drum: DRUMS.includes(role) ? 1 : 0,
             hits: ['snap', 'shimmer'].includes(role) ? 'snap' : 'low',
             color: colorOf(g),
@@ -186,9 +301,28 @@ export function concert(analysis, rig) {
       }),
     );
 
+  // The song's own look starts with the plainest move of every player, and every scene goes one move on. Two groups
+  // with the same moves make the same one in every other scene, and no group makes one again within four scenes. The
+  // bass keeps its outlines, whatever the rest does.
+  for (const [g, { moves, nth: mine, role }] of infos) {
+    const made = [];
+    for (const { order, nth, race, together, moves: chosen } of scenes) {
+      const list = race && kicks.length ? moves.race : moves.own,
+        first = 2 * order + nth + (nth % 2 ? 3 * mine : 0),
+        recent = made.slice(-Math.min(3, list.length - 1)),
+        fresh = list.map((_, k) => list[(first + k) % list.length]).find(m => !recent.includes(m)),
+        move = together && role !== 'bass' ? together : fresh;
+      chosen.set(g, move);
+      made.push(move);
+    }
+  }
+  const wordsIn = ({ tier, order, nth }) => (order + nth) % (tier === 2 ? FULL_WORDS : CALM_WORDS).length,
+    // How the colours of a scene lie on the props: see tint().
+    laidIn = ({ nth }) => nth % 4;
+
   // What everything swells with, once a beat: the low end, or the snare for the high drums.
   const beats = analysis.beats.map(b => ({ t: b.t - JUMP, v: 0.4 + 0.6 * b.v })),
-    snares = (analysis.layer('snap')?.events ?? []).filter(e => e.v > 0.55),
+    snares = spaced((analysis.layer('snap')?.events ?? []).filter(e => e.v > 0.55)),
     hits = {
       low: analysis.layer('bass') ? bassLine(analysis, parts, false) : beats,
       snap: snares.length ? snares.map(e => ({ t: e.t - JUMP, v: 0.4 + 0.6 * e.v })) : beats,
@@ -203,20 +337,16 @@ export function concert(analysis, rig) {
     return v;
   };
 
-  // The turning of round props: a step on every beat, small in a calm part and larger in a full one.
-  let turned = 0;
-  const turns = analysis.beats.map((b, k) => {
-    const tier = parts[Math.max(0, lastAt(parts, b.t + 0.05))].tier,
-      by = [0.06, 0.125, 0.5][tier] / analysis.barAt(b.t + 0.01).beats,
-      from = turned,
-      next = analysis.beats[k + 1]?.t ?? analysis.seconds;
-    turned += by;
-    return { t: b.t, from, by, long: (next - b.t) * (tier === 2 ? 0.25 : 1) };
-  });
-
-  // The letters' colours in a full part, in beats from its start: two bars of whole words, then two bars in which
-  // colours move along, one letter further on every beat.
-  const letterColor = (n, k, word) => {
+  // The letters' colours in a full part, n beats from its start. As in FULL_WORDS: two bars of whole words and then two
+  // bars in which colours move along, one letter further on every beat; a new colour that runs through the words, two
+  // letters a beat; whole words that change with every bar; every other letter, trading places with every bar; or a new
+  // colour that opens from the middle of the words.
+  const half = Math.max(0, ...rig.groups.filter(g => g.whole).map(g => (g.count - 1) / 2));
+  const letterColor = (n, k, word, way) => {
+    if (way === 1) return Math.floor((2 * n - k) / 14) + 3;
+    if (way === 2) return Math.floor(n / perBar) + word;
+    if (way === 3) return Math.floor(n / perBar) + (k % 2);
+    if (way === 4) return Math.floor((1.5 * n - Math.abs(k - half)) / 8) + 3;
     const phrase = 2 * perBar,
       block = Math.max(0, Math.floor(n / phrase));
     return block % 2 ? Math.floor((k - (n - block * phrase)) / 3) : block / 2 + word;
@@ -226,11 +356,21 @@ export function concert(analysis, rig) {
   const levelOf = (p, t) => {
     const from = p.before ? (p.before.grows ? SHOWTIME : p.before.x) : p.x,
       top = p.grows ? mix(Math.min(p.x, 0.5), SHOWTIME - 0.02, clamp((t - p.t) / (p.end - p.t))) : p.x;
-    return mix(from, top, smooth((t - p.t) / (p.enters ? 0.15 : p.before?.tier === 2 ? 0.7 : 1.4)));
+    return mix(from, top, smooth((t - p.t) / (p.enters ? 0.12 : 0.4)));
   };
 
+  // A group is in or out; only for a moment, while the level moves past it, it is in between.
+  const presence = (info, x, t) => smooth((x - info.join + 0.0101) / 0.01) * present(t, playing[info.role]);
+
+  // How much light is left where the whole band holds still.
+  const { stops } = analysis,
+    held = t => {
+      const s = stops[lastAt(stops, t)];
+      return s && t < s.end ? 1 - 0.93 * smooth((t - s.t) / 0.12) * (1 - smooth((t - s.end + JUMP) / JUMP)) : 1;
+    };
+
   const loud = parts.filter(p => p.tier === 2);
-  return sequence(
+  const made = sequence(
     analysis,
     rig,
     t => {
@@ -238,88 +378,125 @@ export function concert(analysis, rig) {
         x = levelOf(part, t),
         full = smooth((x - 0.7) / 0.2),
         // The band holds its breath for the last beats before a chorus, words and all.
-        wait = Math.min(2 * beat, 1.4),
+        wait = Math.min(2 * beat, 1.1),
         breath = part.next?.enters ? smooth((t - (part.next.t - wait)) / (wait * 0.5)) : 0,
-        // The first beats of a chorus are its brightest.
-        burst = part.enters ? Math.exp(-Math.max(0, t - part.t) / (2 * bar)) : 0;
+        // The first beats of a full part are its brightest.
+        burst = part.tier === 2 ? (part.enters ? 1 : 0.6) * Math.exp(-Math.max(0, t - part.t) / (2 * bar)) : 0;
       const s = Math.max(0, lastAt(scenes, t)),
         scene = scenes[s],
         old = scenes[s - 1] ?? scene;
-      const at = turns[Math.max(0, lastAt(turns, t + 0.06))],
-        turn = at.from + at.by * smooth((t + 0.06 - at.t) / at.long),
+      const { flow, glide } = stepsAt(t + 0.05),
+        since = ({ t: from }) => {
+          const start = stepsAt(Math.max(0, from + 0.12)).flow;
+          return { steps: glide - Math.floor(start + 0.01), flow: flow - start, turn: flow / 12 };
+        },
         b = Math.max(0, lastAt(analysis.bars, t)),
+        n = lastAt(kicks, t),
+        kick = { n, since: n < 0 ? 9 : t - kicks[n].t },
         thump = jump(t, hits.low, 0.32 * Math.min(1.2, beat / 0.5)),
         snare = jump(t, hits.snap, 0.3),
-        strength = (0.74 + 0.05 * x + 0.13 * full + 0.08 * burst) * (1 - 0.75 * breath);
+        strength = (0.74 + 0.05 * x + 0.13 * full + 0.08 * burst) * (1 - 0.75 * breath) * (part.tier ? held(t) : 1);
+      const ways = { now: since(scene), was: since(old) };
       const now = new Map();
       for (const [g, info] of infos) {
-        const on = info.words ? 1 : smooth((x - info.join + 0.06) / 0.08) * present(t, playing[info.role]);
-        now.set(g, { ...info, on, swell: on > 0 ? swell(t, info.line) : null });
+        const on = info.words ? 1 : presence(info, x, t),
+          first = info.low && on > 0 ? jump(t, info.line, 0.3) : 0,
+          base = info.low ? mix(0.2, 0.26, x) : mix(0.3, info.drum ? 0.4 : 0.34, x);
+        now.set(g, {
+          ...info,
+          on,
+          swell: on > 0 ? swell(t, info.line) : null,
+          hit: lag => (lag ? jump(t - lag, info.line, 0.3) : first),
+          kick,
+          move: scene.moves.get(g),
+          before: old.moves.get(g),
+          at: { x, base, ...ways.now },
+          was: { x, base, ...ways.was },
+        });
       }
 
-      // The words. In a quiet part one of them lights up with a line of the song and the other waits, dim; when
-      // nobody sings both go dark. While a part builds up they come together, and in a full one they stay, taking
-      // turns for two bars out of eight.
+      // The words. In a quiet part they light up with a line of the song, in one of several ways, and go dark when
+      // nobody sings. In a full part they stay, dim while nobody sings, and take turns for two bars out of eight.
       const sung = singing.light(t),
-        { k: line, since } = singing.turn(t),
-        inside = b - part.first;
-      const wordLight = (word, place, count) => {
+        { k: line, since: sungFor } = singing.turn(t),
+        said = lines.voice ? jump(t, lines.voice, 0.24) : 0,
+        inside = b - part.first,
+        way = part.tier === 2 ? 0 : wordsIn(scene);
+      const wordLight = (word, place, count, letter, letters) => {
         const mine = k => (count < 2 || k % count === word ? 1 : 0),
-          opened = smooth((since - place * 0.05) / 0.25),
-          front = mix(mine(line + count - 1), mine(line), opened),
-          quiet = sung * mix(0.8, 0.9, x) * mix(0.2, 1, front),
-          both = mix(quiet, Math.max(quiet, 0.35 + 0.55 * sung), smooth((x - 0.5) / 0.25)),
+          opened = smooth((sungFor - place * 0.05) / 0.25),
+          open = far => smooth((sungFor / 0.09 - far) / 1.5),
+          front = [
+            () => mix(mine(line + count - 1), mine(line), opened),
+            () => 1,
+            () => 0.8 + 0.2 * Math.cos(2 * Math.PI * (letter / 7 - ways.now.steps / 4)),
+            () => open(letter),
+            () => open(Math.abs(letter - (letters - 1) / 2) * 1.6),
+          ][way](),
+          // Every syllable gives a little push.
+          push = 0.62 + 0.38 * said,
+          quiet = sung * mix(0.85, 0.95, x) * mix(0.2, 1, front) * push,
+          both = mix(quiet, Math.max(quiet, 0.3 + 0.6 * sung * push), smooth((x - 0.5) / 0.25)),
           alternate = part.tier === 2 && inside % 8 >= 4 && inside % 8 < 6 ? 1 - mine(inside) : 0,
-          bold = (1 - 0.8 * alternate * smooth((t - analysis.bars[b].t) / 0.2)) * (0.68 + 0.32 * thump);
+          bold =
+            (1 - 0.8 * alternate * smooth((t - analysis.bars[b].t) / 0.2)) *
+            mix(0.3 + 0.2 * thump, 0.52 + 0.48 * said, sung);
         return mix(both, bold, full);
       };
 
       const tint = (scene, p, me) => {
-        if (scene.words && me.words) return scene.words[me.words.get(p.unit).word % scene.words.length];
-        if (scene.letters && me.words) {
+        const { tier, nth, colors } = scene,
+          [low, high] = nth % 2 ? [colors[1], colors[0]] : colors;
+        if (me.words && tier < 2) return lighter(colors);
+        if (me.words) {
           const { first } = scene,
+            way = wordsIn(scene),
             until = Math.min(t, scene.until - 0.1) + 0.06,
             k = Math.max(first, lastAt(analysis.beats, until)),
             { word } = me.words.get(p.unit),
-            color = n => scene.letters[((letterColor(n, p.unit.k, word) % 3) + 3) % 3];
+            color = n => even(colors[((letterColor(n, p.unit.k, word, way) % 3) + 3) % 3]);
           return cross(
             color(Math.max(0, k - first - 1)),
             color(k - first),
             smooth((until - analysis.beats[k].t) / (0.25 * beat)),
           );
         }
-        if (scene.each) return scene.each[(me.color + 2 * scene.turn) % 3];
-        // Long strings carry both colours, a few pixels of the other between their own.
-        const main = me.deep ? scene.low : scene.high,
-          other = me.deep ? scene.high : scene.low;
-        return p.k % 4 === 3 ? other : main;
+        // A scene lays its colours in one of four ways: plain, prop by prop, in blocks that move along, or flowing over
+        // from one to the other. Plain is one colour in a full part, and otherwise a few pixels of the other between.
+        const laid = laidIn(scene),
+          own = tier === 2 ? colors[(me.color + 2 * nth) % 3] : me.deep ? low : high,
+          other = tier === 2 ? colors[(me.color + 2 * nth + 1) % 3] : me.deep ? high : low,
+          { flow } = scene === old ? ways.was : ways.now,
+          along = p.group.count > 4 ? (p.unit.k + p.s) / p.group.count : p.s;
+        if (laid === 1) return (p.group.count > 1 ? p.unit.k : Math.floor(p.s * 4)) % 2 ? other : own;
+        if (laid === 2) return Math.floor(along * 8 - flow / 4 + 64) % 2 ? other : own;
+        if (laid === 3) return cross(own, other, smooth(0.5 + 0.9 * Math.cos(2 * Math.PI * (p.u * 1.3 - flow / 16))));
+        return tier < 2 && p.k % 4 === 3 ? other : own;
       };
 
       return (p, out) => {
         const g = p.group,
           me = now.get(g);
         if (me.on <= 0.003) return;
+        // New colours and moves open from the middle of the house to its sides.
+        const ready = smooth((t - scene.t - Math.abs(p.u - 0.5) * (scene.fade > 0.5 ? 0.7 : 0.2)) / scene.fade);
         let level;
         if (g.whole) {
           const { word, place, count } = me.words.get(p.unit);
-          level = wordLight(word, place, count);
+          level = wordLight(word, place, count, p.unit.k, g.count);
         } else {
-          const low = me.role === 'bass' || me.role === 'pulse',
-            base = low ? mix(0.2, 0.26, x) : mix(0.3, me.drum ? 0.4 : 0.34, x);
-          level = low
-            ? base + (1 - base) * outline(p, me, jump(t, me.line, 0.3))
-            : PLAY[g.round ? 'round' : me.role](p, t, me, { x, base, full, turn });
+          const same = me.move === me.before;
+          level = ready > 0 || same ? me.move.run(p, t, me, me.at) : 0;
+          if (ready < 1 && !same) level = mix(me.before.run(p, t, me, me.was), level, ready);
           // Everything swells with the low end, more so as the part is bigger.
-          if (!low) level *= 1 - mix(0.2, 0.45, x) * (1 - (me.hits === 'low' ? thump : snare));
+          if (!me.low && !scene.race) level *= 1 - mix(0.2, 0.45, x) * (1 - (me.hits === 'low' ? thump : snare));
         }
-        // New colours open from the middle of the house to its sides.
-        const ready = smooth((t - scene.t - Math.abs(p.u - 0.5) * (scene.fade > 1 ? 1 : 0.7)) / scene.fade),
-          color =
-            ready >= 1
-              ? tint(scene, p, me)
-              : ready <= 0
-                ? tint(old, p, me)
-                : cross(tint(old, p, me), tint(scene, p, me), ready);
+        const color =
+          ready >= 1
+            ? tint(scene, p, me)
+            : ready <= 0
+              ? tint(old, p, me)
+              : cross(tint(old, p, me), tint(scene, p, me), ready);
         glow(out, color, Math.min(1, me.on * strength * level));
         // In a full part single pixels glint now and then, each in its own time.
         if (full > 0 && !g.whole && p.r3 < 0.05) {
@@ -331,13 +508,66 @@ export function concert(analysis, rig) {
     // Quiet parts are meant to be darker, so only the full ones count for how bright the whole is.
     loud.length ? { even: BRIGHT, during: loud } : {},
   );
-}
 
-// A low note lights all its props at once, and in a group of a few large ones that of its pitch the most.
-function outline(p, me, hit) {
-  const n = p.group.count > 4 ? 1 : p.group.count,
-    { e, last, move } = me.swell;
-  if (!e) return 0;
-  const mine = h => (Math.min(n - 1, Math.floor(h * n)) === p.unit.k ? 1 : 0.7);
-  return hit * (n > 1 ? mix(mine(last?.h ?? e.h), mine(e.h), move) : 1);
+  // What every player does when, in quarters of a second: where it plays along, with which colours and move.
+  const spans = (g, info) => {
+    const out = [];
+    for (let t = 0; t < analysis.seconds; t += LOOK) {
+      const part = parts[Math.max(0, lastAt(parts, t))],
+        k = Math.max(0, lastAt(scenes, t)),
+        scene = scenes[k],
+        there = info.words ? part.tier === 2 || singing.light(t) > 0.3 : presence(info, levelOf(part, t), t) > 0.4;
+      if (!there) continue;
+      const last = out.at(-1);
+      // The words come and go with every line; a moment without them isn't a rest.
+      if (last?.k === k && t - last.to < (info.words ? 2 : 1)) {
+        last.to = t + LOOK;
+        continue;
+      }
+      const { tier, nth, colors } = scene,
+        two = nth % 2 ? [colors[1], colors[0]] : colors,
+        own = colors[(info.color + 2 * nth) % 3],
+        other = colors[(info.color + 2 * nth + 1) % 3];
+      out.push({
+        k,
+        from: last && t - last.to < 0.5 ? last.to : t,
+        to: t + LOOK,
+        colors: info.words
+          ? tier === 2
+            ? colors
+            : [lighter(colors)]
+          : tier === 2
+            ? laidIn(scene)
+              ? [own, other]
+              : [own]
+            : info.deep
+              ? [two[0], two[1]]
+              : [two[1], two[0]],
+        move: info.words ? (tier === 2 ? FULL_WORDS : CALM_WORDS)[wordsIn(scene)] : scene.moves.get(g).name,
+      });
+    }
+    return out.map(({ from, to, colors, move }) => ({ from, to: Math.min(to, analysis.seconds), colors, move }));
+  };
+  made.plan = () => ({
+    seconds: analysis.seconds,
+    parts: parts.map((p, i) => {
+      const { colors, tier } = scenes[Math.max(0, lastAt(scenes, p.t + 0.01))];
+      return {
+        from: analysis.sections[i].t,
+        to: p.end,
+        label: p.label,
+        level: p.x,
+        colors: tier === 2 ? colors : colors.slice(0, 2),
+      };
+    }),
+    players: [...infos].map(([g, info]) => ({
+      name: g.title,
+      plays: info.words ? 'Singing' : analysis.layer(info.role).name,
+      spans: spans(g, info),
+    })),
+  });
+  return made;
 }
+const LOOK = 0.25, // seconds
+  // The words have to be readable, so in a calm part they have the lighter of its colours.
+  lighter = ([a, b]) => (looks(b) > looks(a) - 0.01 ? b : a);

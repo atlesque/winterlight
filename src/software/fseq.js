@@ -9,7 +9,7 @@ export * from './frames.js';
 
 export function encodeFseq(
   frames,
-  { stepMs = 1000 / FSEQ_FPS, media, producer = 'Winterlight tools/fseq/export.mjs', compress = true } = {},
+  { stepMs = 1000 / FSEQ_FPS, media, producer = 'Winterlight tools/fseq/export.mjs', compress = true, plan } = {},
 ) {
   const blocks = [],
     size = framesPerBlock(frames.length);
@@ -27,6 +27,7 @@ export function encodeFseq(
     id: createHash('sha256').update(Buffer.concat(frames)).digest(),
     media,
     producer,
+    plan,
   });
   return Buffer.concat([head, ...(compress ? blocks.map(b => b.data) : frames)]);
 }

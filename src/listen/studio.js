@@ -1,4 +1,5 @@
 import { makeSequence } from '../autoseq/index.js';
+import { packPlan } from '../autoseq/plan.js';
 import { frameCount } from '../software/frames.js';
 import { framesPerBlock, fseqHeader } from '../software/fseq-format.js';
 import { FSEQ_FPS, TOTAL_CHANNELS } from '../software/plan.js';
@@ -86,7 +87,7 @@ function nameOf(blocks) {
 }
 
 // told({ step, share }) hears what it is doing ('read', 'listen' or 'write') and how much of all the work is done.
-// Gives { sound, analysis, sequence, fseq }; media is the name of the song's file on the Falcon Player.
+// Gives { sound, analysis, sequence, plan, fseq }; media is the name of the song's file on the Falcon Player.
 export async function makeFromSong({ file, title, media, modelBuffer, told = () => {} }) {
   told({ step: 'read', share: 0 });
   const sound = await readSound(file),
@@ -98,6 +99,7 @@ export async function makeFromSong({ file, title, media, modelBuffer, told = () 
         told: share => told({ step: 'listen', share: 0.03 + 0.8 * share }),
       }),
       sequence = makeSequence(analysis, MAPPING),
+      plan = sequence.plan(),
       count = frameCount(sequence),
       size = framesPerBlock(count),
       text = JSON.stringify(analysis),
@@ -123,8 +125,9 @@ export async function makeFromSong({ file, title, media, modelBuffer, told = () 
         id: nameOf(blocks),
         media,
         producer: 'Winterlight song page',
+        plan: packPlan(plan),
       });
-    return { sound, analysis, sequence, fseq: new Blob([head, ...blocks.map(b => b.data)]) };
+    return { sound, analysis, sequence, plan, fseq: new Blob([head, ...blocks.map(b => b.data)]) };
   } finally {
     pool.stop();
   }

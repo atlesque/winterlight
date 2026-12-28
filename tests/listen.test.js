@@ -8,12 +8,14 @@ import { form } from '../src/listen/form.js';
 import { arrange } from '../src/listen/grid.js';
 import { readModel } from '../src/listen/model.js';
 import { chroma, salience } from '../src/listen/pitch.js';
+import { RACE_RATE, countOut, racing, restart, slotsOf, stopsIn } from '../src/listen/rhythm.js';
 import { SINGING_RATE, singing } from '../src/listen/singing.js';
 import { HITS, HOP, joinSound, samplesFor, separate } from '../src/listen/spectra.js';
 import { connect } from '../src/listen/falcon-player.js';
 import { safeName, titleOf } from '../src/listen/song-name.js';
 import { makeSequence } from '../src/autoseq/index.js';
-import { decodeFseq, frameCount, renderSequence } from '../src/software/fseq.js';
+import { decodeFseq, encodeFseq, frameCount, renderSequence } from '../src/software/fseq.js';
+import { packPlan } from '../src/autoseq/plan.js';
 import { recorded } from '../src/listen/recorded.js';
 import { BULBS } from '../src/sequences/field.js';
 import { TOTAL_CHANNELS } from '../src/software/plan.js';
@@ -97,13 +99,16 @@ test('singing is told from a steady instrument', () => {
     phase += (2 * Math.PI * [523, 587, 494, 659, 440][Math.floor((2 * i) / RATE) % 5]) / RATE;
     song[i] += 0.2 * Math.sin(phase);
   }
-  const voice = singing(song),
+  const quiet = new Float32Array(song.length),
+    voice = singing(song, song),
     loud = (from, to) => {
       const part = voice.slice(Math.round(from * SINGING_RATE), Math.round(to * SINGING_RATE));
       return part.reduce((a, b) => a + b, 0) / part.length;
     };
   assert.ok(loud(5, 7) > 3 * loud(1, 3), `${loud(5, 7)} against ${loud(1, 3)}`);
   assert.ok(loud(5, 7) > 3 * loud(9, 11));
+  // Whoever stands at one side of the recording isn't the singer.
+  assert.ok(Math.max(...singing(song, quiet)) < 0.01 * Math.max(...voice));
 });
 
 test('a verse and a chorus that are equally loud are told apart by how much of the sound is in use', () => {
@@ -123,9 +128,10 @@ test('a verse and a chorus that are equally loud are told apart by how much of t
   });
   const parts = form(
     { mel, voice: new Float32Array(1500).fill(1), notes: { data: new Float32Array(bars.length * 20 * 12).fill(1) } },
-    bars.map((_, k) => 2 * k),
+    Array.from({ length: 4 * bars.length }, (_, k) => ({ t: k / 2, n: ((k + 2) % 4) + 1 })),
     2 * bars.length,
   );
+  // The bars are counted from the wrong beat, and still every part starts where the sound changes.
   assert.deepEqual(
     parts.map(p => p.from),
     [0, 16, 32, 48, 64, 80, 112],
@@ -135,6 +141,75 @@ test('a verse and a chorus that are equally loud are told apart by how much of t
   assert.ok(before > verse && before <= 0.7, `before the chorus ${before}`);
   assert.ok(chorus >= 0.9 && last >= 0.9, `chorus ${chorus} and ${last}`);
   assert.equal(parts[2].kind, parts[5].kind);
+  // For the colours: the same letter for what comes back, another one for what differs. The end is too short to count.
+  assert.deepEqual(
+    parts.slice(0, 6).map(p => p.kind),
+    [0, 1, 2, 0, 1, 2],
+  );
+});
+
+// A track of hits at 100 frames a second, each a few frames long.
+const track = (seconds, times) => {
+  const x = new Float64Array(seconds * 100);
+  for (const [t, v = 1] of times) for (let i = 0; i < 4; i++) x[Math.round(t * 100) + i] = v * (1 - i / 4);
+  return x;
+};
+const steps = (from, to, by) => Array.from({ length: Math.round((to - from) / by) }, (_, k) => [from + k * by]);
+
+test('a fast song that was counted in half its beats gets all of them, in thirds where it is played in thirds', () => {
+  const counted = steps(0, 40, 0.96).map(([t], k) => [t, (k % 4) + 1]),
+    slow = countOut(counted, track(41, steps(0, 40, 0.96)), 40),
+    fast = countOut(counted, track(41, [...steps(0, 20, 0.12), ...steps(20.16, 40, 0.16)]), 40);
+  assert.equal(slow.beats.length, 42);
+  assert.equal(fast.beats.length, 84);
+  assert.deepEqual(
+    fast.beats.slice(0, 9).map(b => b.n),
+    [1, 2, 3, 4, 1, 2, 3, 4, 1],
+  );
+  assert.ok(fast.beats.slice(0, 30).every(b => !b.thirds) && fast.beats.slice(54, 82).every(b => b.thirds));
+  // Four moments in a beat, or three.
+  const at = slotsOf(fast.beats, 0.48, 40),
+    inside = (from, to) => at.filter(s => s.t > from - 0.01 && s.t < to - 0.01).length;
+  assert.equal(inside(4.8, 9.6), 40);
+  assert.equal(inside(33.6, 38.4), 30);
+});
+
+test('bars are counted from the start of every part', () => {
+  const beats = Array.from({ length: 32 }, (_, k) => ({ t: k / 2, n: (k % 4) + 1 }));
+  restart(beats, [{ from: 0 }, { from: 5 }, { from: 9 }], 4);
+  assert.deepEqual(
+    beats.filter(b => b.n === 1).map(b => b.t),
+    [0, 2, 4, 5, 7, 9, 11, 13, 15],
+  );
+});
+
+test('two bass drums race, a plain beat is no race', () => {
+  const kicks = [...steps(0, 10, 0.5), ...steps(10, 20, 0.12), ...steps(20, 30, 0.5)],
+    events = kicks.map(([t]) => ({ t })),
+    race = racing({ kick: track(31, kicks), snare: track(31, steps(0, 30, 1)) }, events, 3000),
+    most = (from, to) => Math.max(...race.slice(from * RACE_RATE, to * RACE_RATE)),
+    least = (from, to) => Math.min(...race.slice(from * RACE_RATE, to * RACE_RATE));
+  assert.ok(most(0, 8.5) === 0 && most(21.5, 29) === 0);
+  assert.ok(least(11, 19) > 0.8, `${least(11, 19)}`);
+});
+
+test('a moment in which the whole band holds still is found, a rhythm with gaps is not', () => {
+  const loud = (seconds, still) => {
+    const mel = new Float32Array(seconds * 100 * 128).fill(1);
+    for (const [a, b] of still) mel.fill(1e-4, a * 100 * 128, b * 100 * 128);
+    return stopsIn(mel, seconds * 100);
+  };
+  const [stop, ...others] = loud(30, [[12, 12.8]]);
+  assert.equal(others.length, 0);
+  assert.ok(Math.abs(stop.from - 12) < 0.06 && Math.abs(stop.to - 12.8) < 0.06, JSON.stringify(stop));
+  assert.deepEqual(loud(30, [[12, 12.2]]), []);
+  assert.deepEqual(
+    loud(
+      30,
+      Array.from({ length: 12 }, (_, k) => [4 + 2 * k, 4.6 + 2 * k]),
+    ),
+    [],
+  );
 });
 
 test('a song without a beat says so', () => {
@@ -205,6 +280,25 @@ test('a Falcon Player file shows the same on the 3D house as on the lights', asy
     sequence.pixels(1e6, new Float32Array(BULBS.length * 3));
   }
   await assert.rejects(recorded(new Uint8Array(100).buffer), /FSEQ/);
+});
+
+test('a Falcon Player file carries the plan of its lights', async () => {
+  const red = [[1, 0, 0]],
+    plan = {
+      seconds: 0.5,
+      parts: [{ from: 0, to: 0.5, label: 'A', level: 1, colors: red }],
+      players: [{ name: 'Star', plays: 'Tune', spans: [{ from: 0, to: 0.5, colors: red, move: 'With the tune' }] }],
+    },
+    frames = Array.from({ length: 20 }, () => Buffer.alloc(TOTAL_CHANNELS, 3)),
+    read = async options => {
+      const file = encodeFseq(frames, { media: 'song.mp3', ...options });
+      assert.equal(decodeFseq(file).frame(19)[5], 3);
+      return recorded(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
+    };
+  const song = await read({ plan: packPlan(plan) });
+  assert.deepEqual(song.plan, plan);
+  assert.equal(song.media, 'song.mp3');
+  assert.equal((await read({})).plan, null);
 });
 
 // A stand-in for the Falcon Player 10.5, with what a test on the real one showed: it reads a playlist's file when the

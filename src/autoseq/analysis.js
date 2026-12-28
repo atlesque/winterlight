@@ -53,7 +53,7 @@ export function readAnalysis(data) {
       last: t => events[lastAt(events, t)],
     };
   });
-  const beats = data.beats.map(([t, n, v], i) => ({ i, t, n, v }));
+  const beats = data.beats.map(([t, n, v, parts = 4], i) => ({ i, t, n, v, parts }));
   const bars = [];
   for (const b of beats) {
     if (b.n === 1 || !bars.length) bars.push({ t: b.t, first: b.i, beats: 0 });
@@ -74,6 +74,9 @@ export function readAnalysis(data) {
     sections,
     layers,
     energy: curve(data.energy),
+    // How much the drums race, from 0 to 1, and where the whole band holds still for a moment.
+    race: data.race ? curve(data.race) : () => 0,
+    stops: (data.stops ?? []).map(([t, end]) => ({ t, end })),
     layer: role => layers.find(l => l.role === role),
     beatAt: t => beats[Math.max(0, lastAt(beats, t))],
     barAt: t => bars[Math.max(0, lastAt(bars, t))],

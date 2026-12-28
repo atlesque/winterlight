@@ -2,7 +2,7 @@
 // FSEQFile.cpp reads it (docs/FSEQ_Sequence_File_Format.txt in the FPP repo): a
 // 32-byte header, the block index (first frame and compressed length of each
 // block), no sparse ranges, then variable headers ('mf' media file, 'sp'
-// producer), padded to a multiple of 4, then the blocks. Works in Node and in
+// producer, 'wp' our own: the plan of a song's lights), padded to a multiple of 4, then the blocks. Works in Node and in
 // the browser; whoever calls it does the compressing.
 export const HEADER = 32;
 const FRAMES_PER_BLOCK = 30,
@@ -19,11 +19,15 @@ const varHeader = (code, text) => {
 };
 
 // Everything before the channel data. blocks: [{ frame, length }], the first frame and compressed length of each;
-// none for a file that isn't compressed. id: eight bytes that name this sequence.
-export function fseqHeader({ channels, count, stepMs, blocks = [], id, media, producer }) {
+// none for a file that isn't compressed. id: eight bytes that name this sequence. plan: text from src/autoseq/plan.js.
+export function fseqHeader({ channels, count, stepMs, blocks = [], id, media, producer, plan }) {
   if (!Number.isInteger(stepMs) || stepMs < 1 || stepMs > 255)
     throw new Error('FSEQ frame times are whole milliseconds');
-  const vars = [...(media ? [varHeader('mf', media)] : []), varHeader('sp', producer)],
+  const vars = [
+      ...(media ? [varHeader('mf', media)] : []),
+      varHeader('sp', producer),
+      ...(plan ? [varHeader('wp', plan)] : []),
+    ],
     indexEnd = HEADER + blocks.length * 8,
     offset = Math.ceil((indexEnd + vars.reduce((s, b) => s + b.length, 0)) / 4) * 4,
     head = new Uint8Array(offset),
