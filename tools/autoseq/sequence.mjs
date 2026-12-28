@@ -2,13 +2,14 @@
 // Step 2 of a light sequence from any song, for Falcon Player: puts an analysis on
 // our house's props and writes the .fseq.
 //
-//   node tools/autoseq/sequence.mjs ANALYSIS.json [--mapping build] [--media song.mp3] [--out song.fseq]
+//   node tools/autoseq/sequence.mjs ANALYSIS.json [--mapping blocks-clear] [--media song.mp3] [--out song.fseq]
 //        [--gamma 2.2] [--brightness 70]
 //
 // ANALYSIS is a file from tools/autoseq/analyze.py; the mappings are cast, canvas,
-// director, build and its successors blocks-soft, blocks-clear, run-soft and
-// run-clear. The default, build, is the favourite of the last blind test. --media names the audio file Falcon Player plays along. The blind test
-// page plays the same frames on the 3D model.
+// director, build, blocks-soft, blocks-clear, run-soft and run-clear. The default,
+// blocks-clear, is the favourite of the last blind test. --media names the audio
+// file Falcon Player plays along. The blind test page plays the same frames on the
+// 3D model.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { renderSequence, encodeFseq, DEFAULT_OPTIONS } from '../../src/software/fseq.js';
@@ -17,7 +18,7 @@ import { makeSequence } from '../../src/autoseq/index.js';
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    mapping: { type: 'string', default: 'build' },
+    mapping: { type: 'string', default: 'blocks-clear' },
     media: { type: 'string' },
     out: { type: 'string' },
     gamma: { type: 'string', default: String(DEFAULT_OPTIONS.gamma) },
