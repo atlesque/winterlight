@@ -1,7 +1,7 @@
 import { zstdCompressSync, zstdDecompressSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { CONTROLLERS, FSEQ_FPS } from './plan.js';
-import { HEADER, framesPerBlock, fseqHeader } from './fseq-format.js';
+import { framesPerBlock, fseqHeader, readHeader } from './fseq-format.js';
 
 // Writes and reads Falcon Player files. Node only (zstd and hashing); the site
 // imports plan.js, frames.js and fseq-format.js, not this file.
@@ -33,35 +33,9 @@ export function encodeFseq(
 
 // Reads a file encodeFseq wrote (or any dense v2 file, uncompressed or zstd).
 export function decodeFseq(buf) {
-  if (buf.toString('ascii', 0, 4) !== 'PSEQ' || buf[7] !== 2) throw new Error('Not an FSEQ v2 file');
-  const offset = buf.readUInt16LE(4),
-    channels = buf.readUInt32LE(10),
-    count = buf.readUInt32LE(14),
-    stepMs = buf[18],
-    compression = buf[20] & 15,
-    nBlocks = buf[21] | ((buf[20] & 0xf0) << 4),
-    ranges = buf[22];
-  if (ranges) throw new Error('Sparse ranges are not supported here');
-  const vars = {};
-  for (let at = HEADER + nBlocks * 8; at + 4 < offset;) {
-    const len = buf.readUInt16LE(at);
-    if (len <= 4) break;
-    vars[buf.toString('ascii', at + 2, at + 4)] = buf.toString('utf8', at + 4, at + len).replace(/\0+$/, '');
-    at += len;
-  }
-  let data;
-  if (compression === 0) data = buf.subarray(offset);
-  else if (compression === 1) {
-    const parts = [];
-    let pos = offset;
-    for (let i = 0; i < nBlocks; i++) {
-      const len = buf.readUInt32LE(HEADER + i * 8 + 4);
-      if (!len) continue;
-      parts.push(zstdDecompressSync(buf.subarray(pos, pos + len)));
-      pos += len;
-    }
-    data = Buffer.concat(parts);
-  } else throw new Error(`Compression type ${compression} is not supported here`);
+  const { channels, count, stepMs, vars, compressed, blocks } = readHeader(buf),
+    parts = blocks.map(b => buf.subarray(b.at, b.at + b.length)),
+    data = compressed ? Buffer.concat(parts.map(p => zstdDecompressSync(p))) : parts[0];
   if (data.length < channels * count) throw new Error('The file is shorter than its header says');
   return { channels, count, stepMs, vars, frame: k => data.subarray(k * channels, (k + 1) * channels) };
 }

@@ -50,3 +50,37 @@ export function fseqHeader({ channels, count, stepMs, blocks = [], id, media, pr
   }
   return head;
 }
+
+// What a dense v2 file (a Uint8Array) says about itself: { channels, count, stepMs, vars, compressed, blocks }, where a
+// block is { frame, at, length }. A file that isn't compressed is one block.
+export function readHeader(file) {
+  const view = new DataView(file.buffer, file.byteOffset, file.byteLength),
+    text = (from, to) => new TextDecoder().decode(file.subarray(from, to));
+  if (file.length < HEADER || text(0, 4) !== 'PSEQ' || file[7] !== 2) throw new Error('Not an FSEQ v2 file');
+  const offset = view.getUint16(4, true),
+    channels = view.getUint32(10, true),
+    count = view.getUint32(14, true),
+    compression = file[20] & 15,
+    slots = file[21] | ((file[20] & 0xf0) << 4),
+    vars = {},
+    blocks = [];
+  if (file[22]) throw new Error('Sparse ranges are not supported here');
+  if (compression > 1) throw new Error(`Compression type ${compression} is not supported here`);
+  for (let at = HEADER + slots * 8; at + 4 < offset;) {
+    const length = view.getUint16(at, true);
+    if (length <= 4) break;
+    vars[text(at + 2, at + 4)] = text(at + 4, at + length).replace(/\0+$/, '');
+    at += length;
+  }
+  if (!compression) blocks.push({ frame: 0, at: offset, length: channels * count });
+  else
+    for (let i = 0, at = offset; i < slots; i++) {
+      const length = view.getUint32(HEADER + i * 8 + 4, true);
+      if (!length) continue;
+      blocks.push({ frame: view.getUint32(HEADER + i * 8, true), at, length });
+      at += length;
+    }
+  const last = blocks.at(-1);
+  if (!last || last.at + last.length > file.length) throw new Error('The file is shorter than its header says');
+  return { channels, count, stepMs: file[18], vars, compressed: compression === 1, blocks };
+}

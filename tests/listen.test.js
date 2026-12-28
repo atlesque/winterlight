@@ -11,7 +11,10 @@ import { HITS, HOP, joinSound, samplesFor, separate } from '../src/listen/spectr
 import { connect } from '../src/listen/falcon-player.js';
 import { safeName, titleOf } from '../src/listen/song-name.js';
 import { makeSequence } from '../src/autoseq/index.js';
-import { frameCount, renderSequence } from '../src/software/fseq.js';
+import { decodeFseq, frameCount, renderSequence } from '../src/software/fseq.js';
+import { recorded } from '../src/listen/recorded.js';
+import { BULBS } from '../src/sequences/field.js';
+import { TOTAL_CHANNELS } from '../src/software/plan.js';
 
 // The song page (app/pages/songs.vue). Its networks aren't in this repository, so these tests listen to made-up sounds
 // with known answers; docs/song-page.md says how the whole chain was compared with the Python version.
@@ -126,67 +129,228 @@ test('workers can each render a part of a sequence', () => {
   part.forEach((frame, k) => assert.deepEqual(frame, whole[80 + k]));
 });
 
-// A stand-in for the Falcon Player, with the answers its API gives.
-async function falconPlayer(state, run) {
-  const seen = [],
-    server = createServer(async (request, response) => {
+test('a Falcon Player file shows the same on the 3D house as on the lights', async () => {
+  for (const [name, media, seconds] of [
+    ['show', 'show.mp3', 185.825],
+    ['idle', '', 60],
+  ]) {
+    const file = readFileSync(new URL(`../outputs/fpp/${name}.fseq`, import.meta.url)),
+      lights = decodeFseq(file),
+      sequence = await recorded(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
+    assert.equal(sequence.seconds, seconds);
+    assert.equal(sequence.media, media);
+    // Played forwards, backwards and past the end; made into light again, every pixel gets its own value back.
+    for (const k of [0, 41, 1500, 1499, 30, lights.count - 1]) {
+      const [again] = renderSequence(
+          { pixels: (t, rgb) => sequence.pixels((k + 0.5) / 40, rgb) },
+          { from: k, to: k + 1 },
+        ),
+        frame = lights.frame(k);
+      assert.ok(
+        again.every((v, i) => Math.abs(v - frame[i]) <= 1),
+        `${name} frame ${k}`,
+      );
+    }
+    sequence.pixels(1e6, new Float32Array(BULBS.length * 3));
+  }
+  await assert.rejects(recorded(new Uint8Array(100).buffer), /FSEQ/);
+});
+
+// A stand-in for the Falcon Player 10.5, with what a test on the real one showed: it reads a playlist's file when the
+// playlist starts, remembers one playlist to insert after the current item, and then goes on where it was.
+class FalconPlayer {
+  files = new Map();
+  stack = []; // what plays: { name, items, at }, the inserted ones on top
+  slot = '';
+  left = 0; // seconds of the current item
+  played = [];
+  seen = [];
+  paused = false;
+
+  get current() {
+    return this.stack.at(-1);
+  }
+  start(name, repeat) {
+    this.stack = [];
+    this.slot = '';
+    this.open(name, repeat);
+  }
+  open(name, repeat = false) {
+    this.stack.push({ name, repeat, items: structuredClone(this.files.get(name).mainPlaylist), at: -1 });
+    this.next();
+  }
+  next() {
+    if (this.slot) {
+      const name = this.slot;
+      this.slot = '';
+      return this.open(name);
+    }
+    const list = this.current;
+    if (!list) return;
+    list.at++;
+    if (list.at >= list.items.length) {
+      if (!list.repeat) {
+        this.stack.pop();
+        return this.next();
+      }
+      list.at = 0;
+    }
+    const item = list.items[list.at];
+    if (item.type === 'command') {
+      this.command(item);
+      return this.next();
+    }
+    this.left = item.duration;
+    this.played.push(item.sequenceName.replace('.fseq', ''));
+  }
+  pass(seconds) {
+    while (seconds >= this.left && this.current) {
+      seconds -= this.left;
+      this.next();
+    }
+    this.left -= seconds;
+  }
+  command({ command, args }) {
+    if (command === 'Start Playlist') this.start(args[0], args[1] === 'true');
+    else if (command === 'Insert Playlist After Current') this.slot = args[0];
+    else return 'Failed';
+    return 'Playlist Inserted';
+  }
+  answer(request, body) {
+    const path = decodeURIComponent(request.url.replace('/api', '')),
+      name = path.replace('/playlist/', '');
+    if (request.method !== 'GET') this.seen.push({ path, headers: request.headers, body });
+    if (this.gone) return [404, {}];
+    if (path === '/fppd/status')
+      return [
+        200,
+        {
+          fppd: 'running',
+          status: this.paused ? 5 : this.current ? 1 : 0,
+          status_name: this.paused ? 'paused' : this.current ? 'playing' : 'idle',
+          current_playlist: { playlist: this.current?.name ?? '' },
+          seconds_remaining: String(Math.floor(this.left)),
+        },
+      ];
+    if (path === '/playlists') return [200, [...this.files.keys()]];
+    if (path === '/sequence') return [200, ['show', 'Song - A', 'half a house']];
+    if (path.endsWith('/meta')) return [200, { ChannelCount: path.includes('half') ? 300 : TOTAL_CHANNELS }];
+    if (path === '/command') return [200, this.command(JSON.parse(body))];
+    if (this.full) return [500, { Status: 'Error', Message: 'Disk full' }];
+    if (name === path) return [200, { status: 'OK' }];
+    if (request.method === 'POST') this.files.set(name, JSON.parse(body));
+    return this.files.has(name) ? [200, this.files.get(name)] : [404, { Status: 'Error', Message: 'not found' }];
+  }
+  async serve(run) {
+    const server = createServer(async (request, response) => {
       const parts = [];
       for await (const p of request) parts.push(p);
-      const body = Buffer.concat(parts),
-        json = (answer, code = 200) => response.writeHead(code).end(JSON.stringify(answer));
-      if (request.method !== 'GET') seen.push({ path: request.url, headers: request.headers, body });
-      if (state.gone) return json({}, 404);
-      if (request.url === '/api/system/status') return json({ fppd: 'running', status: state.status });
-      if (request.url === '/api/playlists') return json(['Idle', 'Song - B', 'Winterlight', 'Song - A']);
-      if (request.url === '/api/command')
-        return response.end(state.refuses ? '{"status":"Failed"}' : 'Playlist Inserted');
-      if (state.full) return json({ Status: 'Error', Message: 'Disk full' }, 500);
-      return json({ status: 'OK' });
+      const [code, answer] = this.answer(request, Buffer.concat(parts));
+      response.writeHead(code).end(typeof answer === 'string' ? answer : JSON.stringify(answer));
     });
-  await new Promise(done => server.listen(0, '127.0.0.1', done));
-  try {
-    await run(`http://127.0.0.1:${server.address().port}/api`, seen);
-  } finally {
-    server.closeAllConnections();
-    server.close();
+    await new Promise(done => server.listen(0, '127.0.0.1', done));
+    try {
+      await run(await connect(`http://127.0.0.1:${server.address().port}/api`));
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
   }
 }
+const song = (name, seconds = 200) => [name, { sequence: `${name}.fseq`, media: `${name}.mp3`, seconds }],
+  item = (name, duration) => ({ type: 'sequence', sequenceName: `${name}.fseq`, duration });
 
-test('a song goes to the Falcon Player and plays after the current one', async () => {
-  const state = { status: 1 };
-  await falconPlayer(state, async (root, seen) => {
-    const pi = await connect(root);
-    assert.deepEqual(await pi.songs('Song - '), ['Song - A', 'Song - B']);
+test('a song goes to the Falcon Player in pieces, and problems are told', async () => {
+  const fpp = new FalconPlayer();
+  await fpp.serve(async pi => {
     const sound = new Blob([new Uint8Array(5 * 1024 * 1024).fill(7)]),
       told = [];
     await pi.saveMusic('Song - A.mp3', sound, n => told.push(n));
     assert.deepEqual(told, [4 * 1024 * 1024, 5 * 1024 * 1024]);
     assert.deepEqual(
-      seen.map(s => [s.path, s.headers['upload-name'], s.headers['upload-offset'], s.headers['upload-length']]),
+      fpp.seen.map(s => [s.path, s.headers['upload-name'], s.headers['upload-offset'], s.headers['upload-length']]),
       [
-        ['/api/file/music', 'Song - A.mp3', '0', '5242880'],
-        ['/api/file/music', 'Song - A.mp3', '4194304', '5242880'],
+        ['/file/music', 'Song - A.mp3', '0', '5242880'],
+        ['/file/music', 'Song - A.mp3', '4194304', '5242880'],
       ],
     );
-    await pi.savePlaylist('Song - A', { sequence: 'Song - A.fseq', media: 'Song - A.mp3', seconds: 200 });
-    const saved = seen.at(-1);
-    assert.equal(saved.path, '/api/playlist/Song%20-%20A');
+    for (const name of ['Song - B', 'Idle', 'Song - A']) await pi.saveSong(...song(name));
+    assert.deepEqual(await pi.songs('Song - '), ['Song - A', 'Song - B']);
+    assert.deepEqual(await pi.sequences('Song - '), ['show']);
     assert.deepEqual(
-      JSON.parse(saved.body).mainPlaylist.map(i => [i.type, i.sequenceName, i.mediaName]),
+      fpp.files.get('Song - A').mainPlaylist.map(i => [i.type, i.sequenceName, i.mediaName]),
       [['both', 'Song - A.fseq', 'Song - A.mp3']],
     );
-    await pi.playNext('Song - A');
-    assert.equal(JSON.parse(seen.at(-1).body).command, 'Insert Playlist After Current');
-    // Nothing to wait for.
-    state.status = 0;
-    await pi.playNext('Song - A');
-    assert.equal(JSON.parse(seen.at(-1).body).command, 'Start Playlist');
-    state.refuses = true;
-    await assert.rejects(pi.playNext('Song - A'), /Failed/);
-    state.full = true;
+    await assert.rejects(pi.enqueue('Song - C'), /no longer/);
+    fpp.full = true;
     await assert.rejects(pi.saveMusic('Song - A.mp3', sound), /Disk full/);
-    state.gone = true;
-    assert.equal(await connect(root), null);
   });
+  fpp.gone = true;
+  await fpp.serve(async pi => assert.equal(pi, null));
   assert.equal(await connect('http://127.0.0.1:9/api'), null);
+});
+
+test('songs wait in the order they were added, and then the loop goes on', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1.8e12 });
+  const fpp = new FalconPlayer(),
+    pass = seconds => {
+      fpp.pass(seconds);
+      t.mock.timers.tick(seconds * 1000);
+    };
+  await fpp.serve(async pi => {
+    for (const name of 'ABCDEFG') await pi.saveSong(...song(name));
+    fpp.files.set('Idle', { mainPlaylist: [item('idle', 60), item('winter', 60)] });
+    fpp.start('Idle', true);
+    pass(10);
+    assert.deepEqual(await pi.queue(), { playing: '', next: [] });
+    assert.equal(await pi.enqueue('A'), 0);
+    // While the first one waits.
+    assert.equal(await pi.enqueue('B'), 1);
+    assert.deepEqual(await pi.queue(), { playing: '', next: ['A', 'B'] });
+    pass(60);
+    assert.deepEqual(await pi.queue(), { playing: 'A', next: ['B'] });
+    // While the first one plays and the second waits.
+    assert.equal(await pi.enqueue('C'), 2);
+    pass(400);
+    assert.deepEqual(await pi.queue(), { playing: 'C', next: [] });
+    // While the last one plays; twice, together.
+    assert.deepEqual(await Promise.all([pi.enqueue('D'), pi.enqueue('E')]), [1, 2]);
+    pass(200);
+    assert.deepEqual(await pi.queue(), { playing: 'D', next: ['E'] });
+    pass(400);
+    assert.deepEqual(await pi.queue(), { playing: '', next: [] });
+    assert.deepEqual(fpp.played, ['idle', 'A', 'B', 'C', 'D', 'E', 'winter']);
+    assert.equal(fpp.stack.length, 1);
+    // The queue is empty again: nothing old comes back.
+    assert.equal(await pi.enqueue('F'), 0);
+    pass(300);
+    assert.deepEqual(fpp.played.slice(6), ['winter', 'F', 'idle']);
+  });
+});
+
+test('songs also play from idle, after a restarted show, and not while it is paused', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1.8e12 });
+  const fpp = new FalconPlayer();
+  await fpp.serve(async pi => {
+    for (const name of 'ABC') await pi.saveSong(...song(name));
+    assert.equal(await pi.enqueue('A'), 0);
+    assert.equal(await pi.enqueue('B'), 1);
+    fpp.pass(500);
+    assert.deepEqual(fpp.played, ['A', 'B']);
+    assert.equal(fpp.current, undefined);
+
+    // Someone starts another playlist while a song waits: the Falcon Player forgets it, until the next one.
+    t.mock.timers.tick(500000);
+    fpp.files.set('Show', { mainPlaylist: [item('show', 180)] });
+    fpp.start('Show');
+    await pi.enqueue('A');
+    fpp.start('Show');
+    await pi.enqueue('C');
+    fpp.pass(600);
+    assert.deepEqual(fpp.played.slice(2), ['show', 'show', 'A', 'C']);
+
+    fpp.start('Show');
+    fpp.paused = true;
+    await assert.rejects(pi.enqueue('A'), /paused/);
+  });
 });

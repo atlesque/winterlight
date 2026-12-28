@@ -1,10 +1,13 @@
 # The song page: a guest's song on the house in about a minute
 
-`http://fpp.local/winterlight/`, on the home network only. Drop in a song (MP3, M4A, WAV, MP4) and the browser listens to it, makes the light sequence and plays both on the 3D house. The page then puts the song and its sequence on the Falcon Player and lets them play after the sequence that is playing now; after that the playlist goes on. Every song stays on the Pi, under "On the Pi", to play again with one tap.
+`http://fpp.local/winterlight/`, on the home network only. Drop in a song (MP3, M4A, WAV, MP4) and the browser listens to it, makes the light sequence and plays both on the 3D house. The page then puts the song and its sequence on the Falcon Player, at the end of the queue. The queue starts after the sequence that is playing now; after the last song the playlist goes on.
 
-- **Play on the house when ready** off: the song goes to the Pi, but plays only after a tap on "Play next on the house".
-- **Save .fseq** saves the sequence as a file, for the Falcon Player's file manager or xLights.
-- All computing happens in the browser of the laptop or phone that has the page open. The Pi only serves the page's files and stores the result.
+- **Play on the house when ready** off: the song goes to the Pi, but only plays after a tap on "Play on the house".
+- **Queue**: what plays and what waits. It is on the Pi, so the songs also play with the page closed.
+- **Songs**: every song made before. Tap it to watch it on the 3D house; the house button puts it in the queue again.
+- **Other sequences**: everything else on the Pi that is for all our lights, such as the show and the idle loop, to watch on the 3D house.
+
+All computing happens in the browser of the laptop or phone that has the page open. The Pi only hands out the page's files (12 MB, of which 10 MB networks) and stores the results.
 
 ## How it works
 
@@ -17,13 +20,22 @@ It is the favourite of the blind test (docs/auto-sequences.md): the beat grid an
 | Analysis, as `tools/autoseq/grid.py`     | `src/listen/index.js`: `beats.js`, `chords.js` (madmom's networks), `spectra.js` (drums and harmony), `pitch.js`, `grid.js` (the result)  |
 | Lights                                   | `src/autoseq/`                                                                                                                            |
 | Falcon Player file                       | `src/software/frames.js` (pixels), `src/software/fseq-format.js` (the format), zstd as WebAssembly                                        |
-| Talking to the Falcon Player             | `src/listen/falcon-player.js`                                                                                                             |
+| Watching a file from the Pi              | `src/listen/recorded.js`                                                                                                                  |
+| Upload and queue                         | `src/listen/falcon-player.js`                                                                                                             |
 
 The analysis is plain JavaScript, because a page on plain `http` gets no WebGPU, no shared memory and no `crypto.subtle`. It gives what the Python version gives: for 12 whole songs the beats are the same but for one, and so are the calm, growing and full parts (one song: 98%). A song of 4:14 takes 30 seconds on four slow cores; Python takes 39.
 
 The networks that hear beats and chords are madmom's, under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). They are not in this repository or on the public site, and neither is the page. `npm run dev` shows it at `/songs`.
 
 The Falcon Player's web server only lets a page load things from its own address. So the page plays the song through Web Audio instead of an `<audio>` element, and its workers are files.
+
+## The queue
+
+The Falcon Player (10.5) can insert one playlist after the current item. A second insert replaces the first, and a playlist that has started doesn't notice changes to its file. So each waiting song gets a playlist of its own, `Winterlight queue 1`, `2`, …, that ends with the command to insert the next one. A new song is linked behind the last one that hasn't started. If the last one is already playing, the page inserts the new song directly.
+
+`node tools/pi/try-queue.mjs` checks this on the real Falcon Player with dark, silent songs, in a minute and a half. Run it after an update of the Falcon Player.
+
+Starting a playlist by hand, or a schedule that starts one, empties the queue. The songs stay on the Pi.
 
 ## Putting it on the Pi
 
@@ -33,6 +45,19 @@ node tools/pi/build.mjs                                        # the page, in wo
 node tools/pi/install.mjs                                      # to http://fpp.local, or --pi http://192.168.1.24
 ```
 
-`install.mjs` works through the Falcon Player's own web API, without SSH. It uploads the page and `tools/pi/winterlight-page.sh` and runs that script, which unpacks the page into `/opt/fpp/www/winterlight/`. It stops if something is playing. Run it again after a change to the page, or if an update of the Falcon Player has removed the folder. To take the page away, delete `/opt/fpp/www/winterlight/` and the script `winterlight-page.sh`.
+Without the Python tools, `listen.bin` can also come from the Pi: `http://fpp.local/winterlight/models/listen.bin`.
+
+`install.mjs` works through the Falcon Player's own web API, without SSH, and stops if something is playing. It uploads the page and `tools/pi/winterlight-page.sh` and runs that script. On the Pi there is then:
+
+| Where                                              | What                                                                      |
+| -------------------------------------------------- | ------------------------------------------------------------------------- |
+| `/opt/fpp/www/winterlight/`                        | The page                                                                  |
+| `/home/fpp/media/winterlight/winterlight.tgz`      | A copy of the page                                                        |
+| `/home/fpp/media/scripts/winterlight-page.sh`      | Unpacks the copy into the web server's folder                             |
+| `/home/fpp/media/scripts/UserCallbackHook.sh`      | Runs that script when the Pi starts and the page is gone                  |
+
+**Updates.** Songs, sequences, playlists and the copy are in `/home`, which both kinds of update keep. A normal Falcon Player update (Git) leaves the page alone. An "OS Level" upgrade (`.fppos`) empties `/opt/fpp`, and the page comes back when the Pi starts again. This is from the source of FPP 10.5; no upgrade has been tried yet. If the page is missing, run `winterlight-page.sh` from the Falcon Player's Scripts page. A new SD card needs `install.mjs`.
+
+To take the page away, delete those four, and the line `/www/winterlight/` in `/opt/fpp/.git/info/exclude`.
 
 A song on the Pi is three things with the same name, `Song - …`: a sequence, a music file and a playlist. Delete them in the Falcon Player's own pages.

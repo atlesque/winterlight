@@ -6,7 +6,7 @@ import { prepareOriginalCues } from '../original/cues.js';
 
 // The show as Falcon Player plays it: the detected cue file or a generated
 // sequence turned into one RGB value per pixel per 25 ms frame. fseq.js writes
-// them to a file with Node, src/listen/sequence.js in the browser.
+// them to a file with Node, src/listen/worker.js in the browser.
 
 // Every pixel in sequence order: the facade controller's ports, then the garden
 // one's, each chain in data order, each prop's bulbs in the order src/props.js
@@ -105,4 +105,16 @@ export function renderSequence(
     frames.push(out);
   }
   return frames;
+}
+
+// The other way round: a frame of a Falcon Player file as colours for the 3D page, in `rgb` (every bulb's three
+// screen values).
+const SCREEN = Float32Array.from({ length: 256 }, (_, v) =>
+  Math.min(1, ((v / 255) * (100 / SHOW_BRIGHTNESS)) ** (1 / SCREEN_GAMMA)),
+);
+export function frameToScreen(frame, rgb) {
+  PIXELS.forEach((p, i) => {
+    if (!p.hidden) for (let c = 0; c < 3; c++) rgb[BULB_OF[i] * 3 + c] = SCREEN[frame[i * 3 + c]];
+  });
+  return rgb;
 }

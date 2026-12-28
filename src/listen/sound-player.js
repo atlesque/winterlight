@@ -1,5 +1,7 @@
 // Plays the sound the page has already decoded. An <audio> element can't: the Falcon Player's web server only lets
 // pages play media from its own address, not a file someone just dropped in.
+export const silence = seconds => new AudioBuffer({ length: Math.ceil(seconds * 8000), sampleRate: 8000 });
+
 export function soundPlayer({ changed = () => {} } = {}) {
   let context = null,
     volume = null,
@@ -48,9 +50,8 @@ export function soundPlayer({ changed = () => {} } = {}) {
       at = 0;
       changed(false);
     },
-    // Call it from a tap or a key: browsers don't start sound on their own.
-    async play() {
-      if (!sound || node) return;
+    // Call it in a tap or a key press, before anything that takes time: browsers don't start sound on their own.
+    ready() {
       if (!context) {
         // An iPhone on silent would otherwise play nothing.
         if (navigator.audioSession) navigator.audioSession.type = 'playback';
@@ -58,7 +59,11 @@ export function soundPlayer({ changed = () => {} } = {}) {
         volume = new GainNode(context, { gain: level });
         volume.connect(context.destination);
       }
-      await context.resume();
+      return context.resume();
+    },
+    async play() {
+      if (!sound || node) return;
+      await this.ready();
       if (node) return;
       begin();
       changed(true);

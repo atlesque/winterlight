@@ -58,7 +58,7 @@ function workers(buffer, count) {
 }
 
 // The sound of any audio or video file the browser can play, at 44.1 kHz.
-async function readSound(file) {
+export async function readSound(file) {
   let sound;
   try {
     sound = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(await file.arrayBuffer());
