@@ -81,6 +81,8 @@ const songItem = ({ sequence, media, seconds }) => ({
 // it. A new song goes behind the last one, as that command in its file. If the last one is already playing, the file only
 // serves as a note and the command goes directly to the Falcon Player too. All of it is on the Pi, so the songs play in
 // order with this page closed.
+// Such a command can't be taken back, so a song leaves the queue by moving up the ones behind it. The last playlist
+// then has nothing to play, and what was playing goes on. A new song takes its place.
 const QUEUE = 'Winterlight queue ',
   INSERT = 'Insert Playlist After Current',
   after = name => ({ command: INSERT, args: [name, '-1', '-1', 'false'] }),
@@ -88,8 +90,13 @@ const QUEUE = 'Winterlight queue ',
   LATE = 10, // seconds a song may start later than expected
   SOON = 3; // this close to the end of an item it may already be too late to change what comes next
 const placeOf = name => (name?.startsWith(QUEUE) ? +name.slice(QUEUE.length) : 0),
+  // Asks how the sound does, which changes nothing and takes no time.
+  nothing = { type: 'command', enabled: 1, playOnce: 0, command: 'Media Slot Status', args: [] },
   isSong = item => item.type === 'both',
-  titleIn = list => list.mainPlaylist.find(isSong)?.sequenceName.replace(/\.fseq$/, ''),
+  isLink = item => item.type === 'command' && item.command === INSERT,
+  songIn = list => list.mainPlaylist?.find(isSong),
+  titleIn = list => songIn(list)?.sequenceName.replace(/\.fseq$/, ''),
+  nameOf = fileName => fileName.replace(/\.[^.]+$/, ''),
   // The first song's playlist notes when it should start, as nothing else tells that it waits.
   startOf = list => +(/starts (\d+)/.exec(list?.desc ?? '')?.[1] ?? 0);
 
@@ -98,6 +105,11 @@ export async function connect(root = '/api') {
   const status = () => ask(root, '/fppd/status', { signal: AbortSignal.timeout(5000) }),
     save = list => post(root, `/playlist/${encodeURIComponent(list.name)}`, list),
     load = name => ask(root, `/playlist/${encodeURIComponent(name)}`),
+    remove = async path => {
+      const response = await fetch(root + path, { method: 'DELETE' });
+      // Already gone is fine.
+      if (response.status !== 404) read(path, response.status, await response.text());
+    },
     command = body => post(root, '/command', body);
   try {
     if (!('fppd' in (await status()))) return null;
@@ -113,15 +125,30 @@ export async function connect(root = '/api') {
       lists = [];
     for (let next = place || 1; names.includes(QUEUE + next);) {
       const list = await load(QUEUE + next);
-      if (!list.mainPlaylist?.some(isSong)) break;
+      if (!songIn(list)) break;
       // Without one that plays, the first one waits, or it is from before.
       if (!place && !lists.length && Date.now() / 1000 > startOf(list) + LATE) break;
       lists.push(list);
-      const link = list.mainPlaylist.find(i => i.type === 'command' && i.command === INSERT);
       // Only onwards, so a damaged file can't send this round in circles.
-      next = placeOf(link?.args?.[0]) === next + 1 ? next + 1 : 0;
+      next = placeOf(list.mainPlaylist.find(isLink)?.args?.[0]) === next + 1 ? next + 1 : 0;
     }
     return { now, lists, running: place > 0 };
+  }
+  // The same, but not in the last seconds of an item, when what comes next may be on its way already.
+  async function settled() {
+    for (let tries = 0; ; tries++) {
+      const state = await waiting();
+      if (tries === 8 || state.now.status !== PLAYING || +state.now.seconds_remaining > SOON) return state;
+      await new Promise(done => setTimeout(done, 1000));
+    }
+  }
+  // Lets only these of the playlists that haven't started keep their songs, in the same order.
+  async function keep(lists, stays) {
+    const songs = lists.filter(stays).map(songIn);
+    for (const [i, list] of lists.entries())
+      if (!songs[i]) await save(playlist(list.name, [nothing], 0));
+      else if (songs[i] !== songIn(list))
+        await save(playlist(list.name, [songs[i], ...list.mainPlaylist.filter(isLink)], songs[i].duration, list.desc));
   }
 
   let turn = Promise.resolve();
@@ -175,15 +202,9 @@ export async function connect(root = '/api') {
     enqueue: name =>
       inTurn(async () => {
         const known = (await ask(root, '/playlists')).includes(name),
-          song = known && (await load(name)).mainPlaylist?.find(isSong);
+          song = known && songIn(await load(name));
         if (!song) throw new Error('the song is no longer on the Pi');
-        let state = await waiting();
-        for (let tries = 0; tries < 8 && state.now.status === PLAYING; tries++) {
-          if (+state.now.seconds_remaining > SOON) break;
-          await new Promise(done => setTimeout(done, 1000));
-          state = await waiting();
-        }
-        const { now, lists, running } = state,
+        const { now, lists, running } = await settled(),
           last = lists.at(-1);
         if (now.status !== IDLE && now.status !== PLAYING) throw new Error(`it is ${now.status_name}`);
         const mine = (place, desc) => playlist(QUEUE + place, [song], song.duration, desc);
@@ -201,12 +222,52 @@ export async function connect(root = '/api') {
         }
         const list = mine(placeOf(last.name) + 1);
         await save(list);
-        await save({ ...last, mainPlaylist: [...last.mainPlaylist, followedBy(list.name)] });
+        // A song that left the queue has left the link to its place.
+        const linked = last.mainPlaylist.some(isLink);
+        if (!linked) await save({ ...last, mainPlaylist: [...last.mainPlaylist, followedBy(list.name)] });
         if (!running) {
           // Asking again for the first one changes nothing, unless the Falcon Player has forgotten it.
           await command(after(lists[0].name));
-        } else if (lists.length === 1) await command(after(list.name));
+        } else if (lists.length === 1 && !linked) await command(after(list.name));
         return lists.length;
+      }),
+    // Takes a song that waits out of the queue; at is where it was among the ones that wait, from 0. The queue may have
+    // moved on since. Gives whether it still waited.
+    dequeue: (name, at) =>
+      inTurn(async () => {
+        const { lists, running } = await settled(),
+          waits = running ? lists.slice(1) : lists,
+          mine = waits.findLastIndex((list, i) => i <= at && titleIn(list) === name);
+        if (mine >= 0) await keep(waits, (_, i) => i !== mine);
+        return mine >= 0;
+      }),
+    // Deletes a song that was made here from the Pi: out of the queue, then its sequence, its music and its playlist.
+    deleteSong: name =>
+      inTurn(async () => {
+        const song = songIn(await load(name)),
+          others = await Promise.all(
+            (await ask(root, '/playlists')).filter(n => n !== name).map(async n => ({ ...(await load(n)), name: n })),
+          ),
+          // Only its own files, in case somebody changed the playlist by hand.
+          files = [song?.sequenceName, song?.mediaName].filter(f => f && nameOf(f) === name),
+          uses = others.filter(({ leadIn, mainPlaylist, leadOut }) => {
+            const text = JSON.stringify([leadIn, mainPlaylist, leadOut]);
+            return [name, ...files].some(f => text.includes(`"${f}"`));
+          }),
+          own = uses.find(list => !placeOf(list.name));
+        if (own) throw new Error(`the playlist "${own.name}" uses it`);
+        const { now, lists, running } = await settled();
+        if (now.current_sequence === `${name}.fseq`) throw new Error('it is playing now');
+        await keep(running ? lists.slice(1) : lists, list => titleIn(list) !== name);
+        // Playlists of an earlier queue.
+        for (const list of uses)
+          if (!lists.some(l => l.name === list.name)) await remove(`/playlist/${encodeURIComponent(list.name)}`);
+        const there = (await ask(root, '/sequence')).map(n => n.replace(/\.fseq$/, ''));
+        for (const f of files)
+          if (!f.endsWith('.fseq')) await remove(`/file/music/${encodeURIComponent(f)}`);
+          else if (there.includes(name)) await remove(`/sequence/${encodeURIComponent(f)}`);
+        // Last, because the playlist is what shows the song on the page.
+        await remove(`/playlist/${encodeURIComponent(name)}`);
       }),
   };
 }

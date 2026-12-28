@@ -36,6 +36,8 @@ const state = reactive({
   sequences: [],
   queue: { playing: '', next: [] },
   opening: '',
+  asking: '', // the song to delete, until yes or no
+  deleting: '',
   // On the 3D house
   shown: '',
   playing: false,
@@ -162,6 +164,33 @@ async function playOnHouse(name) {
     state.problem = `The Falcon Player didn't take it: ${error.message}`;
     return false;
   }
+}
+
+// at is its place among the songs that wait.
+async function leaveQueue(name, at) {
+  state.problem = '';
+  try {
+    await pi.dequeue(name, at);
+    if (made.value?.name === name && state.sent === 'queued') state.sent = 'stored';
+  } catch (error) {
+    state.problem = `${plain(name)} is still in the queue: ${error.message}`;
+  }
+  watchQueue();
+}
+async function deleteSong(name) {
+  Object.assign(state, { asking: '', deleting: name, problem: '' });
+  try {
+    await pi.deleteSong(name);
+    if (made.value?.name === name) {
+      made.value.stored = false;
+      state.sent = '';
+    }
+  } catch (error) {
+    state.problem = `${plain(name)} can't be deleted: ${error.message}`;
+  }
+  state.deleting = '';
+  watchQueue();
+  await refresh();
 }
 
 // Shows a sequence from the Pi on the 3D house, with its music.
@@ -374,7 +403,16 @@ onBeforeUnmount(() => {
                 <UIcon name="i-lucide-play" /> {{ plain(state.queue.playing) }}
               </li>
               <li v-for="(name, i) in state.queue.next" :key="i">
-                <b>{{ i + 1 }}</b> {{ plain(name) }}
+                <b>{{ i + 1 }}</b> <span>{{ plain(name) }}</span>
+                <button
+                  type="button"
+                  class="leave"
+                  :aria-label="`Take ${plain(name)} out of the queue`"
+                  title="Take out of the queue"
+                  @click="leaveQueue(name, i)"
+                >
+                  <UIcon name="i-lucide-x" />
+                </button>
               </li>
             </ol>
           </section>
@@ -385,28 +423,51 @@ onBeforeUnmount(() => {
                 {{ list.title }}
                 <InfoTip
                   v-if="list.playable"
-                  text="Tap a song to watch it here. The house button puts it in the queue."
+                  text="Tap a song to watch it here. The house button puts it in the queue. The bin deletes it from the Pi."
                   label="About the songs"
                 />
               </div>
               <ul class="songs">
                 <li v-for="name in list.names" :key="name" :class="{ current: state.shown === plain(name) }">
-                  <button type="button" class="song" @click="open(name)">
-                    <UIcon
-                      :name="state.opening === name ? 'i-lucide-loader-circle' : 'i-lucide-eye'"
-                      :class="{ 'animate-spin': state.opening === name }"
-                    />
-                    <span>{{ plain(name) }}</span>
-                  </button>
-                  <button
-                    v-if="list.playable"
-                    type="button"
-                    class="to-house"
-                    :aria-label="`Play ${plain(name)} on the house`"
-                    @click="playOnHouse(name)"
-                  >
-                    <UIcon name="i-lucide-house" />
-                  </button>
+                  <div v-if="state.asking === name" class="ask" role="group" :aria-label="`Delete ${plain(name)}?`">
+                    <span>Delete {{ plain(name) }} from the Pi?</span>
+                    <UButton color="error" variant="subtle" size="sm" label="Delete" @click="deleteSong(name)" />
+                    <UButton color="neutral" variant="ghost" size="sm" label="Keep" @click="state.asking = ''" />
+                  </div>
+                  <template v-else>
+                    <button type="button" class="song" @click="open(name)">
+                      <UIcon
+                        :name="state.opening === name ? 'i-lucide-loader-circle' : 'i-lucide-eye'"
+                        :class="{ 'animate-spin': state.opening === name }"
+                      />
+                      <span>{{ plain(name) }}</span>
+                    </button>
+                    <template v-if="list.playable">
+                      <button
+                        type="button"
+                        class="act to-house"
+                        :aria-label="`Play ${plain(name)} on the house`"
+                        title="Play on the house"
+                        :disabled="!!state.deleting"
+                        @click="playOnHouse(name)"
+                      >
+                        <UIcon name="i-lucide-house" />
+                      </button>
+                      <button
+                        type="button"
+                        class="act delete"
+                        :aria-label="`Delete ${plain(name)} from the Pi`"
+                        title="Delete from the Pi"
+                        :disabled="!!state.deleting"
+                        @click="state.asking = name"
+                      >
+                        <UIcon
+                          :name="state.deleting === name ? 'i-lucide-loader-circle' : 'i-lucide-trash-2'"
+                          :class="{ 'animate-spin': state.deleting === name }"
+                        />
+                      </button>
+                    </template>
+                  </template>
                 </li>
               </ul>
             </section>
@@ -466,7 +527,7 @@ onBeforeUnmount(() => {
 .queue .good {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   color: #a8d8b0;
 }
 .buttons {
@@ -549,6 +610,21 @@ onBeforeUnmount(() => {
 .queue b {
   color: #a3b3c3;
 }
+.queue li > span:not(.iconify) {
+  flex: 1;
+  min-width: 0;
+}
+.leave {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -6px 0;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #a3b3c3;
+}
 .songs li {
   display: flex;
   border-radius: 10px;
@@ -560,7 +636,7 @@ onBeforeUnmount(() => {
   border-color: #efc19766;
 }
 .song,
-.to-house {
+.act {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -582,14 +658,37 @@ onBeforeUnmount(() => {
 .song span:not(.iconify) {
   overflow-wrap: anywhere;
 }
-.to-house {
+.act {
   flex: none;
   border-left: 1px solid var(--hairline);
+}
+.act:disabled {
+  cursor: default;
+}
+.to-house {
   color: var(--gold-soft);
 }
+.delete {
+  color: #a3b3c3;
+}
 .song:hover,
-.to-house:hover {
+.act:hover:not(:disabled),
+.leave:hover {
   background: #ffffff0d;
+}
+.ask {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.ask span:first-child {
+  flex: 1 1 140px;
+  overflow-wrap: anywhere;
 }
 .problem {
   color: #f0b9a5;

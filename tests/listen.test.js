@@ -280,11 +280,16 @@ class FalconPlayer {
           status: this.paused ? 5 : this.current ? 1 : 0,
           status_name: this.paused ? 'paused' : this.current ? 'playing' : 'idle',
           current_playlist: { playlist: this.current?.name ?? '' },
+          current_sequence: this.current?.items[this.current.at].sequenceName ?? '',
           seconds_remaining: String(Math.floor(this.left)),
         },
       ];
     if (path === '/playlists') return [200, [...this.files.keys()]];
     if (path === '/sequence') return [200, ['show', 'Song - A', 'half a house']];
+    if (request.method === 'DELETE') {
+      this.files.delete(name);
+      return path.startsWith('/file/') ? [404, 'No such file'] : [200, { Status: 'OK', Message: '' }];
+    }
     if (path.endsWith('/meta')) return [200, { ChannelCount: path.includes('half') ? 300 : TOTAL_CHANNELS }];
     if (path === '/command') return [200, this.command(JSON.parse(body))];
     if (this.full) return [500, { Status: 'Error', Message: 'Disk full' }];
@@ -376,6 +381,89 @@ test('songs wait in the order they were added, and then the loop goes on', async
     assert.equal(await pi.enqueue('F'), 0);
     pass(300);
     assert.deepEqual(fpp.played.slice(6), ['winter', 'F', 'idle']);
+  });
+});
+
+test('a song that waits can leave the queue, also the last one, and its place is used again', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1.8e12 });
+  const fpp = new FalconPlayer(),
+    pass = seconds => {
+      fpp.pass(seconds);
+      t.mock.timers.tick(seconds * 1000);
+    };
+  await fpp.serve(async pi => {
+    for (const name of 'ABCDEF') await pi.saveSong(...song(name));
+    fpp.files.set('Idle', { mainPlaylist: [item('idle', 60), item('winter', 60)] });
+    fpp.start('Idle', true);
+    pass(10);
+    // The only one, before the queue has started.
+    await pi.enqueue('A');
+    assert.equal(await pi.dequeue('A', 0), true);
+    assert.deepEqual(await pi.queue(), { playing: '', next: [] });
+    pass(60);
+    assert.deepEqual(fpp.played, ['idle', 'winter']);
+
+    for (const name of 'ABCBD') await pi.enqueue(name);
+    // The second B, then the first song.
+    assert.equal(await pi.dequeue('B', 3), true);
+    assert.deepEqual(await pi.queue(), { playing: '', next: ['A', 'B', 'C', 'D'] });
+    assert.equal(await pi.dequeue('A', 0), true);
+    assert.deepEqual(await pi.queue(), { playing: '', next: ['B', 'C', 'D'] });
+    pass(60);
+    assert.deepEqual(await pi.queue(), { playing: 'B', next: ['C', 'D'] });
+    // The page may still show it where it was before the queue moved on. The song that plays isn't one that waits.
+    assert.equal(await pi.dequeue('C', 1), true);
+    assert.equal(await pi.dequeue('B', 1), false);
+    assert.deepEqual(await pi.queue(), { playing: 'B', next: ['D'] });
+    pass(200);
+    // The last one, while the song before it plays: nothing comes, or the next song, once.
+    await pi.enqueue('E');
+    assert.equal(await pi.dequeue('E', 0), true);
+    assert.deepEqual(await pi.queue(), { playing: 'D', next: [] });
+    assert.equal(await pi.enqueue('F'), 1);
+    assert.equal(await pi.enqueue('A'), 2);
+    assert.deepEqual(await pi.queue(), { playing: 'D', next: ['F', 'A'] });
+    pass(400);
+    assert.equal(await pi.dequeue('A', 0), false);
+    await pi.enqueue('B');
+    await pi.dequeue('B', 0);
+    pass(200);
+    assert.deepEqual(fpp.played, ['idle', 'winter', 'B', 'D', 'F', 'A', 'idle']);
+    assert.equal(fpp.stack.length, 1);
+  });
+});
+
+test('a song is deleted from the Pi and the queue, unless it plays or another playlist uses it', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1.8e12 });
+  const fpp = new FalconPlayer(),
+    names = ['Song - A', 'Song - B', 'Song - C'];
+  await fpp.serve(async pi => {
+    for (const name of names) await pi.saveSong(...song(name));
+    fpp.files.set('Idle', { mainPlaylist: [item('idle', 60)] });
+    fpp.start('Idle', true);
+    for (const name of [names[0], names[1], names[0], names[2]]) await pi.enqueue(name);
+    fpp.seen = [];
+    await pi.deleteSong(names[0]);
+    assert.deepEqual(await pi.queue(), { playing: '', next: [names[1], names[2]] });
+    assert.deepEqual(await pi.songs('Song - '), [names[1], names[2]]);
+    assert.deepEqual(
+      fpp.seen.filter(s => !s.body.length).map(s => s.path),
+      ['/sequence/Song - A.fseq', '/file/music/Song - A.mp3', '/playlist/Song - A'],
+    );
+    fpp.pass(70);
+    await assert.rejects(pi.deleteSong(names[1]), /playing now/);
+
+    // What isn't its own stays: a playlist that somebody made, and files with another name.
+    fpp.files.set('Party', { mainPlaylist: [item(names[2], 200)] });
+    await assert.rejects(pi.deleteSong(names[2]), /"Party" uses it/);
+    assert.deepEqual(await pi.queue(), { playing: names[1], next: [names[2]] });
+    fpp.files.delete('Party');
+    fpp.files.get(names[2]).mainPlaylist[0].mediaName = 'show.mp3';
+    fpp.seen = [];
+    await pi.deleteSong(names[2]);
+    assert.ok(!fpp.seen.some(s => s.path.includes('show')));
+    fpp.pass(200);
+    assert.deepEqual(fpp.played, ['idle', names[1], 'idle']);
   });
 });
 

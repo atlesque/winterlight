@@ -3,8 +3,8 @@
 `http://fpp.local/winterlight/`, on the home network only. Drop in a song (MP3, M4A, WAV, MP4) and the browser listens to it, makes the light sequence and plays both on the 3D house. The page then puts the song and its sequence on the Falcon Player, at the end of the queue. The queue starts after the sequence that is playing now; after the last song the playlist goes on.
 
 - **Play on the house when ready** off: the song goes to the Pi, but only plays after a tap on "Play on the house".
-- **Queue**: what plays and what waits. It is on the Pi, so the songs also play with the page closed.
-- **Songs**: every song made before. Tap it to watch it on the 3D house; the house button puts it in the queue again.
+- **Queue**: what plays and what waits. It is on the Pi, so the songs also play with the page closed. The cross takes a song that waits out of the queue.
+- **Songs**: every song made before. Tap it to watch it on the 3D house; the house button puts it in the queue again. The bin deletes it from the Pi: the sequence, the music and the playlist, after a yes. It says so when the song is playing or one of your own playlists uses it.
 - **Other sequences**: everything else on the Pi that is for all our lights, such as the show and the idle loop, to watch on the 3D house.
 
 All computing happens in the browser of the laptop or phone that has the page open. The Pi only hands out the page's files (12 MB, of which 10 MB networks) and stores the results.
@@ -33,7 +33,9 @@ The Falcon Player's web server only lets a page load things from its own address
 
 The Falcon Player (10.5) can insert one playlist after the current item. A second insert replaces the first, and a playlist that has started doesn't notice changes to its file. So each waiting song gets a playlist of its own, `Winterlight queue 1`, `2`, …, that ends with the command to insert the next one. A new song is linked behind the last one that hasn't started. If the last one is already playing, the page inserts the new song directly.
 
-`node tools/pi/try-queue.mjs` checks this on the real Falcon Player with dark, silent songs, in a minute and a half. Run it after an update of the Falcon Player.
+An insert can't be taken back. So when a song leaves the queue, the songs behind it move up one playlist, and the last playlist gets nothing to play: only a command that asks for the sound's status. A song added later takes that place.
+
+`node tools/pi/try-queue.mjs` checks this on the real Falcon Player with dark, silent songs, in two and a half minutes. Run it after an update of the Falcon Player.
 
 Starting a playlist by hand, or a schedule that starts one, empties the queue. The songs stay on the Pi.
 
@@ -60,4 +62,4 @@ Without the Python tools, `listen.bin` can also come from the Pi: `http://fpp.lo
 
 To take the page away, delete those four, and the line `/www/winterlight/` in `/opt/fpp/.git/info/exclude`.
 
-A song on the Pi is three things with the same name, `Song - …`: a sequence, a music file and a playlist. Delete them in the Falcon Player's own pages.
+A song on the Pi is three things with the same name, `Song - …`: a sequence, a music file and a playlist. The bin on the page deletes all three.
