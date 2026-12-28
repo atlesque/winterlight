@@ -213,7 +213,8 @@ usePageMeta({ path: '/cutting.html', title: TITLE, description: DESCRIPTION, bod
           Print at 100% (actual size), never "fit to page", and check the 100 mm bar with a ruler before cutting. The
           full size PDFs suit a copy shop: the circle is {{ cm(CORO_PROPS[0].w) + 4 }} cm wide with its margin, so it
           needs A0, the others fit on A1. The A4 versions are labelled A1, A2, B1 and so on: trim each page on its grey
-          frame and lay its edge on the next page's red dashed line.
+          frame and lay its edge on the next page's red dashed line. Pages with nothing to cut are left out, and the
+          small map next to the 100 mm bar shows where each page goes.
         </p>
       </section>
 

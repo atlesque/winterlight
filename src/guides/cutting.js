@@ -135,7 +135,7 @@ const prep = [
   {
     id: 'cut-tape',
     title: 'Tape the A4 pages together',
-    text: 'Trim each page on its grey frame and lay its edge on the red dashed line of the next page (A1 next to A2, A1 above B1). Skip this if the copy shop printed them in one piece.',
+    text: 'Trim each page on its grey frame and lay its edge on the red dashed line of the next page (A1 next to A2, A1 above B1). Pages with nothing to cut are left out, so a gap in the grid is normal: the small map at the bottom of each page shows where it goes. Skip this if the copy shop printed them in one piece.',
   },
   {
     id: 'cut-tools',
