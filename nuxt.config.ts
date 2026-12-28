@@ -1,5 +1,12 @@
 import { fileURLToPath } from 'node:url';
 
+const at = path => fileURLToPath(new URL(path, import.meta.url));
+// tools/pi/build.mjs builds the song page (app/pages/songs.vue) on its own, for the Raspberry Pi on the home network.
+// The public site leaves that page out: its networks may not be published. `npm run dev` has everything.
+const HOME = process.env.WINTERLIGHT_HOME === '1',
+  DEV = process.env.NODE_ENV === 'development',
+  BASE = process.env.NUXT_APP_BASE_URL ?? '/';
+
 // The site is generated as static files (nuxt generate) into dist/, which
 // wrangler.jsonc serves as Cloudflare Workers Static Assets, as before.
 export default defineNuxtConfig({
@@ -15,10 +22,19 @@ export default defineNuxtConfig({
       viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       meta: [{ name: 'theme-color', content: '#0a1120' }],
       link: [
-        { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
-        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'icon', href: `${BASE}favicon.svg`, type: 'image/svg+xml' },
+        { rel: 'apple-touch-icon', href: `${BASE}apple-touch-icon.png` },
       ],
-      script: [{ src: 'https://tools.atlesque.dev/consent.js', defer: true }],
+      script: HOME ? [] : [{ src: 'https://tools.atlesque.dev/consent.js', defer: true }],
+    },
+  },
+  runtimeConfig: { public: { home: HOME } },
+  hooks: {
+    'pages:extend'(pages) {
+      if (DEV) return;
+      const songs = pages.findIndex(p => p.name === 'songs');
+      if (HOME) pages.splice(0, pages.length, { ...pages[songs], path: '/', alias: ['/index.html'] });
+      else pages.splice(songs, 1);
     },
   },
   colorMode: { preference: 'dark', fallback: 'dark' },
@@ -60,9 +76,12 @@ export default defineNuxtConfig({
   },
   nitro: {
     preset: 'static',
-    output: { publicDir: fileURLToPath(new URL('./dist', import.meta.url)) },
-    // The detected cue file and the project guides are served from /outputs, as before.
-    publicAssets: [{ dir: fileURLToPath(new URL('./outputs', import.meta.url)), baseURL: '/outputs', maxAge: 0 }],
+    output: { publicDir: at(HOME ? './work/pi/site' : './dist') },
+    publicAssets: [
+      // The detected cue file and the project guides are served from /outputs, as before.
+      ...(HOME ? [] : [{ dir: at('./outputs'), baseURL: '/outputs', maxAge: 0 }]),
+      ...(HOME || DEV ? [{ dir: at('./work/models'), baseURL: '/models', maxAge: 0 }] : []),
+    ],
     prerender: {
       routes: [
         '/',
@@ -78,7 +97,7 @@ export default defineNuxtConfig({
         '/pixels',
         '/sequences',
         '/blindtest',
-      ],
+      ].slice(0, HOME ? 1 : undefined),
       autoSubfolderIndex: false,
       crawlLinks: false,
     },

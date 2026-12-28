@@ -63,6 +63,7 @@ Set up from the MacBook through FPP's web UI and API:
 
 * The login user is `fpp`. It starts with FPP's published default password (see the FPP manual). Change it on the first login (`passwd` over SSH), and set a UI password under Status/Control → Settings → UI if anyone else can reach the network. Keep both in the password manager, not here.
 * Better than a password for SSH: copy the MacBook's public key with `ssh-copy-id fpp@192.168.1.24`.
+* The song page (`http://fpp.local/winterlight/`) and what it puts on the Pi: [song-page.md](song-page.md).
 * Shut down from FPP's menu (or `sudo poweroff`), never by pulling the plug: a power cut while writing can corrupt the card.
 
 ## PostgreSQL (personal use)

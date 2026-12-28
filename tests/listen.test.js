@@ -1,0 +1,495 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { countBeats } from '../src/listen/beats.js';
+import { eachFrame, hann } from '../src/listen/fft.js';
+import { form } from '../src/listen/form.js';
+import { arrange } from '../src/listen/grid.js';
+import { readModel } from '../src/listen/model.js';
+import { chroma, salience } from '../src/listen/pitch.js';
+import { SINGING_RATE, singing } from '../src/listen/singing.js';
+import { HITS, HOP, joinSound, samplesFor, separate } from '../src/listen/spectra.js';
+import { connect } from '../src/listen/falcon-player.js';
+import { safeName, titleOf } from '../src/listen/song-name.js';
+import { makeSequence } from '../src/autoseq/index.js';
+import { decodeFseq, frameCount, renderSequence } from '../src/software/fseq.js';
+import { recorded } from '../src/listen/recorded.js';
+import { BULBS } from '../src/sequences/field.js';
+import { TOTAL_CHANNELS } from '../src/software/plan.js';
+
+// The song page (app/pages/songs.vue). Its networks aren't in this repository, so these tests listen to made-up sounds
+// with known answers; docs/song-page.md says how the whole chain was compared with the Python version.
+const RATE = 44100,
+  sine = (f, seconds, level = 0.5) =>
+    Float32Array.from({ length: seconds * RATE }, (_, i) => level * Math.sin((2 * Math.PI * f * i) / RATE)),
+  strongest = row => row.indexOf(Math.max(...row));
+
+test('the transform finds a tone in the right bin of every frame', () => {
+  const heard = [],
+    size = 1024;
+  eachFrame(sine((RATE / size) * 37, 0.2), { size, hop: 441, to: 15, window: hann(size) }, (k, re, im) => {
+    heard[k] = strongest(Array.from(re.subarray(0, size / 2), (r, b) => Math.hypot(r, im[b])));
+  });
+  assert.equal(heard.length, 15);
+  assert.ok(heard.slice(2, 14).every(b => b === 37));
+});
+
+test('beats are counted in bars of the right length, at the right moments', () => {
+  for (const [perBar, every] of [
+    [4, 50],
+    [3, 60],
+  ]) {
+    const frames = 3000,
+      heard = new Float32Array(frames * 2).fill(0.01);
+    for (let b = 0, f = 20; f < frames; b++, f += every) heard[2 * f + (b % perBar ? 0 : 1)] = 0.9;
+    const beats = countBeats(heard);
+    assert.equal(beats.length, Math.ceil((frames - 20) / every));
+    beats.forEach(([t, n], b) => {
+      assert.ok(Math.abs(t - (20 + b * every) / 100) < 0.011, `beat ${b} at ${t}`);
+      assert.equal(n, (b % perBar) + 1);
+    });
+  }
+  assert.deepEqual(countBeats(new Float32Array(400)), []);
+});
+
+test('drums and ringing notes come apart, in pieces the same as in one go', () => {
+  const tone = sine(440, 4),
+    song = tone.slice();
+  for (let hit = 0.5; hit < 4; hit += 0.5) for (let i = 0; i < 60; i++) song[hit * RATE + i] += i % 2 ? 0.9 : -0.9;
+  const total = 1 + Math.floor(song.length / HOP),
+    part = (from, to) => ({ from, to, ...separate(samplesFor(song, from, to, total), from, to, total) }),
+    whole = part(0, total),
+    ringing = joinSound([whole], song.length),
+    halves = joinSound([part(0, 170), part(170, total)], song.length),
+    wide = Object.values(HITS).reduce((n, [a, b]) => n + b - a, 0),
+    drums = Array.from({ length: total }, (_, f) =>
+      whole.hits.subarray(f * wide, (f + 1) * wide).reduce((a, b) => a + b, 0),
+    );
+  // The loudest drum frames are the clicks; the ringing sound is the tone without them.
+  assert.ok(drums[50] > 20 * drums[25] && drums[100] > 20 * drums[125]);
+  let off = 0,
+    apart = 0;
+  for (let i = RATE / 2 - 2000; i < 3.4 * RATE; i++) {
+    off = Math.max(off, Math.abs(ringing[i] - tone[i]));
+    apart = Math.max(apart, Math.abs(ringing[i] - halves[i]));
+  }
+  assert.ok(off < 0.25, `ringing sound is ${off} off`);
+  assert.ok(apart < 1e-5, `pieces differ ${apart}`);
+});
+
+test('notes get their name and height', () => {
+  const song = new Float32Array(2 * RATE);
+  // An A of 220 Hz with overtones.
+  [1, 0.5, 0.3].forEach((v, k) => sine(220 * (k + 1), 2, v * 0.4).forEach((x, i) => (song[i] += x)));
+  const names = chroma(song),
+    heights = salience(song, { low: 195.99771799087463, notes: 29, weights: [1, 0.8, 0.6, 0.4] });
+  assert.equal(strongest(names.data.subarray(10 * 12, 11 * 12)), 9);
+  assert.equal(strongest(heights.data.subarray(100 * 29, 101 * 29)), 2); // two semitones above G3
+});
+
+test('singing is told from a steady instrument', () => {
+  const song = new Float32Array(12 * RATE);
+  // Three steady notes, and from 4 to 8 s a voice as loud as one of them that goes to another note every half second.
+  for (const f of [220, 277, 330]) sine(f, 12, 0.2).forEach((x, i) => (song[i] += x));
+  let phase = 0;
+  for (let i = 4 * RATE; i < 8 * RATE; i++) {
+    phase += (2 * Math.PI * [523, 587, 494, 659, 440][Math.floor((2 * i) / RATE) % 5]) / RATE;
+    song[i] += 0.2 * Math.sin(phase);
+  }
+  const voice = singing(song),
+    loud = (from, to) => {
+      const part = voice.slice(Math.round(from * SINGING_RATE), Math.round(to * SINGING_RATE));
+      return part.reduce((a, b) => a + b, 0) / part.length;
+    };
+  assert.ok(loud(5, 7) > 3 * loud(1, 3), `${loud(5, 7)} against ${loud(1, 3)}`);
+  assert.ok(loud(5, 7) > 3 * loud(9, 11));
+});
+
+test('a verse and a chorus that are equally loud are told apart by how much of the sound is in use', () => {
+  // Bars of 2 s. Every kind of part fills other bands, from the bass (0) to the cymbals (127), at the same total power;
+  // the part before the chorus is even fuller than the chorus.
+  const kinds = { verse: [0, 10, 60, 76], before: [0, 112], chorus: [0, 10, 16, 94], end: [0, 6] },
+    order = ['verse', 'before', 'chorus', 'verse', 'before', 'chorus', 'chorus', 'end'],
+    bars = order.flatMap(kind => Array(8).fill(kind)),
+    frames = bars.length * 200,
+    mel = new Float32Array(frames * 128).fill(1e-4);
+  bars.forEach((kind, b) => {
+    const spans = kinds[kind],
+      used = [];
+    for (let k = 0; k < spans.length; k += 2) for (let m = spans[k]; m < spans[k + 1]; m++) used.push(m);
+    for (let f = b * 200; f < (b + 1) * 200; f++)
+      for (const m of used) mel[f * 128 + m] = (100 / used.length) * (1 + 0.1 * Math.sin(f * m));
+  });
+  const parts = form(
+    { mel, voice: new Float32Array(1500).fill(1), notes: { data: new Float32Array(bars.length * 20 * 12).fill(1) } },
+    bars.map((_, k) => 2 * k),
+    2 * bars.length,
+  );
+  assert.deepEqual(
+    parts.map(p => p.from),
+    [0, 16, 32, 48, 64, 80, 112],
+  );
+  const [verse, before, chorus, again, , last] = parts.map(p => p.level);
+  assert.ok(verse < 0.5 && Math.abs(verse - again) < 0.02, `verse ${verse} and ${again}`);
+  assert.ok(before > verse && before <= 0.7, `before the chorus ${before}`);
+  assert.ok(chorus >= 0.9 && last >= 0.9, `chorus ${chorus} and ${last}`);
+  assert.equal(parts[2].kind, parts[5].kind);
+});
+
+test('a song without a beat says so', () => {
+  assert.throws(() => arrange({ counted: [[1, 1]] }), /beat/);
+});
+
+test('a model file gives its numbers back, and anything else is refused', () => {
+  const head = JSON.stringify({ a: [0, 2], b: [2, 2, 2] }).padEnd(31) + '\n',
+    file = new Uint8Array(32 + 24);
+  file.set(new TextEncoder().encode(head));
+  new Float32Array(file.buffer, 32).set([1, 2, 3, 4, 5, 6]);
+  const model = readModel(file.buffer);
+  assert.deepEqual(model.shape('b'), [2, 2]);
+  assert.deepEqual([...model.get('b')], [3, 4, 5, 6]);
+  assert.throws(() => readModel(new TextEncoder().encode('<!DOCTYPE html>\n').buffer), /model/);
+});
+
+test('song names lose what downloads add, and file names are safe', () => {
+  for (const [file, title, name] of [
+    ['Mariah Carey - All I Want (Official Video) [aAkMkVFwAoo].mp3', 'Mariah Carey - All I Want', null],
+    ['Last_Christmas_(Lyrics).m4a', 'Last Christmas', 'Song - Last Christmas'],
+    ["Beyoncé & Jay's Song.mp3", "Beyoncé & Jay's Song", 'Song - Beyonce and Jays Song'],
+    ['Queen - Radio Ga Ga-azdwsXLmrHE.mp3', 'Queen - Radio Ga Ga-azdwsXLmrHE', null], // could be a word
+    ['Wham! - Last Christmas-E8gmARGvPlI.mp3', 'Wham! - Last Christmas', 'Song - Wham - Last Christmas'],
+    ['Song (Unforgotten).mp3', 'Song (Unforgotten)', null],
+    ['1999.mp3', '1999', 'Song - 1999'],
+    ['Wonderwall (Live).wav', 'Wonderwall (Live)', 'Song - Wonderwall Live'],
+    ['音楽.mp3', '音楽', 'Song - untitled'],
+  ]) {
+    assert.equal(titleOf(file), title);
+    if (name) assert.equal(safeName(title), name);
+  }
+  assert.doesNotMatch(safeName('../../a/b?c#d%e"f'), /[^A-Za-z0-9 -]/);
+});
+
+test('workers can each render a part of a sequence', () => {
+  const url = new URL('../outputs/autoseq/california-lullabye/grid.json', import.meta.url),
+    sequence = makeSequence(JSON.parse(readFileSync(url, 'utf8')), 'blocks-clear'),
+    count = frameCount(sequence),
+    whole = renderSequence(sequence, { from: 0, to: 120 }),
+    part = renderSequence(sequence, { from: 80, to: 120 });
+  assert.equal(count, sequence.seconds * 40);
+  part.forEach((frame, k) => assert.deepEqual(frame, whole[80 + k]));
+});
+
+test('a Falcon Player file shows the same on the 3D house as on the lights', async () => {
+  for (const [name, media, seconds] of [
+    ['show', 'show.mp3', 185.825],
+    ['idle', '', 60],
+  ]) {
+    const file = readFileSync(new URL(`../outputs/fpp/${name}.fseq`, import.meta.url)),
+      lights = decodeFseq(file),
+      sequence = await recorded(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
+    assert.equal(sequence.seconds, seconds);
+    assert.equal(sequence.media, media);
+    // Played forwards, backwards and past the end; made into light again, every pixel gets its own value back.
+    for (const k of [0, 41, 1500, 1499, 30, lights.count - 1]) {
+      const [again] = renderSequence(
+          { pixels: (t, rgb) => sequence.pixels((k + 0.5) / 40, rgb) },
+          { from: k, to: k + 1 },
+        ),
+        frame = lights.frame(k);
+      assert.ok(
+        again.every((v, i) => Math.abs(v - frame[i]) <= 1),
+        `${name} frame ${k}`,
+      );
+    }
+    sequence.pixels(1e6, new Float32Array(BULBS.length * 3));
+  }
+  await assert.rejects(recorded(new Uint8Array(100).buffer), /FSEQ/);
+});
+
+// A stand-in for the Falcon Player 10.5, with what a test on the real one showed: it reads a playlist's file when the
+// playlist starts, remembers one playlist to insert after the current item, and then goes on where it was.
+class FalconPlayer {
+  files = new Map();
+  stack = []; // what plays: { name, items, at }, the inserted ones on top
+  slot = '';
+  left = 0; // seconds of the current item
+  played = [];
+  seen = [];
+  paused = false;
+
+  get current() {
+    return this.stack.at(-1);
+  }
+  start(name, repeat) {
+    this.stack = [];
+    this.slot = '';
+    this.open(name, repeat);
+  }
+  open(name, repeat = false) {
+    this.stack.push({ name, repeat, items: structuredClone(this.files.get(name).mainPlaylist), at: -1 });
+    this.next();
+  }
+  next() {
+    if (this.slot) {
+      const name = this.slot;
+      this.slot = '';
+      return this.open(name);
+    }
+    const list = this.current;
+    if (!list) return;
+    list.at++;
+    if (list.at >= list.items.length) {
+      if (!list.repeat) {
+        this.stack.pop();
+        return this.next();
+      }
+      list.at = 0;
+    }
+    const item = list.items[list.at];
+    if (item.type === 'command') {
+      this.command(item);
+      return this.next();
+    }
+    this.left = item.duration;
+    this.played.push(item.sequenceName.replace('.fseq', ''));
+  }
+  pass(seconds) {
+    while (seconds >= this.left && this.current) {
+      seconds -= this.left;
+      this.next();
+    }
+    this.left -= seconds;
+  }
+  command({ command, args }) {
+    if (command === 'Start Playlist') this.start(args[0], args[1] === 'true');
+    else if (command === 'Insert Playlist After Current') this.slot = args[0];
+    else return 'Failed';
+    return 'Playlist Inserted';
+  }
+  answer(request, body) {
+    const path = decodeURIComponent(request.url.replace('/api', '')),
+      name = path.replace('/playlist/', '');
+    if (request.method !== 'GET') this.seen.push({ path, headers: request.headers, body });
+    if (this.gone) return [404, {}];
+    if (path === '/fppd/status')
+      return [
+        200,
+        {
+          fppd: 'running',
+          status: this.paused ? 5 : this.current ? 1 : 0,
+          status_name: this.paused ? 'paused' : this.current ? 'playing' : 'idle',
+          current_playlist: { playlist: this.current?.name ?? '' },
+          current_sequence: this.current?.items[this.current.at].sequenceName ?? '',
+          seconds_remaining: String(Math.floor(this.left)),
+        },
+      ];
+    if (path === '/playlists') return [200, [...this.files.keys()]];
+    if (path === '/sequence') return [200, ['show', 'Song - A', 'half a house']];
+    if (request.method === 'DELETE') {
+      this.files.delete(name);
+      return path.startsWith('/file/') ? [404, 'No such file'] : [200, { Status: 'OK', Message: '' }];
+    }
+    if (path.endsWith('/meta')) return [200, { ChannelCount: path.includes('half') ? 300 : TOTAL_CHANNELS }];
+    if (path === '/command') return [200, this.command(JSON.parse(body))];
+    if (this.full) return [500, { Status: 'Error', Message: 'Disk full' }];
+    if (name === path) return [200, { status: 'OK' }];
+    if (request.method === 'POST') this.files.set(name, JSON.parse(body));
+    return this.files.has(name) ? [200, this.files.get(name)] : [404, { Status: 'Error', Message: 'not found' }];
+  }
+  async serve(run) {
+    const server = createServer(async (request, response) => {
+      const parts = [];
+      for await (const p of request) parts.push(p);
+      const [code, answer] = this.answer(request, Buffer.concat(parts));
+      response.writeHead(code).end(typeof answer === 'string' ? answer : JSON.stringify(answer));
+    });
+    await new Promise(done => server.listen(0, '127.0.0.1', done));
+    try {
+      await run(await connect(`http://127.0.0.1:${server.address().port}/api`));
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
+  }
+}
+const song = (name, seconds = 200) => [name, { sequence: `${name}.fseq`, media: `${name}.mp3`, seconds }],
+  item = (name, duration) => ({ type: 'sequence', sequenceName: `${name}.fseq`, duration });
+
+test('a song goes to the Falcon Player in pieces, and problems are told', async () => {
+  const fpp = new FalconPlayer();
+  await fpp.serve(async pi => {
+    const sound = new Blob([new Uint8Array(5 * 1024 * 1024).fill(7)]),
+      told = [];
+    await pi.saveMusic('Song - A.mp3', sound, n => told.push(n));
+    assert.deepEqual(told, [4 * 1024 * 1024, 5 * 1024 * 1024]);
+    assert.deepEqual(
+      fpp.seen.map(s => [s.path, s.headers['upload-name'], s.headers['upload-offset'], s.headers['upload-length']]),
+      [
+        ['/file/music', 'Song - A.mp3', '0', '5242880'],
+        ['/file/music', 'Song - A.mp3', '4194304', '5242880'],
+      ],
+    );
+    for (const name of ['Song - B', 'Idle', 'Song - A']) await pi.saveSong(...song(name));
+    assert.deepEqual(await pi.songs('Song - '), ['Song - A', 'Song - B']);
+    assert.deepEqual(await pi.sequences('Song - '), ['show']);
+    assert.deepEqual(
+      fpp.files.get('Song - A').mainPlaylist.map(i => [i.type, i.sequenceName, i.mediaName]),
+      [['both', 'Song - A.fseq', 'Song - A.mp3']],
+    );
+    await assert.rejects(pi.enqueue('Song - C'), /no longer/);
+    fpp.full = true;
+    await assert.rejects(pi.saveMusic('Song - A.mp3', sound), /Disk full/);
+  });
+  fpp.gone = true;
+  await fpp.serve(async pi => assert.equal(pi, null));
+  assert.equal(await connect('http://127.0.0.1:9/api'), null);
+});
+
+test('songs wait in the order they were added, and then the loop goes on', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1.8e12 });
+  const fpp = new FalconPlayer(),
+    pass = seconds => {
+      fpp.pass(seconds);
+      t.mock.timers.tick(seconds * 1000);
+    };
+  await fpp.serve(async pi => {
+    for (const name of 'ABCDEFG') await pi.saveSong(...song(name));
+    fpp.files.set('Idle', { mainPlaylist: [item('idle', 60), item('winter', 60)] });
+    fpp.start('Idle', true);
+    pass(10);
+    assert.deepEqual(await pi.queue(), { playing: '', next: [] });
+    assert.equal(await pi.enqueue('A'), 0);
+    // While the first one waits.
+    assert.equal(await pi.enqueue('B'), 1);
+    assert.deepEqual(await pi.queue(), { playing: '', next: ['A', 'B'] });
+    pass(60);
+    assert.deepEqual(await pi.queue(), { playing: 'A', next: ['B'] });
+    // While the first one plays and the second waits.
+    assert.equal(await pi.enqueue('C'), 2);
+    pass(400);
+    assert.deepEqual(await pi.queue(), { playing: 'C', next: [] });
+    // While the last one plays; twice, together.
+    assert.deepEqual(await Promise.all([pi.enqueue('D'), pi.enqueue('E')]), [1, 2]);
+    pass(200);
+    assert.deepEqual(await pi.queue(), { playing: 'D', next: ['E'] });
+    pass(400);
+    assert.deepEqual(await pi.queue(), { playing: '', next: [] });
+    assert.deepEqual(fpp.played, ['idle', 'A', 'B', 'C', 'D', 'E', 'winter']);
+    assert.equal(fpp.stack.length, 1);
+    // The queue is empty again: nothing old comes back.
+    assert.equal(await pi.enqueue('F'), 0);
+    pass(300);
+    assert.deepEqual(fpp.played.slice(6), ['winter', 'F', 'idle']);
+  });
+});
+
+test('a song that waits can leave the queue, also the last one, and its place is used again', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1.8e12 });
+  const fpp = new FalconPlayer(),
+    pass = seconds => {
+      fpp.pass(seconds);
+      t.mock.timers.tick(seconds * 1000);
+    };
+  await fpp.serve(async pi => {
+    for (const name of 'ABCDEF') await pi.saveSong(...song(name));
+    fpp.files.set('Idle', { mainPlaylist: [item('idle', 60), item('winter', 60)] });
+    fpp.start('Idle', true);
+    pass(10);
+    // The only one, before the queue has started.
+    await pi.enqueue('A');
+    assert.equal(await pi.dequeue('A', 0), true);
+    assert.deepEqual(await pi.queue(), { playing: '', next: [] });
+    pass(60);
+    assert.deepEqual(fpp.played, ['idle', 'winter']);
+
+    for (const name of 'ABCBD') await pi.enqueue(name);
+    // The second B, then the first song.
+    assert.equal(await pi.dequeue('B', 3), true);
+    assert.deepEqual(await pi.queue(), { playing: '', next: ['A', 'B', 'C', 'D'] });
+    assert.equal(await pi.dequeue('A', 0), true);
+    assert.deepEqual(await pi.queue(), { playing: '', next: ['B', 'C', 'D'] });
+    pass(60);
+    assert.deepEqual(await pi.queue(), { playing: 'B', next: ['C', 'D'] });
+    // The page may still show it where it was before the queue moved on. The song that plays isn't one that waits.
+    assert.equal(await pi.dequeue('C', 1), true);
+    assert.equal(await pi.dequeue('B', 1), false);
+    assert.deepEqual(await pi.queue(), { playing: 'B', next: ['D'] });
+    pass(200);
+    // The last one, while the song before it plays: nothing comes, or the next song, once.
+    await pi.enqueue('E');
+    assert.equal(await pi.dequeue('E', 0), true);
+    assert.deepEqual(await pi.queue(), { playing: 'D', next: [] });
+    assert.equal(await pi.enqueue('F'), 1);
+    assert.equal(await pi.enqueue('A'), 2);
+    assert.deepEqual(await pi.queue(), { playing: 'D', next: ['F', 'A'] });
+    pass(400);
+    assert.equal(await pi.dequeue('A', 0), false);
+    await pi.enqueue('B');
+    await pi.dequeue('B', 0);
+    pass(200);
+    assert.deepEqual(fpp.played, ['idle', 'winter', 'B', 'D', 'F', 'A', 'idle']);
+    assert.equal(fpp.stack.length, 1);
+  });
+});
+
+test('a song is deleted from the Pi and the queue, unless it plays or another playlist uses it', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1.8e12 });
+  const fpp = new FalconPlayer(),
+    names = ['Song - A', 'Song - B', 'Song - C'];
+  await fpp.serve(async pi => {
+    for (const name of names) await pi.saveSong(...song(name));
+    fpp.files.set('Idle', { mainPlaylist: [item('idle', 60)] });
+    fpp.start('Idle', true);
+    for (const name of [names[0], names[1], names[0], names[2]]) await pi.enqueue(name);
+    fpp.seen = [];
+    await pi.deleteSong(names[0]);
+    assert.deepEqual(await pi.queue(), { playing: '', next: [names[1], names[2]] });
+    assert.deepEqual(await pi.songs('Song - '), [names[1], names[2]]);
+    assert.deepEqual(
+      fpp.seen.filter(s => !s.body.length).map(s => s.path),
+      ['/sequence/Song - A.fseq', '/file/music/Song - A.mp3', '/playlist/Song - A'],
+    );
+    fpp.pass(70);
+    await assert.rejects(pi.deleteSong(names[1]), /playing now/);
+
+    // What isn't its own stays: a playlist that somebody made, and files with another name.
+    fpp.files.set('Party', { mainPlaylist: [item(names[2], 200)] });
+    await assert.rejects(pi.deleteSong(names[2]), /"Party" uses it/);
+    assert.deepEqual(await pi.queue(), { playing: names[1], next: [names[2]] });
+    fpp.files.delete('Party');
+    fpp.files.get(names[2]).mainPlaylist[0].mediaName = 'show.mp3';
+    fpp.seen = [];
+    await pi.deleteSong(names[2]);
+    assert.ok(!fpp.seen.some(s => s.path.includes('show')));
+    fpp.pass(200);
+    assert.deepEqual(fpp.played, ['idle', names[1], 'idle']);
+  });
+});
+
+test('songs also play from idle, after a restarted show, and not while it is paused', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1.8e12 });
+  const fpp = new FalconPlayer();
+  await fpp.serve(async pi => {
+    for (const name of 'ABC') await pi.saveSong(...song(name));
+    assert.equal(await pi.enqueue('A'), 0);
+    assert.equal(await pi.enqueue('B'), 1);
+    fpp.pass(500);
+    assert.deepEqual(fpp.played, ['A', 'B']);
+    assert.equal(fpp.current, undefined);
+
+    // Someone starts another playlist while a song waits: the Falcon Player forgets it, until the next one.
+    t.mock.timers.tick(500000);
+    fpp.files.set('Show', { mainPlaylist: [item('show', 180)] });
+    fpp.start('Show');
+    await pi.enqueue('A');
+    fpp.start('Show');
+    await pi.enqueue('C');
+    fpp.pass(600);
+    assert.deepEqual(fpp.played.slice(2), ['show', 'show', 'A', 'C']);
+
+    fpp.start('Show');
+    fpp.paused = true;
+    await assert.rejects(pi.enqueue('A'), /paused/);
+  });
+});

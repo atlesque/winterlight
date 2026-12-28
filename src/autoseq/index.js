@@ -4,10 +4,11 @@ import { cast } from './cast.js';
 import { canvas } from './canvas.js';
 import { direct } from './director.js';
 import { stage, LETTERS, BEATS } from './stage.js';
+import { concert } from './concert.js';
 
 // Light sequences from any song, in two steps (docs/auto-sequences.md). Step 1,
-// tools/autoseq/analyze.py, describes the audio once, in one of three ways.
-// Step 2, here, plays such an analysis on a set of props, in one of three ways.
+// tools/autoseq/ or src/listen/, describes the audio once, in one of three ways.
+// Step 2, here, plays such an analysis on a set of props.
 export const ANALYSES = [
   {
     id: 'bands',
@@ -32,10 +33,13 @@ export const STAGES = [
   { id: 'build', name: 'One colour to all colours', map: stage() },
 ];
 
+// What the song page uses: for whole songs, with more dark (concert.js).
+export const CONCERT = { id: 'concert', name: 'Concert', map: concert };
+
 let house = null;
 // data is an analysis file's content. Returns { seconds, pixels(t, rgb) }, as src/sequences/ has them.
 export function makeSequence(data, mapping, rig = (house ??= ownHouse())) {
-  const chosen = [...MAPPINGS, ...STAGES].find(m => m.id === mapping);
+  const chosen = [...MAPPINGS, ...STAGES, CONCERT].find(m => m.id === mapping);
   if (!chosen) throw new Error(`No mapping ${mapping}`);
   return chosen.map(readAnalysis(data), rig);
 }

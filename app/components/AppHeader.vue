@@ -1,13 +1,18 @@
+<script setup>
+// On the Pi there is only the song page, so there is nothing to choose.
+const { public: site, app } = useRuntimeConfig();
+</script>
+
 <template>
   <header class="app-header">
     <div class="bar">
-      <a class="brand" href="/">
+      <a class="brand" :href="site.home ? app.baseURL : '/'">
         <span class="mark"><UIcon name="i-lucide-snowflake" /></span>
         <span class="word">Winterlight</span>
       </a>
       <div class="bar-end">
         <slot />
-        <SiteMenu />
+        <SiteMenu v-if="!site.home" />
       </div>
     </div>
     <StringLights class="header-garland" :count="36" />

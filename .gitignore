@@ -20,3 +20,6 @@ tools/original/__pycache__/
 .data/
 .dev.vars
 tools/autoseq/__pycache__/
+work/models/
+work/fpp/
+work/pi/

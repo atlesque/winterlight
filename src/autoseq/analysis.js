@@ -1,4 +1,4 @@
-// Reads an analysis (tools/autoseq/analyze.py): what a song does, without a
+// Reads an analysis (tools/autoseq/, src/listen/): what a song does, without a
 // word about lights. The mappings beside this file only use what is here, so
 // one analysis serves any set of props.
 //

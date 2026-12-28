@@ -94,7 +94,9 @@ The coro props (Christmas circles, peace sign, candy canes and tree star) have f
 
 ## Sequences from any song
 
-`tools/autoseq/analyze.py` turns a song into an analysis that says nothing about props (three methods: frequency bands, beat grid, separated instruments), and `src/autoseq/` puts such an analysis on a set of props (mappings). `/blindtest.html` plays a round of generated sequences for one 30 second clip in random order on our house, takes 1 to 5 stars for each and a favourite, and then says which was which. `node tools/autoseq/sequence.mjs` writes a combination as `.fseq` for Falcon Player. The methods, the file format and how to run it on a new song are in `docs/auto-sequences.md`.
+`tools/autoseq/listen.mjs` (beat grid) and `tools/autoseq/analyze.py` (frequency bands, separated instruments) turn a song into an analysis that says nothing about props, and `src/autoseq/` puts such an analysis on a set of props (mappings). `/blindtest.html` plays a round of generated sequences for one 30 second clip in random order on our house, takes 1 to 5 stars for each and a favourite, and then says which was which. `node tools/autoseq/sequence.mjs` writes a combination as `.fseq` for Falcon Player. The methods, the file format and how to run it on a new song are in `docs/auto-sequences.md`.
+
+The song page (`app/pages/songs.vue`, `src/listen/`) does the same in the browser for a song someone drops in, and puts it on the Falcon Player. It runs on the Raspberry Pi, not on the public site: `tools/pi/build.mjs` builds it and `tools/pi/install.mjs` installs it. See `docs/song-page.md`.
 
 ## 3D prints
 

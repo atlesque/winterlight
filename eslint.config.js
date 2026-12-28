@@ -5,7 +5,7 @@ import globals from 'globals';
 
 // Formatting is Prettier's job (npm run format); ESLint only looks for mistakes.
 export default [
-  { ignores: ['dist/', 'outputs/', 'public/', 'node_modules/', '.nuxt/', '.output/'] },
+  { ignores: ['dist/', 'outputs/', 'public/', 'node_modules/', '.nuxt/', '.output/', 'work/pi/'] },
   js.configs.recommended,
   ...vue.configs['flat/essential'],
   prettier,

@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { ANALYSES, MAPPINGS, STAGES, LETTERS, BEATS, makeSequence } from '../src/autoseq/index.js';
+import { ANALYSES, CONCERT, MAPPINGS, STAGES, LETTERS, BEATS, makeSequence } from '../src/autoseq/index.js';
 import { ROLES, readAnalysis } from '../src/autoseq/analysis.js';
 import { buildRig, ownHouse } from '../src/autoseq/rig.js';
 import { castRoles } from '../src/autoseq/cast.js';
-import { looks } from '../src/autoseq/stage.js';
+import { looks } from '../src/autoseq/players.js';
+import { fullness } from '../src/autoseq/stage.js';
 import { ROUND, SONG } from '../src/autoseq/round.js';
 import {
   allRated,
@@ -88,7 +89,7 @@ const SECONDS = SONG.seconds,
   FPS = 20;
 const light = new Map();
 for (const { id } of ANALYSES)
-  for (const m of [...MAPPINGS, ...(id === 'bands' ? [] : STAGES)])
+  for (const m of [...MAPPINGS, ...(id === 'bands' ? [] : [...STAGES, CONCERT])])
     test(`${id} on ${m.id}: hidden pixels dark, letters readable, no fast flashing`, () => {
       const s = makeSequence(DATA[id], m.id),
         rgb = new Float32Array(channels),
@@ -131,7 +132,7 @@ for (const { id } of ANALYSES)
         }
       });
       for (const t of turns) assert.ok(turns.filter(x => x >= t && x < t + 1).length <= 6, `flashes after ${t} s`);
-      light.set(`${id}/${m.id}`, mean(used));
+      if (m !== CONCERT) light.set(`${id}/${m.id}`, mean(used));
       // The same moment always gives the same frame, however you got there.
       assert.deepEqual(s.pixels(12.3), makeSequence(DATA[id], m.id).pixels(12.3));
     });
@@ -193,6 +194,22 @@ test('stage: a slow verse with few props, then every prop in the chorus, slower 
 
 const letters = rig.groups.find(g => g.whole).units,
   NEW = STAGES.filter(m => m.id !== 'build');
+
+test('stage: in a loud song with a quiet intro and ending, a verse is still calmer than a chorus', () => {
+  const verse = 0.76,
+    chorus = 0.9,
+    parts = [0.2, verse, chorus, verse, chorus, chorus, 0.1],
+    lengths = [10, 45, 40, 45, 40, 40, 10];
+  let at = 0;
+  const sections = parts.map((energy, i) => ({ from: at, to: (at += lengths[i]), energy })),
+    full = fullness(sections);
+  assert.ok(full[0] < 0.2 && full[6] < 0.2, 'intro and ending are calm');
+  assert.equal(full[1], full[3], 'both verses get the same light');
+  assert.ok(full[1] > full[0] && full[1] < 0.55, `verse ${full[1]}`);
+  for (const i of [2, 4, 5]) assert.ok(full[i] >= 0.55, `chorus ${full[i]}`);
+  // As loud throughout as pop gets: one full part.
+  assert.deepEqual(fullness(sections.map(s => ({ ...s, energy: 0.9 }))), [1, 1, 1, 1, 1, 1, 1]);
+});
 
 test('stage: HAPPY and HOLIDAYS are always lit, and equally bright whatever their colours are', () => {
   const words = [letters.slice(0, 5), letters.slice(5)],
@@ -258,6 +275,106 @@ test('stage: the light comes up when the beat falls', () => {
   };
   const before = onBeat('build');
   for (const m of NEW) assert.ok(onBeat(m.id) > 1.5 * before, `${m.id}: ${onBeat(m.id)}, before ${before}`);
+});
+
+// A made-up song at 120 beats a minute: an intro, a verse that is the intro with singing on top, a part that leads to
+// the chorus, and the chorus, all equally loud. Somebody sings every other bar of the verse.
+const PARTS = [
+    { from: 0, to: 16, label: 'A', energy: 0.8, level: 0.32 },
+    { from: 16, to: 48, label: 'A', energy: 0.8, level: 0.32 },
+    { from: 48, to: 64, label: 'B', energy: 0.8, level: 0.7 },
+    { from: 64, to: 96, label: 'C', energy: 0.8, level: 1 },
+    { from: 96, to: 112, label: 'A', energy: 0.8, level: 0.32 },
+  ],
+  sings = t => (t < 16 || t >= 96 ? 0 : t < 48 ? (t % 4 < 2 ? 1 : 0) : 1),
+  LONG = 112,
+  every = (step, from = 0) => Array.from({ length: Math.floor((LONG - from) / step) }, (_, k) => from + k * step),
+  CURVE = f => Array.from({ length: LONG * 50 }, (_, i) => 100 * f(i / 50)),
+  drum = (role, step, from) => ({
+    role,
+    name: role,
+    weight: 1,
+    events: every(step, from).map(t => [t, 0.1, 1, 0.5]),
+    curve: CURVE(() => 0.5),
+  }),
+  WHOLE = {
+    format: 'winterlight-analysis',
+    version: 1,
+    method: 'grid',
+    source: { title: 'Made up' },
+    seconds: LONG,
+    rate: 50,
+    tempo: 120,
+    beats: every(0.5).map((t, k) => [t, (k % 4) + 1, k % 4 ? 0.5 : 1]),
+    sections: PARTS,
+    energy: CURVE(() => 0.8),
+    layers: [
+      drum('pulse', 1),
+      drum('snap', 1, 0.5),
+      drum('shimmer', 0.25),
+      { ...drum('chords', 2), events: every(2).map((t, k) => [t, 2, 0.8, (k % 3) / 2]) },
+      { ...drum('bass', 1), events: every(1).map((t, k) => [t, 0.4, 1, (k % 4) / 3]) },
+      { ...drum('voice', 0.5), events: every(0.5).map((t, k) => [t, 0.5, 0.8, (k % 5) / 4]), curve: CURVE(sings) },
+    ],
+  };
+
+test('concert: a verse looks like its intro with the words on top, and the chorus is far fuller than both', () => {
+  const s = makeSequence(WHOLE, 'concert'),
+    rgb = new Float32Array(channels),
+    words = [letters.slice(0, 5), letters.slice(5)],
+    others = rig.groups.filter(g => !g.whole),
+    level = p => Math.max(rgb[p.i * 3], rgb[p.i * 3 + 1], rgb[p.i * 3 + 2]),
+    look = (from, to) => {
+      const light = [],
+        lit = new Set(),
+        shown = [];
+      for (let t = from; t < to; t += 0.1) {
+        s.pixels(t, rgb);
+        light.push(mean(rig.pixels.map(p => level(p) ** 2.2)));
+        for (const g of others) if (mean(g.pixels.map(level)) > 0.1) lit.add(g.id);
+        shown.push(words.map(w => mean(w.map(u => mean(u.pixels.map(level))))));
+      }
+      return { light: mean(light), lit, shown };
+    },
+    intro = look(4, 15.5),
+    verse = look(18, 47),
+    early = look(49.5, 52),
+    late = look(60, 62.5),
+    chorus = look(64.2, 95),
+    after = look(98, 111);
+  assert.deepEqual([...verse.lit].sort(), [...intro.lit].sort(), 'the same props');
+  assert.ok(verse.lit.size < others.length && chorus.lit.size === others.length);
+  assert.ok(
+    chorus.light > 2.5 * verse.light && chorus.light > 3.5 * intro.light,
+    `chorus ${chorus.light}, verse ${verse.light}, intro ${intro.light}`,
+  );
+  assert.ok(late.light > 1.2 * early.light && late.light < chorus.light, `${early.light}, ${late.light}`);
+  // Nobody sings: no words. In the verse they take turns, and in the chorus both are there most of the time.
+  for (const part of [intro, after]) assert.ok(part.shown.every(w => Math.max(...w) < 0.05));
+  const alone = k => verse.shown.filter(w => w[k] > 0.4 && w[1 - k] < 0.3).length;
+  assert.ok(alone(0) > 20 && alone(1) > 20, `${alone(0)} and ${alone(1)}`);
+  assert.ok(
+    verse.shown.some(w => Math.max(...w) < 0.12),
+    'dark between two lines',
+  );
+  const both = chorus.shown.filter(w => Math.min(...w) > 0.3).length / chorus.shown.length;
+  assert.ok(both > 0.6 && both < 0.95, `both words ${both} of the chorus`);
+});
+
+test('concert: the outlines jump on every bass note, and the house is dark just before the chorus', () => {
+  const s = makeSequence(WHOLE, 'concert'),
+    rgb = new Float32Array(channels),
+    windows = rig.groups.find(g => castRoles(readAnalysis(WHOLE), rig).get(g) === 'bass'),
+    light = (t, pixels = windows.pixels) => {
+      s.pixels(t, rgb);
+      return mean(pixels.map(p => Math.max(...rgb.subarray(p.i * 3, p.i * 3 + 3)) ** 2.2));
+    };
+  for (const from of [8, 20, 80])
+    for (let t = from; t < from + 8; t++) {
+      const hit = light(t + 0.02);
+      assert.ok(hit > 2.5 * light(t - 0.1) && hit > 0.05, `note at ${t} s: ${light(t - 0.1)} to ${hit}`);
+    }
+  assert.ok(light(63.8, rig.pixels) < 0.1 * light(64.1, rig.pixels));
 });
 
 test('the same analysis plays on other props', () => {
