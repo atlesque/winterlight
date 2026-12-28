@@ -18,7 +18,7 @@ const PAGES = [
   },
   {
     label: 'Blind test',
-    description: 'Rate nine generated sequences',
+    description: 'Rate generated sequences',
     icon: 'i-lucide-star',
     to: '/blindtest.html',
     paths: ['/blindtest', '/blindtest.html'],

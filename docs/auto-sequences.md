@@ -5,7 +5,7 @@ A song (MP3, WAV, or the sound of an MP4) becomes a light sequence in two steps:
 1. **Analysis** (`tools/autoseq/analyze.py`, Python) listens to the song once and writes down what it does: beats, bars, sections, loudness and up to seven layers of events. It says nothing about lights, so one analysis serves every set of props.
 2. **Mapping** (`src/autoseq/`, JavaScript) puts an analysis on props. It reads the props as a list of groups, units and pixel positions, never by name, so another house needs another list and nothing else. The result has the same `pixels(t)` as the other generated sequences: it plays on the 3D model and exports to Falcon Player.
 
-There are three of each. `/blindtest.html` plays all nine combinations for one 30 second clip in random order, without names, to find out which looks best.
+`/blindtest.html` plays generated sequences for one 30 second clip in random order, without names, to find out which look best. The first round compared three analyses with three mappings; the second builds on its favourite (see [The blind test](#the-blind-test)).
 
 ## Approaches compared
 
@@ -46,6 +46,22 @@ Roles: `pulse` (kick), `snap` (snare), `shimmer` (cymbals), `bass`, `chords`, `l
 - **`canvas`, one picture.** The house is one picture and the props only show parts of it. Kicks send rings out from the ground, snares close in from the sides, the bass fills the picture from below, chords wash a colour across, melodies fly through as spots.
 - **`director`, choreography.** Plans before it plays: a strength for every bar, colours and steps for every kind of section, a new set of steps every four bars, a run in the last bar, dark on the last beat before a change and everything on the first beat after it.
 
+### The band members as a live show
+
+`src/autoseq/stage.js` holds the later generations of `cast`: the same props for the same instruments, but paced and coloured like a concert.
+
+- **From soft to full.** A part's loudness between the song's quietest and fullest part decides how many props play. The words and the chords start, bass and melody join as the song grows, drums and everything else in the chorus. In the bar before a big step up only the words stay lit.
+- **Slow, but on the beat.** A prop holds its light for two or four beats, drums for one or two, and never less than 0.6 s. Light swells over a soft base instead of going off between notes. It starts before the note by the time it needs to come up, so it is there when the beat falls. On top of that everything lifts a little with the kick (low props, melodies) or the snare (chords and high props), and the tree turns in steps on the beat.
+- **Letters.** Always readable and equally bright: gold and green are turned down to look as bright as red. HAPPY and HOLIDAYS are found by the gap between them. In quiet parts the light goes over from word to word letter by letter. In a full part two bars of whole words take turns with two bars in which letters change one by one.
+- **Little white.** White lights all three colours of a pixel, so it is far brighter than any other colour, and so are gold and blue pixels side by side. Only single pixels glint in it, at most 3% at a time. Colours fade into each other without passing through white.
+- **Colours belong to the part.** Blue in a quiet part, blue and aqua as it grows, and in the chorus every prop in red, gold or green, changing places every four bars. A part that comes back gets its colours back, and new colours open from the middle of the house to its sides.
+
+| Mapping                       | Letters in the chorus                                              | Beat                                                            |
+| ----------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `blocks-soft`, `blocks-clear` | Blocks of three letters in one colour move one letter on every beat | `soft`: a small lift; `clear`: a larger one, drums on every hit |
+| `run-soft`, `run-clear`       | A new colour runs through the words, a letter every half beat      | The same two                                                    |
+| `build`                       | Whole words and every letter its own colour                        | The favourite of round 2 as it was, without the beat and white rules above |
+
 Shared rules (`src/autoseq/light.js`): letters stay readable, hidden spare pixels stay dark, and every sequence is brought to about the same average light. `tests/autoseq.test.js` checks that, and that the whole house flashes at most three times a second.
 
 ## A new song
@@ -62,8 +78,8 @@ python tools/autoseq/analyze.py song.mp3 --method bands --out song/bands.json
 python tools/autoseq/analyze.py song.mp3 --method grid --out song/grid.json
 python tools/autoseq/analyze.py song.mp3 --method instruments --stems stems/song --out song/instruments.json
 
-# Step 2: the Falcon Player file for our house (mappings: cast, canvas, director)
-node tools/autoseq/sequence.mjs song/grid.json --mapping director --media song.mp3 --out song.fseq
+# Step 2: the Falcon Player file for our house (mappings: cast, canvas, director, build, blocks-soft, blocks-clear, run-soft, run-clear)
+node tools/autoseq/sequence.mjs song/grid.json --mapping blocks-clear --media song.mp3 --out song.fseq
 ```
 
 - If madmom doesn't build, download its source package, delete the generated `.c` files in `madmom/` and install that folder: they were made for an older Python.
@@ -83,4 +99,8 @@ ffmpeg -ss 186.74 -t 30 -i california-lullabye.mp3 -af "afade=t=in:d=0.02,afade=
 ffmpeg -i california-lullabye.wav -c:a libmp3lame -b:a 192k public/media/california-lullabye-30s.mp3
 ```
 
-For another song, add its clip and analyses and change `src/autoseq/test-song.js`. The state and scoring are in `src/autoseq/blind-test.js`, the page in `app/pages/blindtest.vue`. Ratings stay in the browser.
+`src/autoseq/round.js` says which song and which sequences a round compares; give a new round a new id, so saved ratings of an earlier one are not taken for it. For another song, add its clip and analyses there. The state and scoring are in `src/autoseq/blind-test.js`, the page in `app/pages/blindtest.vue`. Ratings stay in the browser.
+
+- **Round 1** (December 2026): three analyses with `cast`, `canvas` and `director`, rated by one person. Favourite: beat grid with `cast`, 4 of 5 stars. Average per mapping: `cast` 3.7, `canvas` 2.7, `director` 2.0; per analysis: instruments 3.0, bands and grid 2.7. The low scores were for speed: changes that come too fast, already in the verse. Wanted: slower light, a verse with fewer props than the chorus, whole words and colours that follow the song.
+- **Round 2** (December 2026): the beat grid with three ways to colour a slower `cast` at two speeds, and the favourite of round 1 among them, rated by the same person. Favourite: one colour to all colours at a change every other beat (`build`), 4 of 5 stars. Average per style: one colour to all colours 4.0, a white spotlight on one player 4.0, the whole house in pairs of colours 3.0. The speeds scored the same within every style. The favourite of round 1 went from 4 stars to 2. Wanted: hardly any white, a clearer answer to the beat, and letters that sometimes change one by one. Measured in the chorus, light came up 60 to 80 ms after the sound, and white was half of all light in the two styles that were not the favourite, against a fifth in `build`.
+- **Round 3** (December 2026): two ways to change letters one by one, each with a soft and a clear beat, and the favourite of round 2 among them, rated by the same person. Favourite: `blocks-clear`, 5 of 5 stars, now the default of `sequence.mjs`. `run-clear` and the favourite of round 2 also got 5. A clear beat got 5 stars both times, a soft one 4; the two ways with letters scored the same.

@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { ANALYSES, MAPPINGS, makeSequence } from '../src/autoseq/index.js';
+import { ANALYSES, MAPPINGS, STAGES, LETTERS, BEATS, makeSequence } from '../src/autoseq/index.js';
 import { ROLES, readAnalysis } from '../src/autoseq/analysis.js';
 import { buildRig, ownHouse } from '../src/autoseq/rig.js';
 import { castRoles } from '../src/autoseq/cast.js';
-import { TEST_SONG } from '../src/autoseq/test-song.js';
+import { looks } from '../src/autoseq/stage.js';
+import { ROUND, SONG } from '../src/autoseq/round.js';
 import {
-  COMBOS,
   allRated,
   byStars,
-  comboName,
+  entriesOf,
   newTest,
   nextUnrated,
   restoreTest,
@@ -19,7 +19,7 @@ import {
 } from '../src/autoseq/blind-test.js';
 import { BULBS, hash } from '../src/sequences/field.js';
 
-const file = id => new URL(`../outputs/autoseq/${TEST_SONG.id}/${id}.json`, import.meta.url);
+const file = id => new URL(`../outputs/autoseq/${SONG.id}/${id}.json`, import.meta.url);
 const DATA = Object.fromEntries(ANALYSES.map(a => [a.id, JSON.parse(readFileSync(file(a.id), 'utf8'))]));
 const rig = ownHouse(),
   channels = BULBS.length * 3,
@@ -30,7 +30,7 @@ test('every analysis of the test song is complete, in order and says nothing abo
     const d = DATA[id],
       a = readAnalysis(d);
     assert.equal(d.method, id);
-    assert.equal(a.seconds, TEST_SONG.seconds);
+    assert.equal(a.seconds, SONG.seconds);
     assert.equal(new Set(d.layers.map(l => l.role)).size, d.layers.length);
     for (const l of d.layers) {
       assert.ok(ROLES.includes(l.role));
@@ -84,11 +84,11 @@ test('casting: every part of the music gets props, and the star plays with its t
   }
 });
 
-const SECONDS = TEST_SONG.seconds,
+const SECONDS = SONG.seconds,
   FPS = 20;
 const light = new Map();
 for (const { id } of ANALYSES)
-  for (const m of MAPPINGS)
+  for (const m of [...MAPPINGS, ...(id === 'bands' ? [] : STAGES)])
     test(`${id} on ${m.id}: hidden pixels dark, letters readable, no fast flashing`, () => {
       const s = makeSequence(DATA[id], m.id),
         rgb = new Float32Array(channels),
@@ -137,8 +137,127 @@ for (const { id } of ANALYSES)
     });
 
 test('no sequence is much brighter than another, so the blind test is about the light, not its level', () => {
-  assert.equal(light.size, COMBOS.length);
+  assert.equal(light.size, 3 * MAPPINGS.length + 2 * STAGES.length);
   assert.ok(Math.max(...light.values()) / Math.min(...light.values()) < 1.2, JSON.stringify([...light]));
+});
+
+// What the lights do between two moments: how many props are used, how much light they give and
+// how often one changes (a rise and a fall by a fifth of full) in a second.
+function watch(sequence, from, to) {
+  const units = rig.groups.flatMap(g => g.units),
+    seen = units.map(() => []),
+    rgb = new Float32Array(channels);
+  for (let t = from; t < to; t += 0.05) {
+    sequence.pixels(t, rgb);
+    units.forEach((u, j) =>
+      seen[j].push(mean(u.pixels.map(p => Math.max(rgb[p.i * 3], rgb[p.i * 3 + 1], rgb[p.i * 3 + 2])))),
+    );
+  }
+  const used = seen.filter(l => Math.max(...l) >= 0.12);
+  let turns = 0;
+  for (const l of used) {
+    let last = l[0],
+      way = 0;
+    for (const v of l)
+      if (way >= 0 ? v > last : v < last) last = v;
+      else if (Math.abs(v - last) >= 0.2) {
+        turns++;
+        way = v > last ? 1 : -1;
+        last = v;
+      }
+  }
+  return {
+    used: used.length / units.length,
+    light: mean(used.map(l => mean(l.map(v => v ** 2.2)))) * (used.length / units.length),
+    changes: turns / 2 / used.length / (to - from),
+  };
+}
+
+test('stage: a slow verse with few props, then every prop in the chorus, slower than round one', () => {
+  const before = watch(makeSequence(DATA.grid, 'cast'), 11, 27);
+  for (const id of ['grid', 'instruments'])
+    for (const m of STAGES) {
+      const s = makeSequence(DATA[id], m.id),
+        verse = watch(s, 0, 5.2),
+        chorus = watch(s, 11.5, 27),
+        what = `${id} on ${m.id}: ${JSON.stringify({ verse, chorus })}`;
+      assert.ok(verse.used < 0.5 && chorus.used === 1, what);
+      assert.ok(chorus.light > 2 * verse.light, what);
+      assert.ok(verse.changes < 0.1 && chorus.changes > 0.2 && chorus.changes < 0.7 * before.changes, what);
+    }
+  for (const l of LETTERS) {
+    const [soft, clear] = BEATS.map(b => watch(makeSequence(DATA.grid, `${l.id}-${b.id}`), 11.5, 27).changes);
+    assert.ok(clear > 1.2 * soft, `${l.id}: ${soft} and ${clear}`);
+  }
+});
+
+const letters = rig.groups.find(g => g.whole).units,
+  NEW = STAGES.filter(m => m.id !== 'build');
+
+test('stage: HAPPY and HOLIDAYS are always lit, and equally bright whatever their colours are', () => {
+  const words = [letters.slice(0, 5), letters.slice(5)],
+    rgb = new Float32Array(channels);
+  for (const m of STAGES) {
+    const s = makeSequence(DATA.grid, m.id),
+      seen = new Set();
+    for (let t = 0.5; t < SONG.seconds; t += 0.1) {
+      s.pixels(t, rgb);
+      const at = `${m.id} at ${t.toFixed(1)} s`,
+        level = u => mean(u.pixels.map(p => Math.max(rgb[p.i * 3], rgb[p.i * 3 + 1], rgb[p.i * 3 + 2]))),
+        bright = u => mean(u.pixels.map(p => looks(rgb.slice(p.i * 3, p.i * 3 + 3)))) ** (1 / 2.2);
+      for (const word of words) {
+        const levels = word.map(level);
+        assert.ok(Math.min(...levels) > 0.3 && Math.min(...levels) > 0.6 * Math.max(...levels), `${at}: ${levels}`);
+      }
+      if (m.id === 'build' || t < 12 || t > 27) continue;
+      const all = letters.map(bright);
+      assert.ok(Math.min(...all) > 0.8 * Math.max(...all), `${at}: ${all}`);
+      seen.add(words[0].map(u => (rgb[u.pixels[0].i * 3] > rgb[u.pixels[0].i * 3 + 1] ? 1 : 0)).join(''));
+    }
+    // Sometimes a word has one colour, sometimes its letters differ.
+    if (m.id !== 'build') assert.ok(seen.has('00000') || seen.has('11111'), m.id);
+  }
+});
+
+test('stage: white is only a few single pixels', () => {
+  const rgb = new Float32Array(channels);
+  for (const m of NEW) {
+    const s = makeSequence(DATA.grid, m.id);
+    for (let t = 0; t < SONG.seconds; t += 0.1) {
+      s.pixels(t, rgb);
+      const white = p => Math.min(rgb[p.i * 3], rgb[p.i * 3 + 1], rgb[p.i * 3 + 2]) > 0.45,
+        share = rig.pixels.filter(white).length / rig.pixels.length;
+      assert.ok(share < 0.03, `${m.id} at ${t.toFixed(1)} s: ${share}`);
+      assert.ok(!letters.some(u => u.pixels.some(white)), `${m.id} at ${t.toFixed(1)} s: a white letter`);
+    }
+  }
+});
+
+test('stage: the light comes up when the beat falls', () => {
+  const beats = readAnalysis(DATA.grid).beats.map(b => b.t),
+    half = (beats[1] - beats[0]) / 2,
+    hits = beats.flatMap(t => [t, t + half]);
+  // How fast light rises within 0.07 s of a beat or half beat, against the time in between.
+  const onBeat = id => {
+    const s = makeSequence(DATA.grid, id),
+      rgb = new Float32Array(channels),
+      units = rig.groups.flatMap(g => g.units),
+      near = [],
+      far = [];
+    let last = null;
+    for (let t = 11.5; t < 27; t += 0.02) {
+      s.pixels(t, rgb);
+      const now = units.map(u => mean(u.pixels.map(p => Math.max(...rgb.subarray(p.i * 3, p.i * 3 + 3)))));
+      if (last)
+        (hits.some(h => Math.abs(t - 0.01 - h) < 0.07) ? near : far).push(
+          now.reduce((sum, v, k) => sum + Math.max(0, v - last[k]), 0),
+        );
+      last = now;
+    }
+    return mean(near) / mean(far);
+  };
+  const before = onBeat('build');
+  for (const m of NEW) assert.ok(onBeat(m.id) > 1.5 * before, `${m.id}: ${onBeat(m.id)}, before ${before}`);
 });
 
 test('the same analysis plays on other props', () => {
@@ -156,7 +275,7 @@ test('the same analysis plays on other props', () => {
   let i = 0;
   for (const s of strings) for (const p of s.pixels) p.i = i++;
   const other = buildRig(strings, i);
-  for (const m of MAPPINGS) {
+  for (const m of [...MAPPINGS, ...STAGES]) {
     const s = makeSequence(DATA.instruments, m.id, other),
       frames = Array.from({ length: 60 }, (_, k) => s.pixels(k / 2));
     assert.equal(frames[0].length, i * 3);
@@ -168,54 +287,73 @@ test('the same analysis plays on other props', () => {
   }
 });
 
-test('blind test: a new order each time, with all nine in it once', () => {
-  assert.equal(COMBOS.length, 9);
+const items = (...names) => names.map(name => ({ id: name.toLowerCase(), name, about: `About ${name}` })),
+  round = {
+    id: 'x',
+    name: 'round 9',
+    song: { title: 'A song', artist: 'someone' },
+    rows: { name: 'style', items: items('One', 'Two', 'Three') },
+    columns: { name: 'speed', items: items('Slow', 'Fast') },
+    extras: items('Old'),
+    make: (data, row, column) => [data, row.id, column.id],
+  },
+  ids = entriesOf(round).map(e => e.id);
+
+test('blind test: every row with every column and the extras, in a new order each time', () => {
+  assert.deepEqual(ids, ['one/slow', 'one/fast', 'two/slow', 'two/fast', 'three/slow', 'three/fast', 'old']);
+  assert.deepEqual(entriesOf(round)[3].make('song'), ['song', 'two', 'fast']);
   const orders = [1, 2, 3].map(seed => {
     let k = 0;
-    return newTest('x', () => hash(seed, k++)).order;
+    return newTest(round, () => hash(seed, k++)).order;
   });
-  for (const o of orders) assert.deepEqual([...o].sort(), [...COMBOS].sort());
+  for (const o of orders) assert.deepEqual([...o].sort(), [...ids].sort());
   assert.notDeepEqual(orders[0], orders[1]);
   // Every sequence turns up in every place about as often.
-  const first = Array.from({ length: 9000 }, () => newTest('x').order[0]);
-  for (const c of COMBOS) assert.ok(Math.abs(first.filter(x => x === c).length - 1000) < 200, c);
+  const first = Array.from({ length: 7000 }, () => newTest(round).order[0]);
+  for (const id of ids) assert.ok(Math.abs(first.filter(x => x === id).length - 1000) < 200, id);
 });
 
 test('blind test: rating, ranking and the result', () => {
-  const t = newTest('x', () => 0.999999);
-  assert.deepEqual(t.order, COMBOS);
+  const t = newTest(round, () => 0.999999);
+  assert.deepEqual(t.order, ids);
   assert.equal(nextUnrated(t), 1);
-  t.stars = [4, 2, 5, 3, 5, 1, 4, 3, 0];
+  t.stars = [4, 2, 5, 3, 5, 1, 0];
   assert.equal(allRated(t), false);
-  assert.equal(nextUnrated(t), 8);
-  t.stars[8] = 2;
+  assert.equal(nextUnrated(t), 6);
+  t.stars[6] = 2;
   assert.equal(nextUnrated(t), -1);
-  assert.deepEqual(byStars(t).slice(0, 4), [2, 4, 0, 6]);
+  assert.deepEqual(byStars(t).slice(0, 4), [2, 4, 0, 3]);
   t.favourite = 4;
-  const r = results(t);
-  assert.equal(r.favourite, 'grid/canvas');
+  const r = results(t, round);
+  assert.equal(r.favourite.name, 'Three + Slow');
+  assert.deepEqual(r.favourite.about, ['About Three', 'About Slow']);
   assert.deepEqual(
     r.ranking.slice(0, 2).map(x => x.id),
-    ['grid/canvas', 'bands/director'],
+    ['three/slow', 'two/slow'],
   );
   assert.deepEqual(
-    r.table.map(a => a.average.toFixed(2)),
-    ['3.67', '3.00', '3.00'],
+    r.rows.map(x => x.average.toFixed(2)),
+    ['3.00', '4.00', '3.00'],
   );
   assert.deepEqual(
-    r.mappings.map(m => m.average.toFixed(2)),
-    ['3.67', '3.33', '2.67'],
+    r.columns.map(x => x.average.toFixed(2)),
+    ['4.67', '2.00'],
   );
-  const text = resultText(t, 'A song, someone', '1 January 2027');
-  assert.match(text, /Favourite: Beat grid \+ One picture \(sequence 5, 5 of 5 stars\)/);
-  for (const c of COMBOS) assert.ok(text.includes(comboName(c)));
+  assert.deepEqual(
+    r.extras.map(x => [x.name, x.stars, x.place]),
+    [['Old', 2, 6]],
+  );
+  const text = resultText(t, round, '1 January 2027');
+  assert.match(text, /blind test, round 9, 1 January 2027\nSong: A song, someone/);
+  assert.match(text, /Favourite: Three \+ Slow \(sequence 5, 5 of 5 stars\)/);
+  for (const e of entriesOf(round)) assert.ok(text.includes(`  ${e.name} (sequence`));
 });
 
 test('blind test: a saved test comes back, anything else starts a new one', () => {
-  const t = { ...newTest('x'), stage: 'rate', at: 3 };
+  const t = { ...newTest(round), stage: 'rate', at: 3 };
   t.stars[0] = 5;
-  assert.deepEqual(restoreTest(JSON.stringify(t), 'x'), t);
-  assert.equal(restoreTest(JSON.stringify(t), 'another song'), null);
+  assert.deepEqual(restoreTest(JSON.stringify(t), round), t);
+  assert.equal(restoreTest(JSON.stringify(t), { ...round, id: 'another' }), null);
   for (const bad of [
     null,
     '{',
@@ -225,10 +363,26 @@ test('blind test: a saved test comes back, anything else starts a new one', () =
     JSON.stringify({ ...t, stage: 'result' }),
     JSON.stringify({ ...t, stage: 'pick' }),
   ])
-    assert.equal(restoreTest(bad, 'x'), null);
+    assert.equal(restoreTest(bad, round), null);
+});
+
+test('the round on the blind test page: its sequences differ from each other', () => {
+  const entries = entriesOf(ROUND),
+    data = Object.fromEntries(ROUND.analyses.map(id => [id, DATA[id]]));
+  assert.equal(new Set(entries.map(e => e.name)).size, entries.length);
+  const shows = entries.map(e => {
+    const made = e.make(data);
+    return [6.5, 12.4, 17.9, 24.1].flatMap(t => [...made.pixels(t)]);
+  });
+  shows.forEach((a, i) =>
+    shows.slice(i + 1).forEach((b, j) => {
+      const far = mean(a.map((v, k) => Math.abs(v - b[k])));
+      assert.ok(far > 0.01, `${entries[i].name} and ${entries[i + 1 + j].name}: ${far}`);
+    }),
+  );
 });
 
 test('the test song is a 30 second clip with its credit', () => {
-  assert.ok(statSync(new URL(`../public${TEST_SONG.audio}`, import.meta.url)).size < 1e6);
-  for (const k of ['title', 'artist', 'url', 'licence', 'licenceUrl']) assert.ok(TEST_SONG[k]);
+  assert.ok(statSync(new URL(`../public${SONG.audio}`, import.meta.url)).size < 1e6);
+  for (const k of ['title', 'artist', 'url', 'licence', 'licenceUrl']) assert.ok(SONG[k]);
 });

@@ -1,15 +1,12 @@
 <script setup>
 import { createScene } from '~~/src/scene.js';
 import { BULBS } from '~~/src/sequences/field.js';
-import { ANALYSES, MAPPINGS, makeSequence } from '~~/src/autoseq/index.js';
-import { TEST_SONG } from '~~/src/autoseq/test-song.js';
+import { ROUND } from '~~/src/autoseq/round.js';
 import {
-  COMBOS,
   STARS,
   allRated,
   byStars,
-  comboName,
-  comboOf,
+  entriesOf,
   newTest,
   nextUnrated,
   restoreTest,
@@ -18,22 +15,24 @@ import {
 } from '~~/src/autoseq/blind-test.js';
 import { SHOW_BRIGHTNESS } from '~~/src/software/plan.js';
 
-// The blind test: nine generated sequences (three ways to analyse the song,
-// three ways to put the analysis on the props) on our house, in random order
+// The blind test: generated sequences for one song on our house, in random order
 // and without names. Every one gets stars, then a favourite is picked, and only
-// then the page says which is which. The 3D scene and play bar are the
-// Sequences page's; the state and scoring live in src/autoseq/blind-test.js.
+// then the page says which is which. src/autoseq/round.js says what is compared,
+// src/autoseq/blind-test.js holds the state and scoring; the 3D scene and play
+// bar are the Sequences page's.
 const TITLE = 'Winterlight · Blind test';
-const DESCRIPTION = 'Rate nine generated light sequences for one song without knowing how each was made.';
+const DESCRIPTION = 'Rate generated light sequences for one song without knowing how each was made.';
 definePageMeta({ alias: ['/blindtest.html'] });
 usePageMeta({ path: '/blindtest.html', title: TITLE, description: DESCRIPTION, noindex: true });
 
 const KEY = 'winterlight-blind-test';
-const song = TEST_SONG;
+const song = ROUND.song,
+  entries = entriesOf(ROUND),
+  names = new Map(entries.map(e => [e.id, e.name]));
 const viewport = ref(),
   transport = ref(),
   audio = ref();
-const test = reactive(newTest(song.id));
+const test = reactive(newTest(ROUND));
 const state = reactive({
   playing: false,
   volume: 60,
@@ -45,34 +44,49 @@ const state = reactive({
   problem: '',
 });
 const showNames = computed(() => test.stage === 'result');
-const result = computed(() => (showNames.value ? results(test) : null));
-const label = k => (showNames.value ? comboName(test.order[k]) : `Sequence ${k + 1}`);
+const result = computed(() => (showNames.value ? results(test, ROUND) : null));
+const label = k => (showNames.value ? names.get(test.order[k]) : `Sequence ${k + 1}`);
 const heading = computed(() => {
   if (test.stage === 'start') return song.title;
-  return showNames.value ? comboName(test.order[test.at]) : `Sequence ${test.at + 1} of ${test.order.length}`;
+  return showNames.value ? names.get(test.order[test.at]) : `Sequence ${test.at + 1} of ${test.order.length}`;
 });
 const rated = computed(() => test.stars.filter(Boolean).length);
 
 let scene = null,
   gone = false;
 const sequences = new Map();
-// All nine are made before the test starts, so none of them begins with a hitch.
+// The site's server ignores byte ranges, and then a browser can't jump to a place in the
+// song. Played from memory it can.
+const source = ref();
+async function loadSong() {
+  try {
+    const response = await fetch(song.audio);
+    if (!response.ok) throw new Error(`${response.status}`);
+    const url = URL.createObjectURL(await response.blob());
+    if (gone) URL.revokeObjectURL(url);
+    else source.value = url;
+  } catch {
+    source.value = song.audio;
+  }
+}
+// All of them are made before the test starts, so none of them begins with a hitch.
 async function loadSequences() {
+  const songLoaded = loadSong();
   try {
     const files = await Promise.all(
-      ANALYSES.map(async a => {
-        const response = await fetch(`/outputs/autoseq/${song.id}/${a.id}.json`);
+      ROUND.analyses.map(async id => {
+        const response = await fetch(`/outputs/autoseq/${song.id}/${id}.json`);
         if (!response.ok) throw new Error(`${response.status}`);
-        return [a.id, await response.json()];
+        return [id, await response.json()];
       }),
     );
     const analyses = Object.fromEntries(files);
-    for (const id of COMBOS) {
+    for (const entry of entries) {
       if (gone) return;
-      const { analysis, mapping } = comboOf(id);
-      sequences.set(id, makeSequence(analyses[analysis.id], mapping.id));
+      sequences.set(entry.id, entry.make(analyses));
       await new Promise(resolve => setTimeout(resolve));
     }
+    await songLoaded;
     state.loaded = true;
   } catch {
     state.problem = "The song's analysis could not be loaded. Reload the page to try again.";
@@ -98,11 +112,10 @@ function setTime(t) {
   if (audio.value) audio.value.currentTime = t;
 }
 
-// While rating, every sequence starts from the top; while picking and in the
-// result the song runs on, so two sequences can be compared at the same moment.
+// The song runs on from sequence to sequence and loops, so two of them can be compared
+// at the same moment.
 function show(place) {
   test.at = place;
-  if (test.stage === 'rate') setTime(0);
   play();
 }
 function start() {
@@ -138,7 +151,7 @@ function startAgain() {
   if (!confirm('Erase these ratings and start a new test in a new order?')) return;
   pause();
   setTime(0);
-  Object.assign(test, newTest(song.id));
+  Object.assign(test, newTest(ROUND));
 }
 const nextLabel = computed(() => {
   if (!test.stars[test.at]) return 'Rate it to go on';
@@ -146,7 +159,7 @@ const nextLabel = computed(() => {
 });
 
 const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-const asText = () => resultText(test, `${song.title}, ${song.artist}`, today());
+const asText = () => resultText(test, ROUND, today());
 async function copyResult() {
   try {
     await navigator.clipboard.writeText(asText());
@@ -219,7 +232,7 @@ onMounted(() => {
   scene?.view('video');
   let saved = null;
   try {
-    saved = restoreTest(localStorage.getItem(KEY), song.id);
+    saved = restoreTest(localStorage.getItem(KEY), ROUND);
   } catch {
     // Without storage the test simply starts over on a reload.
   }
@@ -265,6 +278,7 @@ onBeforeUnmount(() => {
   gone = true;
   removeEventListener('keydown', onKey);
   audio.value?.pause();
+  if (source.value?.startsWith('blob:')) URL.revokeObjectURL(source.value);
   scene?.dispose();
   scene = null;
   delete window.winterlightBlindTest;
@@ -295,9 +309,9 @@ onBeforeUnmount(() => {
       <aside ref="panel" class="sidebar" :data-stage="test.stage">
         <!-- Before the test -->
         <template v-if="test.stage === 'start'">
-          <h2 class="aside-title">Rate nine light sequences</h2>
+          <h2 class="aside-title">Rate {{ entries.length }} light sequences</h2>
           <p class="copy">
-            All nine are made for the same {{ song.seconds }} seconds of song, and play in random order. Give each one 1
+            They are all made for the same {{ song.seconds }} seconds of song, and play in random order. Give each one 1
             to {{ STARS }} stars, then pick your favourite. The names appear after that.
           </p>
           <UButton
@@ -317,11 +331,11 @@ onBeforeUnmount(() => {
           <div class="field-title first-title">
             {{ rated }} of {{ test.order.length }} rated
             <InfoTip
-              text="Tap a number to go back to a sequence and change its stars. Keys: 1 to 5 give stars, the left and right arrows go back and on, space plays or pauses."
+              text="Tap a number to see that sequence at the same moment of the song, or to change its stars. Keys: 1 to 5 give stars, the left and right arrows go back and on, space plays or pauses."
               label="About rating"
             />
           </div>
-          <div class="places">
+          <div class="places" :style="{ '--n': test.order.length }">
             <button
               v-for="(stars, k) in test.stars"
               :key="k"
@@ -420,9 +434,8 @@ onBeforeUnmount(() => {
           >
             <span class="winner-icon"><UIcon name="i-lucide-trophy" /></span>
             <span
-              ><strong id="favourite">{{ comboName(result.favourite) }}</strong
-              ><small>{{ comboOf(result.favourite).analysis.about }}</small
-              ><small>{{ comboOf(result.favourite).mapping.about }}</small></span
+              ><strong id="favourite">{{ result.favourite.name }}</strong
+              ><small v-for="line in result.favourite.about" :key="line">{{ line }}</small></span
             >
           </button>
 
@@ -431,11 +444,10 @@ onBeforeUnmount(() => {
             <InfoTip label="About the table">
               <div class="legend">
                 <p>
-                  Rows are the ways to analyse the song, columns the ways to put that on the props. Tap a cell to play
-                  it.
+                  Rows are the {{ ROUND.rows.name }}s, columns the {{ ROUND.columns.name }}s. Tap a cell to play it.
                 </p>
                 <dl>
-                  <template v-for="x in [...ANALYSES, ...MAPPINGS]" :key="x.id"
+                  <template v-for="x in [...result.rows, ...result.columns]" :key="x.id"
                     ><dt>{{ x.name }}</dt>
                     <dd>{{ x.about }}</dd></template
                   >
@@ -447,12 +459,12 @@ onBeforeUnmount(() => {
             <thead>
               <tr>
                 <td />
-                <th v-for="m in result.mappings" :key="m.id" scope="col">{{ m.name }}</th>
+                <th v-for="m in result.columns" :key="m.id" scope="col">{{ m.name }}</th>
                 <th scope="col">Avg</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="a in result.table" :key="a.id">
+              <tr v-for="a in result.rows" :key="a.id">
                 <th scope="row">{{ a.name }}</th>
                 <td v-for="c in a.cells" :key="c.id">
                   <button
@@ -460,7 +472,7 @@ onBeforeUnmount(() => {
                     class="cell"
                     :class="{ favourite: c.favourite, current: c.place === test.at }"
                     :style="{ '--heat': c.stars / STARS }"
-                    :aria-label="`${comboName(c.id)}, ${c.stars} stars, sequence ${c.place + 1}`"
+                    :aria-label="`${c.name}, ${c.stars} stars, sequence ${c.place + 1}`"
                     @click="show(c.place)"
                   >
                     {{ c.stars }}★
@@ -470,11 +482,24 @@ onBeforeUnmount(() => {
               </tr>
               <tr>
                 <th scope="row">Avg</th>
-                <td v-for="m in result.mappings" :key="m.id" class="average">{{ m.average.toFixed(1) }}</td>
+                <td v-for="m in result.columns" :key="m.id" class="average">{{ m.average.toFixed(1) }}</td>
                 <td />
               </tr>
             </tbody>
           </table>
+          <button
+            v-for="x in result.extras"
+            :key="x.id"
+            type="button"
+            class="pick extra"
+            :class="{ current: x.place === test.at }"
+            @click="show(x.place)"
+          >
+            <span>{{ x.name }}</span>
+            <span class="pick-stars" :aria-label="`${x.stars} stars`"
+              >{{ '★'.repeat(x.stars) }}<i>{{ '★'.repeat(STARS - x.stars) }}</i></span
+            >
+          </button>
 
           <div class="step-row">
             <UButton
@@ -520,7 +545,7 @@ onBeforeUnmount(() => {
       :title="test.stage === 'start' ? song.title : label(test.at)"
       :time="state.time"
       :duration="formatTime(song.seconds)"
-      :end-label="test.stage === 'pick' || test.stage === 'result' ? 'loops' : 'end'"
+      end-label="loops"
       play-label="Play"
       pause-label="Pause"
       restart-label="Back to the start"
@@ -528,7 +553,7 @@ onBeforeUnmount(() => {
       @restart="setTime(0)"
       @seek="setTime"
     />
-    <audio ref="audio" preload="auto" :src="song.audio" :loop="test.stage === 'pick' || test.stage === 'result'" />
+    <audio ref="audio" preload="auto" :src="source" loop />
   </div>
 </template>
 
@@ -544,7 +569,7 @@ onBeforeUnmount(() => {
 }
 .places {
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   gap: 5px;
 }
 .place {
@@ -664,6 +689,10 @@ onBeforeUnmount(() => {
 .pick-stars i {
   color: #3d4e60;
   font-style: normal;
+}
+.extra {
+  margin-top: 8px;
+  font-size: 12px;
 }
 .choose {
   margin-top: 12px;
