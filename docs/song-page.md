@@ -18,7 +18,7 @@ It is the beat grid analysis, the favourite of the blind test, and then the mapp
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Page                                     | `app/pages/songs.vue`                                                                                                                     |
 | From a file to a sequence, with workers  | `src/listen/studio.js`, `src/listen/worker.js`                                                                                            |
-| Analysis                                 | `src/listen/index.js`: `beats.js`, `chords.js` (madmom's networks), `spectra.js` (drums and harmony), `pitch.js`, `singing.js`, `rhythm.js` (beats, racing drums, stops), `form.js` (verse and chorus), `grid.js` (the result) |
+| Analysis                                 | `src/listen/index.js`: `beats.js`, `chords.js` (madmom's networks), `spectra.js` (drums and harmony), `pitch.js`, `singing.js`, `rhythm.js` (beats, racing drums, stops), `form.js` (verse and chorus), `air.js` (soft music), `grid.js` (the result) |
 | Lights                                   | `src/autoseq/`                                                                                                                            |
 | Falcon Player file                       | `src/software/frames.js` (pixels), `src/software/fseq-format.js` (the format), zstd as WebAssembly                                        |
 | Watching a file from the Pi              | `src/listen/recorded.js`                                                                                                                  |

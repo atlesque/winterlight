@@ -1,4 +1,5 @@
 import { CURVE_RATE, clamp, level, mean, median, percentile, robust, toCurve } from './curves.js';
+import { AIR_RATE, air } from './air.js';
 import { SINGING_RATE } from './singing.js';
 import { RATE } from './spectra.js';
 import { form, sungCurve } from './form.js';
@@ -148,6 +149,7 @@ function envelope(events, seconds, tail) {
   return out;
 }
 
+const EVEN = 0.7; // seconds in a beat where none is heard
 const FIFTHS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 // Everything that was heard, as the analysis the mappings read (docs/auto-sequences.md).
@@ -156,9 +158,12 @@ const FIFTHS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 //   bass, tune  from salience()     notes  from chroma()     voice  from singing()     left, right  the song
 // Every part of the song starts with a new bar, also when the change comes in the middle of one.
 export function arrange({ counted, chords, drums, ringing, mel, bass, tune, notes, voice, left, right, title }) {
-  if (counted.length < 8) throw new Error('No steady beat found in this song');
-  const seconds = left.length / 44100,
-    frames = ringing.length,
+  const seconds = left.length / 44100;
+  if (seconds < 8 || percentile(mel, 99.9) < 1e-5) throw new Error('There is nothing to hear in this file');
+  // A drone has no beat, and what sounds like drums or a bass in it is noise. It counts evenly and is calm all along.
+  const still = counted.length < 8;
+  if (still) counted = Array.from({ length: Math.floor(seconds / EVEN) }, (_, k) => [k * EVEN, (k % 4) + 1]);
+  const frames = ringing.length,
     rise = rises(drums, frames),
     snap = rise.snare.map((v, f) => v + 0.6 * rise.body[f]),
     snare = robust(snap),
@@ -266,6 +271,10 @@ export function arrange({ counted, chords, drums, ringing, mel, bass, tune, note
     curve: toCurve(sung, SINGING_RATE, seconds),
   });
 
+  if (still)
+    for (const l of layers) if (l.role !== 'voice') Object.assign(l, { events: [], curve: l.curve.map(() => 0) });
+
+  const soft = air(mel, frames);
   const round = (v, digits) => Number(v.toFixed(digits)),
     curve = c => Array.from(c, v => Math.round(100 * clamp(v)));
   return {
@@ -288,12 +297,18 @@ export function arrange({ counted, chords, drums, ringing, mel, bass, tune, note
       to: round(p.to, 3),
       label: String.fromCharCode(65 + p.kind),
       energy: round(mean(energy, Math.floor(p.from * CURVE_RATE), Math.floor(p.to * CURVE_RATE)), 3),
-      level: round(p.level, 2),
+      level: still ? 0 : round(p.level, 2),
       sung: round(p.sung, 2),
     })),
     energy: curve(energy),
     stops: stopsIn(mel, frames).map(s => [round(s.from, 2), round(s.to, 2)]),
     race: curve(toCurve(racing(rise, layers[0].events, frames), RACE_RATE, seconds)),
+    air: {
+      ...Object.fromEntries(
+        ['low', 'mid', 'high', 'soft'].map(name => [name, curve(toCurve(soft[name], AIR_RATE, seconds))]),
+      ),
+      events: soft.events.map(e => [round(e.t, 2), round(e.v, 2), round(e.h, 2)]),
+    },
     layers: layers.map(l => ({
       role: l.role,
       name: l.name,

@@ -32,6 +32,14 @@ const apart = (a, b) => {
   },
   ENOUGH = 0.55; // further apart than this isn't any better
 
+// The two pairs of colours that are closest to a pair, so the light can wander without looking like another part.
+export const related = colors =>
+  TWO.map(p => ({ colors: p.colors, far: apart(p, { colors }) }))
+    .filter(p => p.far > 0.02)
+    .sort((a, b) => a.far - b.far)
+    .slice(0, 2)
+    .map(p => p.colors);
+
 // Gives every label its colours. parts: [{ label, x, t, end }], with x from 0 to 1 how big a moment it is.
 // The calm part that lasts longest is blue. Then each next one gets the colours that differ most from the parts beside it.
 export function palettes(parts, showtime) {

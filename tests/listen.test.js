@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
+import { AIR_RATE, air } from '../src/listen/air.js';
 import { countBeats } from '../src/listen/beats.js';
 import { eachFrame, hann } from '../src/listen/fft.js';
 import { form } from '../src/listen/form.js';
@@ -212,8 +213,73 @@ test('a moment in which the whole band holds still is found, a rhythm with gaps 
   );
 });
 
-test('a song without a beat says so', () => {
-  assert.throws(() => arrange({ counted: [[1, 1]] }), /beat/);
+test('a soft passage has as much to tell as a loud one, and silence has nothing', () => {
+  // Half a minute that swells every 10 s, 20 dB under the half minute after it, with three plucked notes.
+  const seconds = 60,
+    frames = seconds * 100,
+    plucks = [7, 14.5, 21],
+    mel = new Float32Array(frames * 128);
+  for (let f = 0; f < frames; f++) {
+    const t = f / 100,
+      base = (t < 30 ? 0.01 : 1) * 10 ** (0.4 * Math.sin((2 * Math.PI * t) / 10));
+    for (let m = 0; m < 128; m++) {
+      const pluck = plucks.find(p => t >= p && t < p + 1 && m >= 40 && m < 80);
+      mel[f * 128 + m] = base * (1 + (pluck ? 8 * Math.exp(-5 * (t - pluck)) : 0));
+    }
+  }
+  const heard = air(mel, frames),
+    part = (name, from, to) => heard[name].slice(from * AIR_RATE, to * AIR_RATE);
+  for (const name of ['low', 'high'])
+    for (const from of [5, 35]) {
+      const x = part(name, from, from + 20);
+      assert.ok(Math.max(...x) > 0.85 && Math.min(...x) < 0.2, `${name} from ${from} s: ${Math.min(...x)}`);
+    }
+  assert.ok(Math.min(...part('soft', 3, 26)) > 0.9 && Math.max(...part('soft', 33, 57)) < 0.5);
+  for (const t of plucks)
+    assert.ok(
+      heard.events.some(e => Math.abs(e.t - t) < 0.15),
+      `the note at ${t} s`,
+    );
+  const none = air(new Float32Array(frames * 128), frames);
+  assert.equal(none.events.length, 0);
+  for (const name of ['low', 'mid', 'high']) assert.ok(none[name].every(v => v === 0));
+});
+
+test('music without a beat is calm all along, and a file without sound says so', () => {
+  const n = 16 * RATE,
+    song = Float32Array.from({ length: n }, (_, i) =>
+      [110, 165, 220, 331].reduce((v, f, k) => {
+        const t = i / RATE;
+        return v + 0.04 * (0.6 + 0.4 * Math.sin((2 * Math.PI * t) / (5 + 3 * k))) * Math.sin(2 * Math.PI * f * t);
+      }, 0),
+    ),
+    listen = x => {
+      const total = 1 + Math.floor(n / HOP),
+        heard = separate(samplesFor(x, 0, total, total), 0, total, total),
+        ringing = joinSound([{ from: 0, to: total, ...heard }], n);
+      return arrange({
+        counted: [],
+        chords: [],
+        drums: { hits: heard.hits, loudest: heard.loudest },
+        ringing: heard.ringing,
+        mel: heard.mel,
+        bass: salience(x, { low: 41.2, notes: 24, weights: [1, 0.6, 0.3] }),
+        tune: salience(ringing, { low: 196, notes: 29, weights: [1, 0.8, 0.6, 0.4] }),
+        notes: chroma(ringing),
+        voice: singing(x, x),
+        left: x,
+        right: x,
+        title: 'Drone',
+      });
+    },
+    data = listen(song);
+  assert.ok(data.beats.length > 20 && data.sections.every(s => s.level === 0));
+  assert.ok(data.layers.every(l => l.role === 'voice' || !l.events.length));
+  const s = makeSequence(data, 'concert'),
+    rgb = new Float32Array(BULBS.length * 3);
+  s.pixels(8, rgb);
+  assert.ok(rgb.some(v => v > 0.3));
+  assert.throws(() => listen(new Float32Array(n)), /nothing to hear/);
 });
 
 test('a model file gives its numbers back, and anything else is refused', () => {

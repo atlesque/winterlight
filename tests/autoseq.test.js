@@ -549,6 +549,80 @@ test('concert: the lights keep changing their moves', () => {
     });
 });
 
+test('concert: soft music without players gets slow light of its own', () => {
+  // 40 seconds in which nobody plays, then the part that leads to the chorus, and the chorus.
+  const FROM = 40,
+    quiet = {
+      ...WHOLE,
+      sections: [
+        { from: 0, to: FROM, label: 'A', energy: 0.3, level: 0 },
+        { from: FROM, to: 64, label: 'B', energy: 0.8, level: 0.7 },
+        { from: 64, to: LONG, label: 'C', energy: 0.8, level: 1 },
+      ],
+      layers: WHOLE.layers.map(l => ({
+        ...l,
+        events: l.events.filter(([t]) => t >= FROM),
+        curve: l.role === 'voice' ? CURVE(t => (t < 64 ? 0 : 1)) : l.curve,
+      })),
+    },
+    swells = k => CURVE(t => 0.5 + 0.5 * Math.sin((2 * Math.PI * t) / (7 + 2 * k))),
+    air = {
+      low: swells(0),
+      mid: swells(1),
+      high: swells(2),
+      soft: CURVE(t => (t < FROM ? 1 : 0)),
+      events: every(4, 2).map((t, k) => [t, 0.9, (k % 3) / 2]),
+    },
+    before = makeSequence(quiet, 'concert'),
+    s = makeSequence({ ...quiet, air }, 'concert'),
+    rgb = new Float32Array(channels),
+    other = new Float32Array(channels),
+    level = p => Math.max(rgb[p.i * 3], rgb[p.i * 3 + 1], rgb[p.i * 3 + 2]),
+    light = (sequence, from, to) => {
+      const all = [];
+      for (let t = from; t < to; t += 0.25) {
+        sequence.pixels(t, rgb);
+        all.push(mean(rig.pixels.map(p => level(p) ** 2.2)));
+      }
+      return { mean: mean(all), least: Math.min(...all) };
+    },
+    lit = t => {
+      s.pixels(t, rgb);
+      return rig.groups.filter(g => mean(g.pixels.map(level)) > 0.05).length;
+    };
+  // It used to be dark. Now there is light from the first seconds, and never the light of a chorus.
+  assert.ok(light(before, 2, 38).mean < 0.001);
+  const opening = light(s, 3, 38),
+    chorus = light(s, 66, 94);
+  assert.ok(opening.least > 0.004 && chorus.mean > 2.5 * opening.mean, `${JSON.stringify(opening)}, ${chorus.mean}`);
+  // One prop after the other joins.
+  assert.ok(lit(3) >= 2 && lit(3) < 0.5 * rig.groups.length && lit(37) > 1.5 * lit(3), `${lit(3)} to ${lit(37)}`);
+  // Nothing in it is quick, and a word is lit as one.
+  const words = [letters.slice(0, 5), letters.slice(5)];
+  let last = null;
+  for (let t = 1; t < 38; t += 0.1) {
+    s.pixels(t, rgb);
+    const now = rig.groups.map(g => mean(g.pixels.map(level)));
+    if (last) now.forEach((v, k) => assert.ok(Math.abs(v - last[k]) < 0.14, `${rig.groups[k].title} at ${t} s`));
+    last = now;
+    for (const w of words) {
+      const all = w.map(u => mean(u.pixels.map(level)));
+      assert.ok(Math.max(...all) - Math.min(...all) < 0.02, `a word at ${t} s`);
+    }
+  }
+  // Where everybody plays nothing changes.
+  for (let t = 66; t < 94; t += 1.7) {
+    s.pixels(t, rgb);
+    before.pixels(t, other);
+    assert.deepEqual(rgb, other);
+  }
+  const { players } = s.plan(),
+    names = from => new Set(players.flatMap(p => p.spans.filter(q => q.from >= from).map(q => q.move)));
+  assert.ok(players.flatMap(p => p.spans.filter(q => q.to <= FROM)).every(q => q.move.startsWith('Soft: ')));
+  assert.ok([...names(0)].filter(n => n.startsWith('Soft: ')).length >= 2);
+  assert.ok(![...names(64)].some(n => n.startsWith('Soft: ')));
+});
+
 test('concert: the plan says what the lights do, also after a trip through a file', () => {
   const s = makeSequence(WHOLE, 'concert'),
     plan = s.plan(),
