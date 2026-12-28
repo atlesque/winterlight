@@ -112,11 +112,10 @@ function setTime(t) {
   if (audio.value) audio.value.currentTime = t;
 }
 
-// While rating, every sequence starts from the top; while picking and in the
-// result the song runs on, so two sequences can be compared at the same moment.
+// The song runs on from sequence to sequence and loops, so two of them can be compared
+// at the same moment.
 function show(place) {
   test.at = place;
-  if (test.stage === 'rate') setTime(0);
   play();
 }
 function start() {
@@ -332,7 +331,7 @@ onBeforeUnmount(() => {
           <div class="field-title first-title">
             {{ rated }} of {{ test.order.length }} rated
             <InfoTip
-              text="Tap a number to go back to a sequence and change its stars. Keys: 1 to 5 give stars, the left and right arrows go back and on, space plays or pauses."
+              text="Tap a number to see that sequence at the same moment of the song, or to change its stars. Keys: 1 to 5 give stars, the left and right arrows go back and on, space plays or pauses."
               label="About rating"
             />
           </div>
@@ -546,7 +545,7 @@ onBeforeUnmount(() => {
       :title="test.stage === 'start' ? song.title : label(test.at)"
       :time="state.time"
       :duration="formatTime(song.seconds)"
-      :end-label="test.stage === 'pick' || test.stage === 'result' ? 'loops' : 'end'"
+      end-label="loops"
       play-label="Play"
       pause-label="Pause"
       restart-label="Back to the start"
@@ -554,7 +553,7 @@ onBeforeUnmount(() => {
       @restart="setTime(0)"
       @seek="setTime"
     />
-    <audio ref="audio" preload="auto" :src="source" :loop="test.stage === 'pick' || test.stage === 'result'" />
+    <audio ref="audio" preload="auto" :src="source" loop />
   </div>
 </template>
 
