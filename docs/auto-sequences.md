@@ -5,6 +5,8 @@ A song (MP3, WAV, or the sound of an MP4) becomes a light sequence in two steps:
 1. **Analysis** (`tools/autoseq/analyze.py`, Python) listens to the song once and writes down what it does: beats, bars, sections, loudness and up to seven layers of events. It says nothing about lights, so one analysis serves every set of props.
 2. **Mapping** (`src/autoseq/`, JavaScript) puts an analysis on props. It reads the props as a list of groups, units and pixel positions, never by name, so another house needs another list and nothing else. The result has the same `pixels(t)` as the other generated sequences: it plays on the 3D model and exports to Falcon Player.
 
+For a song a guest suggests there is a page that does both steps in the browser and sends the result to the Falcon Player: [song-page.md](song-page.md).
+
 `/blindtest.html` plays generated sequences for one 30 second clip in random order, without names, to find out which look best. The first round compared three analyses with three mappings; the second builds on its favourite (see [The blind test](#the-blind-test)).
 
 ## Approaches compared

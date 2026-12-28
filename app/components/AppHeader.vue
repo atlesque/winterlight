@@ -1,7 +1,12 @@
+<script setup>
+// On the Pi there is only the song page; the rest is on the public site.
+const root = useRuntimeConfig().public.home ? SITE : '';
+</script>
+
 <template>
   <header class="app-header">
     <div class="bar">
-      <a class="brand" href="/">
+      <a class="brand" :href="`${root}/`">
         <span class="mark"><UIcon name="i-lucide-snowflake" /></span>
         <span class="word">Winterlight</span>
       </a>

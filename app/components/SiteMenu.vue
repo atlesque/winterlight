@@ -94,15 +94,22 @@ const PAGES = [
     paths: ['/software', '/software.html'],
   },
 ];
+// The song page stands alone on the Pi, where the other pages are links to the public site.
+const { public: site, app } = useRuntimeConfig();
+const SONGS = {
+  label: 'Songs',
+  description: 'Turn a song into a light sequence',
+  icon: 'i-lucide-music',
+  to: app.baseURL,
+  current: true,
+};
 const route = useRoute();
 const open = ref(false);
 const items = computed(() => [
-  PAGES.map(p => ({
-    ...p,
-    external: true,
-    current: p.paths.includes(route.path),
-    class: p.paths.includes(route.path) ? 'is-current' : '',
-  })),
+  (site.home
+    ? [SONGS, ...PAGES.map(p => ({ ...p, to: SITE + p.to, current: false }))]
+    : PAGES.map(p => ({ ...p, current: p.paths.includes(route.path) }))
+  ).map(p => ({ ...p, external: true, class: p.current ? 'is-current' : '' })),
 ]);
 </script>
 
