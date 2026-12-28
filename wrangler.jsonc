@@ -7,7 +7,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*"],
   },
   // Runbook ticks and expense switches. Schema in migrations/.
   // /runbook and /api/runbook sit behind Cloudflare Access (Alex only).
@@ -16,10 +16,10 @@
       "binding": "RUNBOOK_DB",
       "database_name": "winterlight",
       "database_id": "9c8fc928-9012-494b-84e7-8322db75069a",
-      "migrations_dir": "migrations"
-    }
+      "migrations_dir": "migrations",
+    },
   ],
-  "observability": {"enabled": true},
+  "observability": { "enabled": true },
   "workers_dev": true,
-  "previews": {}
+  "previews": {},
 }

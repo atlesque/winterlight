@@ -15,7 +15,7 @@ The show file is ready in `outputs/fpp/`:
 They are made by `node tools/fseq/export.mjs` from the same files the site plays (`outputs/original-house-cues.json`, `src/props.js`, the wiring plan). Run it again after any change to a prop, its pixel count or the wiring; `npm test` fails if the committed `show.fseq` no longer matches.
 
 ```
-node tools/fseq/export.mjs --facade-ip 192.168.1.201 --garden-ip 192.168.1.202 --gamma 2.2 --brightness 100
+node tools/fseq/export.mjs --facade-ip 192.168.1.201 --garden-ip 192.168.1.202 --gamma 2.2 --brightness 70
 ```
 
 ## How the channels are laid out
@@ -89,7 +89,7 @@ Falcon Player keeps the sequence on the music's clock, so the lights stay in tim
 
 * **Test pattern first** (Status/Control → Display Testing, "RGB Cycle" per channel range): each prop lights on its own range from `props.csv`. If a prop starts lit a few pixels late or early, the chain before it has more or fewer pixels than the model.
 * **Every prop must have exactly its pixel count in the chain.** A 50-pixel string on a 46-pixel letter leaves 4 pixels: cut them off before the next prop's pigtail, or every prop after it on that port shifts by 4. The same goes for the 100-pixel strings used for two props side by side: the pixels between the two props must be cut out, not folded behind. (If spare pixels must stay, change the prop's count in `src/props.js` and re-run the export, as the mini trees do with their 2 dark spares each; see above.)
-* **Brightness.** The cue levels and colours are screen values, so the export applies a 2.2 gamma curve: a 50% fade is 22% PWM, and the yellows come out warm. If the show looks too dark in fades, re-export with `--gamma 1.8`; if it's too bright or the supplies run warm, `--brightness 70`.
+* **Brightness.** The cue levels and colours are screen values, so the export applies a 2.2 gamma curve: a 50% fade is 22% PWM, and the yellows come out warm. If the show looks too dark in fades, re-export with `--gamma 1.8`; the export is at 70% of the pixels' full power (`SHOW_BRIGHTNESS` in `src/software/plan.js`), for the show and the loops between shows alike; change it there, or with `--brightness` for one export.
 
 ## Mini tree test: one tree on port 1
 
@@ -133,4 +133,4 @@ For a tree on another facade port, `--port 2` (and so on) puts it at that port's
 
 For each 25 ms frame, the exporter takes the video frame on screen at that moment (never more than one 33 ms video frame off), and for each pixel: lit when its channel is on (on the two-colour strips, when the channel's colour includes the bulb's yellow or blue), coloured with the bulb colour from the model, scaled by the channel's detected level, then gamma and brightness. Off is black. The test `tests/fseq.test.js` checks sample frames against the site's own player, reads the whole committed file back, and checks the DDP blocks against the wiring plan.
 
-The FSEQ layout follows Falcon Player's `docs/FSEQ_Sequence_File_Format.txt` and its reader in `src/fseq/FSEQFile.cpp`: v2.0, 248 zstd blocks of 30 frames, no sparse ranges, `mf` (show.mp3) and `sp` variable headers.
+The FSEQ layout follows Falcon Player's `docs/FSEQ_Sequence_File_Format.txt` and its reader in `src/fseq/FSEQFile.cpp`: v2.0, 248 zstd blocks of 30 frames (longer blocks in a song over 3:11, since the header counts up to 255), no sparse ranges, `mf` (show.mp3) and `sp` variable headers.
