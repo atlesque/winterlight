@@ -19,3 +19,4 @@ tools/original/__pycache__/
 .output/
 .data/
 .dev.vars
+tools/autoseq/__pycache__/

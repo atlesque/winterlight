@@ -92,6 +92,10 @@ The coro props (Christmas circles, peace sign, candy canes and tree star) have f
 
 `node tools/fseq/export.mjs` writes the show for Falcon Player to `outputs/fpp/`: `show.fseq` (FSEQ v2, zstd, every pixel at 40 fps, from the cue file, `src/props.js` and the wiring plan, with a 2.2 gamma curve), `show.mp3` (needs `ffmpeg`), `co-universes.json` (FPP's two DDP outputs) and the controller port and prop tables. Options: `--facade-ip`, `--garden-ip`, `--gamma`, `--brightness`. The code is `src/software/fseq.js`; `tests/fseq.test.js` checks frames against the site's player and that the committed `show.fseq` is current. `docs/falcon-player.md` says how to load it on the Pi and set up the controllers.
 
+## Sequences from any song
+
+`tools/autoseq/analyze.py` turns a song into an analysis that says nothing about props (three methods: frequency bands, beat grid, separated instruments), and `src/autoseq/` puts such an analysis on a set of props (three mappings). `/blindtest.html` plays all nine combinations for one 30 second clip in random order on our house, takes 1 to 5 stars for each and a favourite, and then says which was which. `node tools/autoseq/sequence.mjs` writes a combination as `.fseq` for Falcon Player. The methods, the file format and how to run it on a new song are in `docs/auto-sequences.md`.
+
 ## 3D prints
 
 `/print.html` lists the PETG parts the garden props still need, for the Bambu Lab A1 (256 mm bed): base rings and top caps for the mini trees; the wireframe tree's crown hub, star holder and a base ring of 16 puzzle segments, four of them with a brick tray; a two-brick base per candy cane; and a brick foot and post for every ground strip post. The paving in front of the house is stone, so nothing is staked: the props stand on printed trays weighed down with bricks (Rupelblock, 19 × 9 × 6.5 cm), the tree's pole in a parasol base, and only the mini trees push a rod into their bush. The 3D view shows each finished prop (`src/print/assembly.js`: the printed parts where they sit once built, with the strip, coro, pixels, bricks and pole) or each part on the bed as it prints.
