@@ -60,7 +60,7 @@ function pieceSteps(c){
 
 const prep=[
  {id:'cut-print',title:'Print the four templates',text:'One of each prop is enough: the first circle and the first cane become the masters for the rest. Print the A4 pages at home, or the full-size PDFs at a copy shop (the circle needs A0). Print at 100% and check the 100 mm bar with a ruler.'},
- {id:'cut-tape',title:'Tape the A4 pages together',text:'Trim each page on its grey frame and lay its edge on the red dashed line of the next page (A1 next to A2, A1 above B1). Skip this if the copy shop printed them in one piece.'},
+ {id:'cut-tape',title:'Tape the A4 pages together',text:'Trim each page on its grey frame and lay its edge on the red dashed line of the next page (A1 next to A2, A1 above B1). Pages with nothing to cut are left out, so a gap in the grid is normal: the small map at the bottom of each page shows where it goes. Skip this if the copy shop printed them in one piece.'},
  {id:'cut-tools',title:'Put the tools ready',text:`The FatMax knife with a fresh trapezoid blade, the steel ruler, the drill with the ${HOLE} mm step drill and a 5 mm bit, the spray adhesive, a fine marker and a scrap board to cut on.`},
  {id:'cut-flutes',title:`Find the flute direction on ${CORO_SHEETS.length===2?'two':CORO_SHEETS.length} sheets`,text:'Look at the edge of each sheet: the channels run one way. Mark it with an arrow in a corner. Every prop is laid with its up-down along the flutes.'},
  {id:'cut-test',title:'Drill a test hole in an offcut',text:`Push in a pixel you already have. It should click in and hold. Too tight: go up half a step. Loose: use a ${HOLE} mm brad-point bit instead. Settle this before the ${CORO_HOLES} holes.`},
