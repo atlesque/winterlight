@@ -132,10 +132,10 @@ A soft passage has no player to follow, so all props would be dark: in one ambie
 
 - **It builds up.** Three props begin, and every 5 seconds the next one joins.
 - **It follows the sound, not the beat.** Low sounds make the props of the bass and the low drum swell, high ones those of the snare and the cymbals, and the rest is for the others. A sound that stands out sends a ring of light over the house, at the height of its pitch.
-- **It keeps moving.** Every 20 seconds or so the next of nine moves melts in over 4 seconds: northern lights, candlelight, slow tide, stars, drifting clouds, props breathe in turn, snowfall, moonlight and slow waves. Every second scene has colours close to those of the part.
+- **It keeps moving.** Every 20 seconds or so the next of nine moves melts in over 4 seconds: Northern lights, Candlelight, Slow tide, Stars, Drifting clouds, Breathing in turn, Snow, Moonlight and Slow waves. Every second scene has colours close to those of the part.
 - **It makes room.** When players start one by one it fades in 14 seconds; when a full part starts it is gone at once. At the end of the song it fades out.
 
-A word is always lit as one. The timeline shows these moves as "Soft: …".
+A word is always lit as one.
 
 `sequence.plan()` says which part, colours and moves every player has when. `src/autoseq/plan.js` packs it into 4 to 10 kB of text for the `.fseq`, and the song page shows it as a timeline.
 

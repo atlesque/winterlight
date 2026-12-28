@@ -24,40 +24,40 @@ const TAU = 2 * Math.PI,
   wave = v => 0.5 - 0.5 * Math.cos(TAU * v);
 
 // How bright a pixel is, from 0 to 1, t seconds into the song. gain makes them all about as bright on the whole.
-const soft = (name, gain, shape) => ({ name: `Soft: ${name}`, gain, shape });
+const soft = (name, gain, shape) => ({ name, gain, shape });
 export const SOFT = [
-  soft('northern lights', 0.85, (p, t) => {
+  soft('Northern lights', 0.85, (p, t) => {
     const fold = noise(p.u * 2.2 - t * 0.05, p.v * 0.8, t * 0.06, FAR, FAR, 401) - 0.5,
       curtain = smooth(noise((p.u + 0.5 * fold) * 4 + t * 0.05, p.v * 0.6, t * 0.06, FAR, FAR, 402) * 2.6 - 0.8);
     return curtain * (0.55 + 0.45 * noise(p.u * 16, p.v * 3, t * 0.3, FAR, FAR, 403));
   }),
-  soft('candlelight', 0.75, (p, t) => {
+  soft('Candlelight', 0.75, (p, t) => {
     const flame = noise(p.k * 0.45 + p.unit.k * 7.3 + p.group.index * 41, p.v * 6, t * 0.8, FAR, FAR, 411);
     return smooth(flame * 1.9 - 0.45);
   }),
-  soft('slow tide', 0.91, (p, t) => {
+  soft('Slow tide', 0.91, (p, t) => {
     const edge = noise(p.u * 3, 0, t * 0.1, FAR, FAR, 421) * 0.3 - 0.15;
     return smooth(1.1 - Math.abs(wave(t / 21) * 1.1 - 0.05 - p.v - edge) / 0.3);
   }),
-  soft('stars', 1.03, (p, t) => (p.r3 < 0.5 ? wave(t / (4 + 3 * p.r1) + p.r2) ** 3 : 0.12)),
-  soft('drifting clouds', 0.79, (p, t) =>
+  soft('Stars', 1.03, (p, t) => (p.r3 < 0.5 ? wave(t / (4 + 3 * p.r1) + p.r2) ** 3 : 0.12)),
+  soft('Drifting clouds', 0.79, (p, t) =>
     smooth(noise(p.u * 2.6 - t * 0.08, p.v * 1.8 + t * 0.03, t * 0.05, FAR, FAR, 431) * 2.8 - 0.9),
   ),
-  soft('props breathe in turn', 0.8, (p, t) => {
+  soft('Breathing in turn', 0.8, (p, t) => {
     const mine = hash(p.group.index, p.group.count > 4 ? p.unit.k % 4 : p.unit.k, 441);
     return wave(t / 8 + mine) ** 1.5;
   }),
-  soft('snowfall', 0.88, (p, t) => {
+  soft('Snow', 0.88, (p, t) => {
     const column = Math.floor(p.u * 24),
       at = part(p.v * 1.1 + t * (0.13 + 0.06 * hash(column, 1, 451)) + hash(column, 2, 451));
     return at < 0.5 ? 1 - smooth(at / 0.5) : smooth((at - 0.88) / 0.12);
   }),
-  soft('moonlight', 0.85, (p, t) => {
+  soft('Moonlight', 0.85, (p, t) => {
     const u = 0.52 + 0.42 * Math.sin(t * 0.23),
       v = 0.55 + 0.4 * Math.sin(t * 0.14 + 1);
     return smooth(1.15 - Math.hypot(p.u - u, (p.v - v) * 0.8) / 0.4);
   }),
-  soft('slow waves', 0.8, (p, t) => wave(p.u * 1.2 + p.v * 0.4 - t / 9) ** 1.5),
+  soft('Slow waves', 0.8, (p, t) => wave(p.u * 1.2 + p.v * 0.4 - t / 9) ** 1.5),
 ];
 
 const SCENE = 20, // seconds a scene lasts, about

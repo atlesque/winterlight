@@ -8,6 +8,7 @@ import { castRoles } from '../src/autoseq/cast.js';
 import { looks, swell } from '../src/autoseq/players.js';
 import { THREE, TWO, palettes } from '../src/autoseq/palettes.js';
 import { TOGETHER, movesFor } from '../src/autoseq/moves.js';
+import { SOFT } from '../src/autoseq/ambient.js';
 import { packPlan, readPlan } from '../src/autoseq/plan.js';
 import { fullness } from '../src/autoseq/stage.js';
 import { ROUND, SONG } from '../src/autoseq/round.js';
@@ -617,10 +618,11 @@ test('concert: soft music without players gets slow light of its own', () => {
     assert.deepEqual(rgb, other);
   }
   const { players } = s.plan(),
+    soft = new Set(SOFT.map(m => m.name)),
     names = from => new Set(players.flatMap(p => p.spans.filter(q => q.from >= from).map(q => q.move)));
-  assert.ok(players.flatMap(p => p.spans.filter(q => q.to <= FROM)).every(q => q.move.startsWith('Soft: ')));
-  assert.ok([...names(0)].filter(n => n.startsWith('Soft: ')).length >= 2);
-  assert.ok(![...names(64)].some(n => n.startsWith('Soft: ')));
+  assert.ok(players.flatMap(p => p.spans.filter(q => q.to <= FROM)).every(q => soft.has(q.move)));
+  assert.ok([...names(0)].filter(n => soft.has(n)).length >= 2);
+  assert.ok(![...names(64)].some(n => soft.has(n)));
 });
 
 test('concert: the plan says what the lights do, also after a trip through a file', () => {
