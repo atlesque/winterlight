@@ -175,6 +175,8 @@ async function open(name) {
       sound = sequence.media ? await readSound(await pi.readMusic(sequence.media)) : silence(sequence.seconds);
     if (gone || mine !== asked) return;
     show(plain(name), sequence, sound);
+    // On a phone the house is below the lists.
+    viewport.value.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     await music.play();
   } catch (error) {
     if (mine === asked) state.problem = `${plain(name)} can't be shown: ${error.message}`;
