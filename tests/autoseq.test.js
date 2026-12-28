@@ -484,7 +484,7 @@ test('concert: the plan says what the lights do, also after a trip through a fil
       assert.ok(near(p.colors, q.colors));
     });
   });
-  for (const text of ['', undefined, 'no plan', '{"v":2}', '{"v":1}']) assert.equal(readPlan(text), null);
+  for (const text of ['', undefined, 'no plan', "{'v':2}", "{'v':1}"]) assert.equal(readPlan(text), null);
 });
 
 test('the same analysis plays on other props', () => {

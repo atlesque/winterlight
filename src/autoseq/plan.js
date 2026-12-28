@@ -16,7 +16,8 @@ const hex = color =>
       .join(''),
   color = text => [0, 2, 4].map(k => parseInt(text.slice(k, k + 2), 16) / 255);
 
-// As short text, or '' for a plan that would be too long.
+// As short text, or '' for a plan that would be too long. It has no double quotes, so a program that prints the headers
+// of a file as JSON can't trip over it.
 export function packPlan({ seconds, parts, players }) {
   const colors = [],
     moves = [],
@@ -33,7 +34,9 @@ export function packPlan({ seconds, parts, players }) {
     ]),
     colors,
     moves,
-  });
+  })
+    .replaceAll("'", '`')
+    .replaceAll('"', "'");
   return text.length > LONGEST ? '' : text;
 }
 
@@ -41,7 +44,7 @@ export function packPlan({ seconds, parts, players }) {
 export function readPlan(text) {
   if (!text) return null;
   try {
-    const { v, seconds, parts, players, colors, moves } = JSON.parse(text);
+    const { v, seconds, parts, players, colors, moves } = JSON.parse(text.replaceAll("'", '"'));
     if (v !== VERSION) return null;
     const lists = colors.map(c => c.split(' ').map(color));
     return {

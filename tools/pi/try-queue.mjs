@@ -1,10 +1,11 @@
 // Checks on the real Falcon Player that songs play in the order they were added, and can leave the queue and the Pi
-// (src/listen/falcon-player.js), with dark, silent songs of 8 seconds. It takes two and a half minutes, only runs when
+// (src/listen/falcon-player.js), with dark, silent songs of 8 seconds that carry a long plan (src/autoseq/plan.js). It takes two and a half minutes, only runs when
 // nothing plays, and removes all it made.
 // Run it after an update of the Falcon Player.
 //
 //   node tools/pi/try-queue.mjs [--pi http://fpp.local]
 import { connect } from '../../src/listen/falcon-player.js';
+import { packPlan } from '../../src/autoseq/plan.js';
 import { encodeFseq } from '../../src/software/fseq.js';
 import { FSEQ_FPS, TOTAL_CHANNELS } from '../../src/software/plan.js';
 
@@ -79,6 +80,13 @@ function check(expected) {
 
 try {
   const dark = Array.from({ length: SECONDS * FSEQ_FPS }, () => new Uint8Array(TOTAL_CHANNELS)),
+    spans = Array.from({ length: 1000 }, (_, k) => ({
+      from: k,
+      to: k + 1,
+      colors: [[(k % 9) / 9, 0, 1]],
+      move: `Move ${k % 9}`,
+    })),
+    plan = packPlan({ seconds: 1000, parts: [], players: [{ name: 'Test', plays: 'Nothing', spans }] }),
     sound = Buffer.alloc(44 + SECONDS * 44100 * 4);
   sound.write('RIFF', 0);
   sound.writeUInt32LE(sound.length - 8, 4);
@@ -89,7 +97,9 @@ try {
   for (const name of SONGS) {
     const media = `${name}.wav`,
       sequence = `${name}.fseq`;
-    await ask(`/sequence/${encodeURIComponent(sequence)}`, 'POST', encodeFseq(dark, { media }), 'text/plain');
+    await ask(`/sequence/${encodeURIComponent(sequence)}`, 'POST', encodeFseq(dark, { media, plan }), 'text/plain');
+    const { NumFrames } = await ask(`/sequence/${encodeURIComponent(sequence)}/meta`);
+    if (NumFrames !== dark.length) throw new Error(`The Falcon Player reads ${NumFrames} frames of ${sequence}`);
     await pi.saveMusic(media, new Blob([sound]));
     await pi.saveSong(name, { sequence, media, seconds: SECONDS });
   }
