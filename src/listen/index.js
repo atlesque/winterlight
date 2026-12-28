@@ -16,7 +16,7 @@ const TASKS = {
   separate: ([samples, from, to, total]) => separate(samples, from, to, total),
   salience: ([sound, what]) => salience(sound, what),
   chroma: ([sound]) => chroma(sound),
-  singing: ([sound]) => singing(sound),
+  singing: ([left, right]) => singing(left, right),
 };
 export const runTask = (name, args, model) => TASKS[name](args, model);
 
@@ -82,11 +82,10 @@ export async function listen(
           ),
         ),
         ringing = joinSound(parts, length),
-        [bass, tune, notes, voice] = await Promise.all([
+        [bass, tune, notes] = await Promise.all([
           share(0.01, run('salience', [mono, BASS])),
           share(0.01, run('salience', [ringing, TUNE])),
           share(0.02, run('chroma', [ringing])),
-          share(0.01, run('singing', [ringing])),
         ]);
       return {
         drums: { hits: join(parts.map(p => p.hits)), loudest: Math.max(...parts.map(p => p.loudest)) },
@@ -95,11 +94,15 @@ export async function listen(
         bass,
         tune,
         notes,
-        voice,
       };
     };
-  const [counted, named, heard] = await Promise.all([beats(), chords(), sounds()]);
-  return arrange({ counted, chords: named, ...heard, left, right, title });
+  const [counted, named, voice, heard] = await Promise.all([
+    beats(),
+    chords(),
+    share(0.01, run('singing', [left, right])),
+    sounds(),
+  ]);
+  return arrange({ counted, chords: named, voice, ...heard, left, right, title });
 }
 
 function join(rows) {

@@ -86,7 +86,7 @@ defineExpose({ update });
         <UIcon :name="open ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'" /> Timeline
       </button>
       <InfoTip
-        text="Parts with the same letter sound alike and share their colours and animations. The higher a part, the more props play. Each row below is an instrument with its props. Click to go to a moment."
+        text="Parts with the same letter sound alike and share their colours. The higher a part, the more props play. Each row below is an instrument with its props. Click to go to a moment."
         label="About the timeline"
       />
     </div>

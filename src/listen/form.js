@@ -3,6 +3,8 @@ import { CHROMA_RATE } from './pitch.js';
 import { SINGING_RATE } from './singing.js';
 import { RATE } from './spectra.js';
 
+const WIDE = 128; // bands in a row of mel
+
 // The form of a song: where a new part starts, which parts are alike, and how full each of them is. Loudness alone
 // can't tell, since a record may be mastered so that its verse is as loud as its chorus. What does change is how much of
 // the spectrum is in use: a voice, a second guitar or a tambourine each fill a range that was empty.
@@ -19,14 +21,13 @@ const db = power => 10 * Math.log10(power + SILENCE),
 
 // How much every bar uses each band, from 0 to 1, and its notes.
 function describe({ mel, notes }, edges) {
-  const wide = 128,
-    frames = mel.length / wide,
+  const frames = mel.length / WIDE,
     rows = edges.slice(1).map((to, k) => {
       const a = Math.min(frames - 1, Math.floor(edges[k] * RATE)),
         b = clamp(Math.floor(to * RATE), a + 1, frames),
         power = new Array(BANDS).fill(0);
       for (let f = a; f < b; f++)
-        for (let g = 0; g < BANDS; g++) for (let m = EDGES[g]; m < EDGES[g + 1]; m++) power[g] += mel[f * wide + m];
+        for (let g = 0; g < BANDS; g++) for (let m = EDGES[g]; m < EDGES[g + 1]; m++) power[g] += mel[f * WIDE + m];
       return power.map(v => db(v / (b - a)));
     }),
     top = EDGES.slice(1).map((_, g) =>
@@ -59,13 +60,14 @@ function describe({ mel, notes }, edges) {
 export function sungCurve(voice) {
   const level = Float64Array.from(voice, db),
     top = percentile(level, 95);
-  return level.map(v => clamp((v - top + 8) / 6));
+  return level.map(v => clamp((v - top + 11) / 6));
 }
 
 // Cuts the bars where the parts on both sides are most alike within themselves. A part costs something, so small
 // differences don't make one, and it costs less when it is 4, 8 or 16 bars long, as most are.
-const PRICE = 0.5;
-function cuts(rows) {
+const PRICE = 0.5,
+  USUAL = 2.2; // seconds a bar takes; with shorter ones there are more of them to differ
+function cuts(rows, bar) {
   const n = rows.length,
     wide = rows[0].length,
     total = [new Float64Array(wide)],
@@ -80,13 +82,14 @@ function cuts(rows) {
       return s;
     },
     odd = bars => (bars % 8 === 0 ? 0 : bars % 4 === 0 ? 0.15 : bars % 2 === 0 ? 0.5 : 1),
+    price = PRICE * Math.max(1, USUAL / bar),
     best = [0],
     back = [0];
   for (let b = 1; b <= n; b++) {
     best[b] = Infinity;
     for (let a = Math.max(0, b - 64); a < b; a++) {
       // The last bars of a song fade out and the first count in, so those may have any length.
-      const v = best[a] + spread(a, b) + PRICE * (1 + (a === 0 || b === n ? 0 : odd(b - a)) + (b - a < 4 ? 1 : 0));
+      const v = best[a] + spread(a, b) + price * (1 + (a === 0 || b === n ? 0 : odd(b - a)) + (b - a < 4 ? 1 : 0));
       if (v < best[b]) {
         best[b] = v;
         back[b] = a;
@@ -98,31 +101,84 @@ function cuts(rows) {
   return out;
 }
 
-// Groups parts that sound alike: a part joins the kind it is nearest to, unless it is too far from all of them.
-const ALIKE = 0.15;
-function sort(parts) {
-  const kinds = [];
-  for (const p of parts) {
-    const near = kinds.map(k => apart(k.about, p.about)),
-      best = near.indexOf(Math.min(...near));
-    p.kind = near[best] < ALIKE ? kinds[best] : kinds[kinds.push({ id: kinds.length, about: p.about, parts: [] }) - 1];
-    p.kind.parts.push(p);
-    p.kind.about = p.kind.about.map((_, c) => average(p.kind.parts.map(q => q.about[c])));
+// A part starts on the very beat on which the music changes, also when that is in the middle of a bar: where a few
+// seconds before and after a beat differ most, and a sudden change most of all. starts and edges are bars, and beats are
+// [{ t, n }]. Gives the moments.
+const REACH = 3, // seconds before and after that are compared
+  FINE = 20, // times a second
+  DOWNBEAT = 1.7; // how much more likely a change is at the start of a bar
+function onTheBeat({ mel }, starts, edges, beats) {
+  const step = RATE / FINE,
+    n = Math.floor(mel.length / WIDE / step),
+    rows = Array.from({ length: n }, (_, f) => {
+      const row = new Array(BANDS).fill(0);
+      for (let g = 0; g < BANDS; g++)
+        for (let q = f * step; q < (f + 1) * step; q++)
+          for (let m = EDGES[g]; m < EDGES[g + 1]; m++) row[g] += mel[q * WIDE + m] / step;
+      return row.map(db);
+    }),
+    top = EDGES.slice(1).map((_, g) =>
+      percentile(
+        rows.map(r => r[g]),
+        95,
+      ),
+    ),
+    total = [new Float64Array(BANDS)];
+  rows.forEach((row, f) => total.push(total[f].map((v, g) => v + clamp(1 + (row[g] - top[g]) / DEPTH))));
+  const between = (from, to) => {
+      const a = clamp(Math.round(from * FINE), 0, n - 1),
+        b = clamp(Math.round(to * FINE), a + 1, n);
+      return Array.from(total[b], (v, g) => (v - total[a][g]) / (b - a));
+    },
+    full = row => sum(row) / BANDS,
+    // How much changes at a moment, between low and high.
+    change = (t, low, high) => {
+      const sudden = full(between(t, t + 0.5)) - full(between(t - 0.5, t));
+      return apart(between(Math.max(low, t - REACH), t), between(t, Math.min(high, t + REACH))) + 6 * sudden ** 2;
+    },
+    strongest = (from, to, low, high) =>
+      beats
+        .filter(b => b.t >= from && b.t <= to)
+        .map(b => ({ t: b.t, by: change(b.t, low, high) * (b.n === 1 ? DOWNBEAT : 1) }))
+        .reduce((a, b) => (b.by > a.by ? b : a), { by: 0 }),
+    end = edges.length - 1;
+
+  // Where the change comes halfway a bar, the two bars around it can look like a part of their own.
+  const places = [];
+  for (let i = 1; i < starts.length; i++) {
+    const [a, b] = [starts[i], starts[i + 1] ?? end],
+      low = edges[starts[i - 1]],
+      high = edges[starts[i + 2] ?? end];
+    if (b - a <= 2 && b < end) {
+      const inside = strongest(edges[a] + 0.1, edges[b] - 0.1, low, high);
+      if (inside.by > 1.5 * DOWNBEAT * Math.max(change(edges[a], low, high), change(edges[b], low, high))) {
+        places.push({ t: inside.t, bar: edges[a + 1] - edges[a] });
+        i++;
+        continue;
+      }
+    }
+    places.push({ t: edges[a], bar: edges[a + 1] - edges[a] });
   }
-  for (const k of kinds) {
-    k.time = sum(k.parts.map(p => p.to - p.from));
-    k.full = sum(k.parts.map(p => p.full * (p.to - p.from))) / k.time;
-  }
-  return kinds;
+
+  const out = [0];
+  places.forEach(({ t, bar }, i) => {
+    const low = out.at(-1),
+      high = places[i + 1]?.t ?? edges[end],
+      reach = clamp(2.1 * bar, 2.4, 4.5),
+      best = strongest(Math.max(t - reach, low + 1.51), Math.min(t + reach, high - 1.51), low, high);
+    // A change that creeps in stays where the bars say.
+    out.push(best.by > 0.2 ? best.t : t);
+  });
+  return out;
 }
 
-// Which parts belong together for whoever listens, as a number per part. This is wider than a kind: a second verse with
-// one more guitar is still the verse. The two groups that are most alike join, again and again.
+// Which parts are of the same kind: the two kinds that are most alike join, again and again. A second verse with one more
+// guitar is still the verse.
 const TOGETHER = 0.22,
   INTRO = 0.35, // an opening is often the first verse before anybody sings
   GROUPS = 7,
   SHORT = 10; // seconds; too little of the song to be a part of its own
-function group(parts) {
+function sort(parts) {
   const long = parts.filter(p => p.to - p.from >= SHORT),
     groups = (long.length ? long : parts).map(p => [p]),
     away = (a, b) => average(a.flatMap(p => b.map(q => apart(p.about, q.about)))),
@@ -145,7 +201,13 @@ function group(parts) {
     }
   // Numbered in the order in which they are heard.
   groups.sort((a, b) => Math.min(...a.map(p => p.i)) - Math.min(...b.map(p => p.i)));
-  groups.forEach((g, k) => g.forEach(p => (p.group = k)));
+  return groups.map((g, id) => {
+    const time = sum(g.map(p => p.to - p.from)),
+      kind = { id, parts: g, time, full: sum(g.map(p => p.full * (p.to - p.from))) / time };
+    for (const p of g) p.kind = kind;
+    g.sort((a, b) => a.i - b.i);
+    return kind;
+  });
 }
 
 const MOST = 0.6;
@@ -157,20 +219,21 @@ function weigh(parts, kinds) {
   let time = 0;
   const calm = heard.find(p => (time += p.to - p.from) >= 0.1 * playing)?.full ?? 0,
     fullest = kinds.filter(k => k.time >= 0.06 * total).sort((a, b) => b.full - a.full),
-    after = k => k.parts.map(p => parts[p.i + 1]?.kind);
+    // The kinds that come after a kind, every time it ends.
+    after = k => k.parts.map(p => parts[p.i + 1]?.kind).filter(next => next && next !== k);
   // The chorus is the fullest part that comes back, unless something that is there once is far fuller.
   let chorus = fullest[0] ?? kinds[0],
     build = null;
   const half = (calm + chorus.full) / 2;
   chorus = fullest.find(k => k.parts.length > 1 && chorus.full - k.full < (chorus.full - calm) / 3) ?? chorus;
   // What comes before the chorus can be even fuller. Then it always leads to the same other part, which has more of the
-  // song and never leads back.
+  // song and hardly ever leads back.
   const next = after(chorus)[0];
   if (
     chorus.parts.length > 1 &&
     next &&
     after(chorus).every(k => k === next) &&
-    !after(next).includes(chorus) &&
+    after(next).filter(k => k === chorus).length < after(next).length / 3 &&
     next.time > chorus.time &&
     next.full > half
   )
@@ -205,9 +268,9 @@ function weigh(parts, kinds) {
   }
 }
 
-// The parts of a song: [{ from, to, kind, group, full, sung, level }]. bars are the moments its bars start.
-export function form(heard, bars, seconds) {
-  const edges = [...bars.filter(t => t < seconds - 0.5), seconds],
+// The parts of a song: [{ from, to, kind, full, sung, level }]. beats are [{ t, n }], with n the number in the bar.
+export function form(heard, beats, seconds) {
+  const edges = [...beats.filter(b => b.n === 1 && b.t < seconds - 0.5).map(b => b.t), seconds],
     rows = describe(heard, edges),
     voice = sungCurve(heard.voice),
     sung = (a, b) =>
@@ -218,28 +281,28 @@ export function form(heard, bars, seconds) {
       const near = vectors.slice(k - (k % 2), k - (k % 2) + 2);
       return near[0].map((_, c) => average(near.map(r => r[c])));
     }),
-    starts = cuts(pairs),
-    parts = starts.map((a, i) => {
-      const b = starts[i + 1] ?? rows.length,
-        inside = vectors.slice(a, b);
+    moments = onTheBeat(heard, cuts(pairs, seconds / rows.length), edges, beats),
+    parts = moments.map((from, i) => {
+      const to = moments[i + 1] ?? seconds,
+        bars = rows.map((_, k) => k).filter(k => edges[k] > from - 0.3 && edges[k + 1] < to + 0.3),
+        // A part without a whole bar has the one it is in.
+        inside = bars.length
+          ? bars
+          : [
+              Math.max(
+                0,
+                edges.findLastIndex(t => t <= from + 0.05),
+              ),
+            ];
       return {
         i,
-        from: i ? edges[a] : 0,
-        to: b < rows.length ? edges[b] : seconds,
-        about: inside[0].map((_, c) => average(inside.map(r => r[c]))),
-        full: average(rows.slice(a, b).map(r => r.full)),
-        sung: sung(edges[a], edges[b]),
+        from,
+        to,
+        about: vectors[0].map((_, c) => average(inside.map(k => vectors[k][c]))),
+        full: average(inside.map(k => rows[k].full)),
+        sung: sung(from, to),
       };
     });
   weigh(parts, sort(parts));
-  group(parts);
-  return parts.map(({ from, to, kind, group, full, sung, level }) => ({
-    from,
-    to,
-    kind: kind.id,
-    group,
-    full,
-    sung,
-    level,
-  }));
+  return parts.map(({ from, to, kind, full, sung, level }) => ({ from, to, kind: kind.id, full, sung, level }));
 }
