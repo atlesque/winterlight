@@ -5,7 +5,7 @@ A song (MP3, WAV, or the sound of an MP4) becomes a light sequence in two steps:
 1. **Analysis** (`tools/autoseq/analyze.py`, Python) listens to the song once and writes down what it does: beats, bars, sections, loudness and up to seven layers of events. It says nothing about lights, so one analysis serves every set of props.
 2. **Mapping** (`src/autoseq/`, JavaScript) puts an analysis on props. It reads the props as a list of groups, units and pixel positions, never by name, so another house needs another list and nothing else. The result has the same `pixels(t)` as the other generated sequences: it plays on the 3D model and exports to Falcon Player.
 
-There are three of each. `/blindtest.html` plays all nine combinations for one 30 second clip in random order, without names, to find out which looks best.
+`/blindtest.html` plays generated sequences for one 30 second clip in random order, without names, to find out which look best. The first round compared three analyses with three mappings; the second builds on its favourite (see [The blind test](#the-blind-test)).
 
 ## Approaches compared
 
@@ -46,6 +46,23 @@ Roles: `pulse` (kick), `snap` (snare), `shimmer` (cymbals), `bass`, `chords`, `l
 - **`canvas`, one picture.** The house is one picture and the props only show parts of it. Kicks send rings out from the ground, snares close in from the sides, the bass fills the picture from below, chords wash a colour across, melodies fly through as spots.
 - **`director`, choreography.** Plans before it plays: a strength for every bar, colours and steps for every kind of section, a new set of steps every four bars, a run in the last bar, dark on the last beat before a change and everything on the first beat after it.
 
+### The band members as a live show
+
+`src/autoseq/stage.js` is the second generation of `cast`: the same props for the same instruments, but paced and coloured like a concert.
+
+- **From soft to full.** A part's loudness between the song's quietest and fullest part decides how many props play. The words and the chords start, bass and melody join as the song grows, drums and everything else in the chorus. In the bar before a big step up only the words stay lit.
+- **Slow.** A prop holds its light for a number of beats and never less than 0.6 s, however fast the notes are. Drums keep one steady place in the bar. Light swells over a soft base instead of going off between notes. In the chorus a prop changes at most every second beat (`half`) or once a beat (`beat`).
+- **Whole words.** HAPPY and HOLIDAYS are found by the gap between them. Both are always readable; in quiet parts they take turns in front, in the chorus both are bright.
+- **Colours belong to the part.** A part that comes back gets its colours back, and new colours open from the middle of the house to its sides.
+
+| Style       | Verse                                              | Chorus                                                                        |
+| ----------- | -------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `build`     | Blue                                               | Every prop in its own Christmas colours, every four bars red, gold and green   |
+| `spotlight` | Red, with a white spotlight on one player          | Gold and red, the spotlight moves to another player every two bars             |
+| `scenes`    | Violet and blue                                    | A new pair of colours for the whole house every two bars                      |
+
+A mapping's name is style and speed: `build-half`, `scenes-beat`.
+
 Shared rules (`src/autoseq/light.js`): letters stay readable, hidden spare pixels stay dark, and every sequence is brought to about the same average light. `tests/autoseq.test.js` checks that, and that the whole house flashes at most three times a second.
 
 ## A new song
@@ -62,8 +79,8 @@ python tools/autoseq/analyze.py song.mp3 --method bands --out song/bands.json
 python tools/autoseq/analyze.py song.mp3 --method grid --out song/grid.json
 python tools/autoseq/analyze.py song.mp3 --method instruments --stems stems/song --out song/instruments.json
 
-# Step 2: the Falcon Player file for our house (mappings: cast, canvas, director)
-node tools/autoseq/sequence.mjs song/grid.json --mapping director --media song.mp3 --out song.fseq
+# Step 2: the Falcon Player file for our house (mappings: cast, canvas, director, build-half, build-beat, spotlight-half, …)
+node tools/autoseq/sequence.mjs song/grid.json --mapping build-half --media song.mp3 --out song.fseq
 ```
 
 - If madmom doesn't build, download its source package, delete the generated `.c` files in `madmom/` and install that folder: they were made for an older Python.
@@ -83,4 +100,7 @@ ffmpeg -ss 186.74 -t 30 -i california-lullabye.mp3 -af "afade=t=in:d=0.02,afade=
 ffmpeg -i california-lullabye.wav -c:a libmp3lame -b:a 192k public/media/california-lullabye-30s.mp3
 ```
 
-For another song, add its clip and analyses and change `src/autoseq/test-song.js`. The state and scoring are in `src/autoseq/blind-test.js`, the page in `app/pages/blindtest.vue`. Ratings stay in the browser.
+`src/autoseq/round.js` says which song and which sequences a round compares; give a new round a new id, so saved ratings of an earlier one are not taken for it. For another song, add its clip and analyses there. The state and scoring are in `src/autoseq/blind-test.js`, the page in `app/pages/blindtest.vue`. Ratings stay in the browser.
+
+- **Round 1** (December 2026): three analyses with `cast`, `canvas` and `director`, rated by one person. Favourite: beat grid with `cast`, 4 of 5 stars. Average per mapping: `cast` 3.7, `canvas` 2.7, `director` 2.0; per analysis: instruments 3.0, bands and grid 2.7. The low scores were for speed: changes that come too fast, already in the verse. Wanted: slower light, a verse with fewer props than the chorus, whole words and colours that follow the song.
+- **Round 2**: the beat grid with three styles at two speeds, and the favourite of round 1 among them.

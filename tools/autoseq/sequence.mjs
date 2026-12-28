@@ -5,8 +5,9 @@
 //   node tools/autoseq/sequence.mjs ANALYSIS.json [--mapping cast] [--media song.mp3] [--out song.fseq]
 //        [--gamma 2.2] [--brightness 70]
 //
-// ANALYSIS is a file from tools/autoseq/analyze.py; the mappings are cast, canvas
-// and director. --media names the audio file Falcon Player plays along. The blind
+// ANALYSIS is a file from tools/autoseq/analyze.py; the mappings are cast, canvas,
+// director and STYLE-SPEED with the styles build, spotlight and scenes and the
+// speeds half and beat, such as build-half. --media names the audio file Falcon Player plays along. The blind
 // test page plays the same frames on the 3D model.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
