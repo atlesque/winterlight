@@ -85,7 +85,7 @@ Loudness can't tell a verse from a chorus: a record may be mastered so that both
 
 In "Get Lucky" the light of a verse went from 90% of the chorus to 20%, and the match between jumps of the low end and jumps of the light on the outlines from 0.41 to 0.68 (correlation).
 
-Shared rules (`src/autoseq/light.js`): letters stay readable, hidden spare pixels stay dark, and every sequence is brought to about the same average light. `tests/autoseq.test.js` checks that, and that the whole house flashes at most three times a second.
+Shared rules (`src/autoseq/light.js`): lit letters stay readable, hidden spare pixels stay dark, and every sequence is brought to about the same average light. `tests/autoseq.test.js` checks that, and that the whole house flashes at most three times a second.
 
 ## A new song
 
