@@ -9,7 +9,9 @@ sixteenths, so the result is tidy, and what doesn't fit the grid is lost.
 """
 import collections
 import collections.abc
+import os
 import warnings
+from concurrent.futures import ProcessPoolExecutor
 
 import librosa
 import numpy as np
@@ -23,23 +25,28 @@ for name in ('MutableSequence', 'Iterable', 'Mapping', 'Sequence'):
 
 HOP = 441
 FPS = SR / HOP
+# Pitches are read at half the sample rate, with a step the octaves can halve: at 44.1 kHz and HOP a whole song takes
+# tens of gigabytes of memory.
+PITCH_SR, PITCH_HOP = SR // 2, 256
+# Chords are recognised in pieces, one per processor. Their network sees 1.5 s of music around each tenth of a second.
+CHORD_STEP, CHORD_PIECE, CHORD_MARGIN = SR // 10, 300, 20
 NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
 
 def analyse(audio, seconds, **_):
     warnings.filterwarnings('ignore')
-    from madmom.audio.signal import Signal
-    from madmom.features.chords import CNNChordFeatureProcessor, CRFChordRecognitionProcessor
-    from madmom.features.downbeats import DBNDownBeatTrackingProcessor, RNNDownBeatProcessor
-
     mono = audio.mean(0)
-    signal = Signal((np.clip(mono, -1, 1) * 32767).astype(np.int16), sample_rate=SR)
-    found = DBNDownBeatTrackingProcessor(beats_per_bar=[3, 4], min_bpm=55, max_bpm=160, fps=100)(RNNDownBeatProcessor()(signal))
-    if len(found) < 8:
-        raise SystemExit('No steady beat found; use --method bands for this one')
-
-    S = librosa.stft(mono, n_fft=2048, hop_length=HOP)
-    harmonic, drums = librosa.decompose.hpss(np.abs(S), margin=(1.0, 2.0))
+    whole = (np.clip(mono, -1, 1) * 32767).astype(np.int16)
+    # The two networks take most of the time, so they run beside the rest.
+    with ProcessPoolExecutor(max(2, os.cpu_count() or 2)) as pool:
+        beat_job, chord_jobs = pool.submit(find_beats, whole), [pool.submit(chord_features, p, a, b) for p, a, b in pieces(whole)]
+        size, turn = librosa.magphase(librosa.stft(mono, n_fft=2048, hop_length=HOP))
+        harmonic, drums = librosa.decompose.hpss(size, margin=(1.0, 2.0))
+        found = beat_job.result()
+        if len(found) < 8:
+            pool.shutdown(cancel_futures=True)
+            raise SystemExit('No steady beat found; use --method bands for this one')
+        chords = name_chords(np.concatenate([j.result() for j in chord_jobs]))
     freqs = librosa.fft_frequencies(sr=SR, n_fft=2048)
     hits = {
         'pulse': rise(drums, freqs, 30, 120),
@@ -72,10 +79,13 @@ def analyse(audio, seconds, **_):
     slots = [s for s in slots if -0.02 <= s[0] < seconds]
     step = period / 4
 
-    chroma = librosa.feature.chroma_cqt(y=librosa.istft(harmonic * np.exp(1j * np.angle(S)), hop_length=HOP), sr=SR, hop_length=HOP)
-    timbre = librosa.feature.mfcc(S=librosa.power_to_db(librosa.feature.melspectrogram(S=np.abs(S) ** 2, sr=SR)), n_mfcc=13)[1:]
+    low = librosa.resample(mono, orig_sr=SR, target_sr=PITCH_SR, res_type='polyphase')
+    tuned = librosa.resample(librosa.istft(harmonic * turn, hop_length=HOP), orig_sr=SR, target_sr=PITCH_SR, res_type='polyphase')
+    chroma = to_frames(librosa.feature.chroma_cqt(y=tuned, sr=PITCH_SR, hop_length=PITCH_HOP), size.shape[1])
+    timbre = librosa.feature.mfcc(S=librosa.power_to_db(librosa.feature.melspectrogram(S=size ** 2, sr=SR)), n_mfcc=13)[1:]
     energy = level(audio)
     marks, labels, section_of = sections(chroma, timbre, energy, beats, seconds)
+    marks, labels = steps(marks, labels, energy, bars_of(beats), seconds)
 
     layers = []
     for role, name in (('pulse', 'Low drum'), ('snap', 'Backbeat'), ('shimmer', 'Fast drums')):
@@ -96,7 +106,6 @@ def analyse(audio, seconds, **_):
                 events.append(event(max(0, t), step * 0.9, 0.3 + 0.7 * (0.5 * share + 0.5 * heard), slot / (4 * per_bar - 1)))
         layers.append(layer(role, name, events, envelope(events, seconds, 0.12), 0.9 if role != 'shimmer' else 0.6))
 
-    chords = CRFChordRecognitionProcessor()(CNNChordFeatureProcessor()(signal))
     events = []
     for start, end, label in chords:
         if label == 'N':
@@ -115,14 +124,47 @@ def analyse(audio, seconds, **_):
     body = robust(np.sqrt((harmonic[(freqs > 200) & (freqs < 2000)] ** 2).sum(0)))
     layers.append(layer('chords', 'Chords', events, to_curve(body, FPS, seconds), 0.7))
 
-    bass_cqt = salience(mono, 'E1', 24, [1, 0.6, 0.3])
+    bass_cqt = salience(low, size.shape[1], 'E1', 24, [1, 0.6, 0.3])
     layers.append(line('bass', 'Bass line', bass_cqt, slots, step, seconds, 0.8))
-    tune_cqt = salience(librosa.istft(harmonic * np.exp(1j * np.angle(S)), hop_length=HOP), 'G3', 29, [1, 0.8, 0.6, 0.4])
+    tune_cqt = salience(tuned, size.shape[1], 'G3', 29, [1, 0.8, 0.6, 0.4])
     layers.append(line('voice', 'Tune', tune_cqt, slots, step, seconds, 1.0))
 
     n = len(layers[0]['curve'])
     return {'tempo': 60 / period, 'beats': beats, 'layers': layers, 'energy': energy[:n],
             'sections': merge_sections(marks, seconds, labels, energy)}
+
+
+def find_beats(whole):
+    """The beats as (time, number in the bar)."""
+    from madmom.audio.signal import Signal
+    from madmom.features.downbeats import DBNDownBeatTrackingProcessor, RNNDownBeatProcessor
+    heard = RNNDownBeatProcessor()(Signal(whole, sample_rate=SR))
+    return DBNDownBeatTrackingProcessor(beats_per_bar=[3, 4], min_bpm=55, max_bpm=160, fps=100)(heard)
+
+
+def pieces(whole):
+    """The song in pieces that overlap, each with the first and last chord frame to keep."""
+    total = int(np.ceil(len(whole) / CHORD_STEP))
+    for a in range(0, total, CHORD_PIECE):
+        b, start = min(total, a + CHORD_PIECE), max(0, a - CHORD_MARGIN)
+        yield whole[start * CHORD_STEP:(b + CHORD_MARGIN) * CHORD_STEP], a - start, b - start
+
+
+def chord_features(piece, first, last):
+    from madmom.audio.signal import Signal
+    from madmom.features.chords import CNNChordFeatureProcessor
+    return CNNChordFeatureProcessor()(Signal(piece, sample_rate=SR))[first:last]
+
+
+def name_chords(features):
+    from madmom.features.chords import CRFChordRecognitionProcessor
+    return CRFChordRecognitionProcessor()(features)
+
+
+def to_frames(x, count):
+    """Rows at PITCH_HOP brought to the frames everything else uses."""
+    nearest = np.round(np.arange(count) * HOP / SR * PITCH_SR / PITCH_HOP).astype(int)
+    return x[:, np.minimum(nearest, x.shape[1] - 1)]
 
 
 def rise(power, freqs, low, high):
@@ -149,10 +191,10 @@ def envelope(events, seconds, tail):
     return out
 
 
-def salience(y, low, semitones, weights):
+def salience(y, count, low, semitones, weights):
     """How strongly each semitone from `low` sounds as a fundamental, over time."""
     f0 = librosa.note_to_hz(low)
-    C = np.abs(librosa.cqt(y, sr=SR, hop_length=HOP, fmin=f0, n_bins=semitones + 29, bins_per_octave=12))
+    C = to_frames(np.abs(librosa.cqt(y, sr=PITCH_SR, hop_length=PITCH_HOP, fmin=f0, n_bins=semitones + 29, bins_per_octave=12)), count)
     C = np.log1p(30 * C / C.max())
     out = np.zeros((semitones, C.shape[1]))
     for k, w in enumerate(weights):
@@ -228,3 +270,41 @@ def sections(chroma, timbre, energy, beats, seconds):
             marks.append(edges[size * k] if k else 0.0)
             labels.append(label)
     return marks, labels, lambda bar: label_of.get(bar, labels[-1])
+
+
+def steps(marks, labels, energy, bars, seconds):
+    """Cuts long sections where the song gets clearly louder or quieter, and joins short ones that make no difference.
+
+    Over a whole song a verse and a chorus with the same chords can sound alike to `sections`.
+    """
+    mean = lambda a, b: float(energy[int(a * 50):max(int(a * 50) + 1, int(b * 50))].mean())
+    phrases = [mean(a, b) for a, b in zip(bars[::4], bars[4::4])]
+    least = max(0.05, 0.2 * float(np.subtract(*np.percentile(phrases, [90, 10])))) if len(phrases) > 3 else 1
+    parts = []
+
+    def cut(a, b, label):
+        inside = [t for t in bars if a - 0.1 <= t < b - 0.1]
+        # Never closer than four bars to an end, and compared over up to eight bars on both sides.
+        places = [(abs(mean(inside[max(0, k - 8)], inside[k]) - mean(inside[k], inside[k + 8] if k + 8 < len(inside) else b)), inside[k])
+                  for k in range(4, len(inside) - 3, 2)]
+        size, place = max(places, default=(0, 0))
+        if size > least:
+            cut(a, place, label)
+            cut(place, b, label)
+        else:
+            parts.append([a, b, label])
+
+    for start, end, label in zip(marks, marks[1:] + [seconds], labels):
+        cut(start, end, label)
+    bar, k = float(np.median(np.diff(bars))) if len(bars) > 1 else 2.0, 1
+    while k < len(parts):
+        (a, middle, _), (_, b, _) = parts[k - 1], parts[k]
+        short = min(middle - a, b - middle)
+        if short < 0.5 * bar or short < 3.5 * bar and abs(mean(a, middle) - mean(middle, b)) < 0.04:
+            parts[k - 1][1] = b
+            if middle - a < b - middle:
+                parts[k - 1][2] = parts[k][2]
+            del parts[k]
+        else:
+            k += 1
+    return [p[0] for p in parts], [p[2] for p in parts]

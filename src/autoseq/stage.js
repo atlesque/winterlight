@@ -101,17 +101,36 @@ function even(c) {
   return c.map(v => v * by);
 }
 
+// How full every section is, from 0 to 1: half its loudness between the song's quiet and loud
+// parts, half how much of the song is quieter. Loudness alone would light nearly all of a pop
+// song as a chorus, since its intro and ending are so much quieter than the rest.
+const ALIKE = 0.08; // sections this close in loudness count as partly quieter, so two verses get the same light
+export function fullness(sections) {
+  const length = s => s.to - s.from,
+    total = sections.reduce((sum, s) => sum + length(s), 0),
+    share = test => sections.reduce((sum, s) => sum + length(s) * test(s), 0) / total,
+    order = sections.map(s => s.energy).sort((a, b) => a - b),
+    level = part => order.find(e => share(s => (s.energy <= e ? 1 : 0)) >= part - 1e-9),
+    low = level(0.1),
+    range = level(0.9) - low;
+  // A song that stays equally loud is lit as a full one throughout.
+  if (range < 0.1) return sections.map(() => 1);
+  return sections.map(({ energy }) => {
+    const quieter = share(s => clamp(0.5 + (energy - s.energy) / ALIKE));
+    return (clamp((energy - low) / range) + quieter) / 2;
+  });
+}
+
 // The song as a show plan: how full every part is, and when colours change.
 function plan(analysis, scene, early) {
   const { sections, bars } = analysis,
-    all = sections.map(s => s.energy),
-    low = Math.min(...all),
-    range = Math.max(...all) - low;
-  const parts = sections.map(s => {
-    // A song that stays equally loud is lit as a full one throughout.
-    const x = range < 0.1 ? 1 : (s.energy - low) / range;
-    return { t: s.t, end: s.to, x, tier: x < 0.2 ? 0 : x < 0.6 ? 1 : 2 };
-  });
+    full = fullness(sections);
+  const parts = sections.map((s, i) => ({
+    t: s.t,
+    end: s.to,
+    x: full[i],
+    tier: full[i] < 0.2 ? 0 : full[i] < 0.55 ? 1 : 2,
+  }));
   parts.forEach((p, i) => {
     p.rise = i ? p.x - parts[i - 1].x : 0;
     // An entrance is on the beat; everything else takes its time.

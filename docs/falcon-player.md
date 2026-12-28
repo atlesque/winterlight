@@ -133,4 +133,4 @@ For a tree on another facade port, `--port 2` (and so on) puts it at that port's
 
 For each 25 ms frame, the exporter takes the video frame on screen at that moment (never more than one 33 ms video frame off), and for each pixel: lit when its channel is on (on the two-colour strips, when the channel's colour includes the bulb's yellow or blue), coloured with the bulb colour from the model, scaled by the channel's detected level, then gamma and brightness. Off is black. The test `tests/fseq.test.js` checks sample frames against the site's own player, reads the whole committed file back, and checks the DDP blocks against the wiring plan.
 
-The FSEQ layout follows Falcon Player's `docs/FSEQ_Sequence_File_Format.txt` and its reader in `src/fseq/FSEQFile.cpp`: v2.0, 248 zstd blocks of 30 frames, no sparse ranges, `mf` (show.mp3) and `sp` variable headers.
+The FSEQ layout follows Falcon Player's `docs/FSEQ_Sequence_File_Format.txt` and its reader in `src/fseq/FSEQFile.cpp`: v2.0, 248 zstd blocks of 30 frames (longer blocks in a song over 3:11, since the header counts up to 255), no sparse ranges, `mf` (show.mp3) and `sp` variable headers.

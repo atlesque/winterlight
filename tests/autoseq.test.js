@@ -5,7 +5,7 @@ import { ANALYSES, MAPPINGS, STAGES, LETTERS, BEATS, makeSequence } from '../src
 import { ROLES, readAnalysis } from '../src/autoseq/analysis.js';
 import { buildRig, ownHouse } from '../src/autoseq/rig.js';
 import { castRoles } from '../src/autoseq/cast.js';
-import { looks } from '../src/autoseq/stage.js';
+import { fullness, looks } from '../src/autoseq/stage.js';
 import { ROUND, SONG } from '../src/autoseq/round.js';
 import {
   allRated,
@@ -193,6 +193,22 @@ test('stage: a slow verse with few props, then every prop in the chorus, slower 
 
 const letters = rig.groups.find(g => g.whole).units,
   NEW = STAGES.filter(m => m.id !== 'build');
+
+test('stage: in a loud song with a quiet intro and ending, a verse is still calmer than a chorus', () => {
+  const verse = 0.76,
+    chorus = 0.9,
+    parts = [0.2, verse, chorus, verse, chorus, chorus, 0.1],
+    lengths = [10, 45, 40, 45, 40, 40, 10];
+  let at = 0;
+  const sections = parts.map((energy, i) => ({ from: at, to: (at += lengths[i]), energy })),
+    full = fullness(sections);
+  assert.ok(full[0] < 0.2 && full[6] < 0.2, 'intro and ending are calm');
+  assert.equal(full[1], full[3], 'both verses get the same light');
+  assert.ok(full[1] > full[0] && full[1] < 0.55, `verse ${full[1]}`);
+  for (const i of [2, 4, 5]) assert.ok(full[i] >= 0.55, `chorus ${full[i]}`);
+  // As loud throughout as pop gets: one full part.
+  assert.deepEqual(fullness(sections.map(s => ({ ...s, energy: 0.9 }))), [1, 1, 1, 1, 1, 1, 1]);
+});
 
 test('stage: HAPPY and HOLIDAYS are always lit, and equally bright whatever their colours are', () => {
   const words = [letters.slice(0, 5), letters.slice(5)],

@@ -24,7 +24,7 @@ The first three became the analyses.
 All three write the same file, so any mapping takes any of them.
 
 - **`bands`, frequency bands.** Seven bands from 30 Hz to 15 kHz, each with automatic gain. An event is a sudden rise in a band, its height the spectral centre inside the band. The beat is the steadiest pulse that most bands share. A section starts where the balance of the bands changes most.
-- **`grid`, beat grid.** madmom's recurrent network finds beats and downbeats. Everything else is read on that grid: which sixteenths the drums hit in the bars of a section (hits outside the pattern only count when they are strong, as fills), the chords snapped to beats, the bass line and the tune as the smoothest strong path through the pitches, one step per half beat. Groups of bars that sound alike get the same section letter.
+- **`grid`, beat grid.** madmom's recurrent network finds beats and downbeats. Everything else is read on that grid: which sixteenths the drums hit in the bars of a section (hits outside the pattern only count when they are strong, as fills), the chords snapped to beats, the bass line and the tune as the smoothest strong path through the pitches, one step per half beat. Groups of bars that sound alike get the same section letter, and a long section is cut where the song gets clearly louder or quieter.
 - **`instruments`, instruments.** Works on separated stems. The drum stem gives kick, snare and cymbals; Basic Pitch turns the others into notes; guitar notes on their own above the chords are the lead, notes struck together are strums. The beat follows the drummer and the bass player. A section starts when the line-up changes.
 
 ### The file
@@ -50,7 +50,7 @@ Roles: `pulse` (kick), `snap` (snare), `shimmer` (cymbals), `bass`, `chords`, `l
 
 `src/autoseq/stage.js` holds the later generations of `cast`: the same props for the same instruments, but paced and coloured like a concert.
 
-- **From soft to full.** A part's loudness between the song's quietest and fullest part decides how many props play. The words and the chords start, bass and melody join as the song grows, drums and everything else in the chorus. In the bar before a big step up only the words stay lit.
+- **From soft to full.** A part's loudness between the song's quiet and full parts, and how much of the song is quieter than it, decide how many props play. Without the second, a loud pop song is one long chorus. The words and the chords start, bass and melody join as the song grows, drums and everything else in the chorus. In the bar before a big step up only the words stay lit.
 - **Slow, but on the beat.** A prop holds its light for two or four beats, drums for one or two, and never less than 0.6 s. Light swells over a soft base instead of going off between notes. It starts before the note by the time it needs to come up, so it is there when the beat falls. On top of that everything lifts a little with the kick (low props, melodies) or the snare (chords and high props), and the tree turns in steps on the beat.
 - **Letters.** Always readable and equally bright: gold and green are turned down to look as bright as red. HAPPY and HOLIDAYS are found by the gap between them. In quiet parts the light goes over from word to word letter by letter. In a full part two bars of whole words take turns with two bars in which letters change one by one.
 - **Little white.** White lights all three colours of a pixel, so it is far brighter than any other colour, and so are gold and blue pixels side by side. Only single pixels glint in it, at most 3% at a time. Colours fade into each other without passing through white.
@@ -82,6 +82,7 @@ python tools/autoseq/analyze.py song.mp3 --method instruments --stems stems/song
 node tools/autoseq/sequence.mjs song/grid.json --mapping blocks-clear --media song.mp3 --out song.fseq
 ```
 
+- A song of 4:14 takes about 39 s in `grid` on four 2.3 GHz cores, with at most 2.7 GB of memory, and 9 s to put on the props and write.
 - If madmom doesn't build, download its source package, delete the generated `.c` files in `madmom/` and install that folder: they were made for an older Python.
 - The stems are `vocals`, `drums`, `bass` and `other` (`.wav` or `.flac`), or with `guitar` and `piano` split off as well. The desktop pipeline (`docs/transcription-desktop.md`) makes them; so does `npx demucs song.wav --output stems`, about as long as the song on a laptop and about 5 GB of memory a minute of song. `--drums-midi` takes a drum transcription in place of the drum stem.
 - madmom's models are CC BY-NC-SA 4.0 and Demucs' weights are for personal and research use, so neither is in this repository. Don't commit stems or songs.

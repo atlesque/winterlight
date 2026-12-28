@@ -110,7 +110,8 @@ export function renderSequence(sequence, { gamma = SCREEN_GAMMA, brightness = SH
 // no sparse ranges, then variable headers ('mf' media file, 'sp' producer),
 // padded to a multiple of 4, then the blocks.
 const HEADER = 32,
-  FRAMES_PER_BLOCK = 30;
+  FRAMES_PER_BLOCK = 30,
+  MOST_BLOCKS = 255; // the header counts them in one byte, so a song over 3:11 gets longer blocks
 const varHeader = (code, text) => {
   const data = Buffer.from(text + '\0', 'utf8'),
     b = Buffer.alloc(4 + data.length);
@@ -127,13 +128,13 @@ export function encodeFseq(
   const channels = frames[0].length;
   if (!Number.isInteger(stepMs) || stepMs < 1 || stepMs > 255)
     throw new Error('FSEQ frame times are whole milliseconds');
-  const blocks = [];
+  const blocks = [],
+    perBlock = Math.max(FRAMES_PER_BLOCK, Math.ceil(frames.length / MOST_BLOCKS));
   if (compress)
-    for (let f = 0; f < frames.length; f += FRAMES_PER_BLOCK) {
-      const raw = Buffer.concat(frames.slice(f, f + FRAMES_PER_BLOCK));
+    for (let f = 0; f < frames.length; f += perBlock) {
+      const raw = Buffer.concat(frames.slice(f, f + perBlock));
       blocks.push({ frame: f, data: zstdCompressSync(raw) });
     }
-  if (blocks.length > 255) throw new Error('More than 255 compression blocks');
   const vars = [...(media ? [varHeader('mf', media)] : []), varHeader('sp', producer)];
   const indexEnd = HEADER + blocks.length * 8,
     varLen = vars.reduce((s, b) => s + b.length, 0),

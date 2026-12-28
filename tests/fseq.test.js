@@ -118,6 +118,15 @@ test('the FSEQ file reads back frame for frame', () => {
   assert.deepEqual(new Uint8Array(raw.frame(99)), frames[99]);
 });
 
+test('a song longer than 3:11 still fits the 255 blocks of the header', () => {
+  const frames = Array.from({ length: 10151 }, (_, k) => new Uint8Array([k & 255, k >> 8, 7])),
+    file = encodeFseq(frames),
+    back = decodeFseq(file);
+  assert.ok(file[21] <= 255 && file[21] > 200, `${file[21]} blocks`);
+  assert.equal(back.count, frames.length);
+  for (const k of [0, 39, 40, 7650, 10150]) assert.deepEqual(new Uint8Array(back.frame(k)), frames[k]);
+});
+
 test('the committed show.fseq is the current export', () => {
   const file = readFileSync(new URL('../outputs/fpp/show.fseq', import.meta.url)),
     back = decodeFseq(file);
