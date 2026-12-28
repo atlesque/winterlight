@@ -171,10 +171,12 @@ try {
   const others = foreign(await status());
   if (!others) await command('Stop Now');
   await wait(1500);
-  const made = (await ask('/playlists')).filter(
-    n => !before.includes(n) && (others ? /^Winterlight test / : /^Winterlight (test|queue) /).test(n),
-  );
-  for (const n of made) await ask(`/playlist/${encodeURIComponent(n)}`, 'DELETE');
+  // Also a playlist of an earlier queue that this test has used again.
+  for (const n of (await ask('/playlists')).filter(n => /^Winterlight (test|queue) /.test(n))) {
+    const path = `/playlist/${encodeURIComponent(n)}`,
+      mine = JSON.stringify(await ask(path)).includes('"Winterlight test ');
+    if (mine || (!others && !before.includes(n))) await ask(path, 'DELETE');
+  }
   const sequences = await ask('/sequence');
   for (const n of SONGS.filter(n => sequences.some(s => s.replace(/\.fseq$/, '') === n))) {
     await ask(`/sequence/${encodeURIComponent(`${n}.fseq`)}`, 'DELETE');
