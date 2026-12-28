@@ -48,20 +48,19 @@ Roles: `pulse` (kick), `snap` (snare), `shimmer` (cymbals), `bass`, `chords`, `l
 
 ### The band members as a live show
 
-`src/autoseq/stage.js` is the second generation of `cast`: the same props for the same instruments, but paced and coloured like a concert.
+`src/autoseq/stage.js` holds the later generations of `cast`: the same props for the same instruments, but paced and coloured like a concert.
 
 - **From soft to full.** A part's loudness between the song's quietest and fullest part decides how many props play. The words and the chords start, bass and melody join as the song grows, drums and everything else in the chorus. In the bar before a big step up only the words stay lit.
-- **Slow.** A prop holds its light for a number of beats and never less than 0.6 s, however fast the notes are. Drums keep one steady place in the bar. Light swells over a soft base instead of going off between notes. In the chorus a prop changes at most every second beat (`half`) or once a beat (`beat`).
-- **Whole words.** HAPPY and HOLIDAYS are found by the gap between them. Both are always readable; in quiet parts they take turns in front, in the chorus both are bright.
-- **Colours belong to the part.** A part that comes back gets its colours back, and new colours open from the middle of the house to its sides.
+- **Slow, but on the beat.** A prop holds its light for two or four beats, drums for one or two, and never less than 0.6 s. Light swells over a soft base instead of going off between notes. It starts before the note by the time it needs to come up, so it is there when the beat falls. On top of that everything lifts a little with the kick (low props, melodies) or the snare (chords and high props), and the tree turns in steps on the beat.
+- **Letters.** Always readable and equally bright: gold and green are turned down to look as bright as red. HAPPY and HOLIDAYS are found by the gap between them. In quiet parts the light goes over from word to word letter by letter. In a full part two bars of whole words take turns with two bars in which letters change one by one.
+- **Little white.** White lights all three colours of a pixel, so it is far brighter than any other colour, and so are gold and blue pixels side by side. Only single pixels glint in it, at most 3% at a time. Colours fade into each other without passing through white.
+- **Colours belong to the part.** Blue in a quiet part, blue and aqua as it grows, and in the chorus every prop in red, gold or green, changing places every four bars. A part that comes back gets its colours back, and new colours open from the middle of the house to its sides.
 
-| Style       | Verse                                              | Chorus                                                                        |
-| ----------- | -------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `build`     | Blue                                               | Every prop in its own Christmas colours, every four bars red, gold and green   |
-| `spotlight` | Red, with a white spotlight on one player          | Gold and red, the spotlight moves to another player every two bars             |
-| `scenes`    | Violet and blue                                    | A new pair of colours for the whole house every two bars                      |
-
-A mapping's name is style and speed: `build-half`, `scenes-beat`.
+| Mapping                       | Letters in the chorus                                              | Beat                                                            |
+| ----------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `blocks-soft`, `blocks-clear` | Blocks of three letters in one colour move one letter on every beat | `soft`: a small lift; `clear`: a larger one, drums on every hit |
+| `run-soft`, `run-clear`       | A new colour runs through the words, a letter every half beat      | The same two                                                    |
+| `build`                       | Whole words and every letter its own colour                        | The favourite of round 2 as it was, without the beat and white rules above |
 
 Shared rules (`src/autoseq/light.js`): letters stay readable, hidden spare pixels stay dark, and every sequence is brought to about the same average light. `tests/autoseq.test.js` checks that, and that the whole house flashes at most three times a second.
 
@@ -79,8 +78,8 @@ python tools/autoseq/analyze.py song.mp3 --method bands --out song/bands.json
 python tools/autoseq/analyze.py song.mp3 --method grid --out song/grid.json
 python tools/autoseq/analyze.py song.mp3 --method instruments --stems stems/song --out song/instruments.json
 
-# Step 2: the Falcon Player file for our house (mappings: cast, canvas, director, build-half, build-beat, spotlight-half, …)
-node tools/autoseq/sequence.mjs song/grid.json --mapping build-half --media song.mp3 --out song.fseq
+# Step 2: the Falcon Player file for our house (mappings: cast, canvas, director, build, blocks-soft, blocks-clear, run-soft, run-clear)
+node tools/autoseq/sequence.mjs song/grid.json --mapping build --media song.mp3 --out song.fseq
 ```
 
 - If madmom doesn't build, download its source package, delete the generated `.c` files in `madmom/` and install that folder: they were made for an older Python.
@@ -103,4 +102,5 @@ ffmpeg -i california-lullabye.wav -c:a libmp3lame -b:a 192k public/media/califor
 `src/autoseq/round.js` says which song and which sequences a round compares; give a new round a new id, so saved ratings of an earlier one are not taken for it. For another song, add its clip and analyses there. The state and scoring are in `src/autoseq/blind-test.js`, the page in `app/pages/blindtest.vue`. Ratings stay in the browser.
 
 - **Round 1** (December 2026): three analyses with `cast`, `canvas` and `director`, rated by one person. Favourite: beat grid with `cast`, 4 of 5 stars. Average per mapping: `cast` 3.7, `canvas` 2.7, `director` 2.0; per analysis: instruments 3.0, bands and grid 2.7. The low scores were for speed: changes that come too fast, already in the verse. Wanted: slower light, a verse with fewer props than the chorus, whole words and colours that follow the song.
-- **Round 2** (December 2026): the beat grid with three styles at two speeds, and the favourite of round 1 among them, rated by the same person. Favourite: `build-half`, 4 of 5 stars, now the default of `sequence.mjs`. Average per style: `build` 4.0, `spotlight` 4.0, `scenes` 3.0. The speeds scored the same within every style (3.7 on average). The favourite of round 1 went from 4 stars to 2.
+- **Round 2** (December 2026): the beat grid with three ways to colour a slower `cast` at two speeds, and the favourite of round 1 among them, rated by the same person. Favourite: one colour to all colours at a change every other beat (`build`), 4 of 5 stars, now the default of `sequence.mjs`. Average per style: one colour to all colours 4.0, a white spotlight on one player 4.0, the whole house in pairs of colours 3.0. The speeds scored the same within every style. The favourite of round 1 went from 4 stars to 2. Wanted: hardly any white, a clearer answer to the beat, and letters that sometimes change one by one. Measured in the chorus, light came up 60 to 80 ms after the sound, and white was half of all light in the two styles that were not the favourite, against a fifth in `build`.
+- **Round 3**: two ways to change letters one by one, each with a soft and a clear beat, and the favourite of round 2 among them.

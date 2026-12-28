@@ -2,13 +2,12 @@
 // Step 2 of a light sequence from any song, for Falcon Player: puts an analysis on
 // our house's props and writes the .fseq.
 //
-//   node tools/autoseq/sequence.mjs ANALYSIS.json [--mapping build-half] [--media song.mp3] [--out song.fseq]
+//   node tools/autoseq/sequence.mjs ANALYSIS.json [--mapping build] [--media song.mp3] [--out song.fseq]
 //        [--gamma 2.2] [--brightness 70]
 //
 // ANALYSIS is a file from tools/autoseq/analyze.py; the mappings are cast, canvas,
-// director and STYLE-SPEED with the styles build, spotlight and scenes and the
-// speeds half and beat. The default, build-half, is the favourite of the blind
-// tests. --media names the audio file Falcon Player plays along. The blind test
+// director, build and its successors blocks-soft, blocks-clear, run-soft and
+// run-clear. The default, build, is the favourite of the last blind test. --media names the audio file Falcon Player plays along. The blind test
 // page plays the same frames on the 3D model.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -18,7 +17,7 @@ import { makeSequence } from '../../src/autoseq/index.js';
 const { values: a, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    mapping: { type: 'string', default: 'build-half' },
+    mapping: { type: 'string', default: 'build' },
     media: { type: 'string' },
     out: { type: 'string' },
     gamma: { type: 'string', default: String(DEFAULT_OPTIONS.gamma) },

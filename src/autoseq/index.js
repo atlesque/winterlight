@@ -3,7 +3,7 @@ import { ownHouse } from './rig.js';
 import { cast } from './cast.js';
 import { canvas } from './canvas.js';
 import { direct } from './director.js';
-import { stage, STYLES, SPEEDS } from './stage.js';
+import { stage, LETTERS, BEATS } from './stage.js';
 
 // Light sequences from any song, in two steps (docs/auto-sequences.md). Step 1,
 // tools/autoseq/analyze.py, describes the audio once, in one of three ways.
@@ -23,16 +23,14 @@ export const MAPPINGS = [
   { id: 'director', name: 'Choreography', about: 'Looks and steps planned per section and bar.', map: direct },
 ];
 
-// The second generation: the band members again, slower and lit like a live show (stage.js).
-export { STYLES, SPEEDS };
-export const STAGES = STYLES.flatMap(style =>
-  SPEEDS.map(speed => ({
-    id: `${style.id}-${speed.id}`,
-    name: `${style.name}, ${speed.name.toLowerCase()}`,
-    about: `${style.about} ${speed.about}`,
-    map: stage(style, speed),
-  })),
-);
+// The later generations: the band members again, slower and lit like a live show (stage.js).
+export { LETTERS, BEATS };
+export const STAGES = [
+  ...LETTERS.flatMap(l =>
+    BEATS.map(b => ({ id: `${l.id}-${b.id}`, name: `${l.name}, ${b.name.toLowerCase()}`, map: stage(l, b) })),
+  ),
+  { id: 'build', name: 'One colour to all colours', map: stage() },
+];
 
 let house = null;
 // data is an analysis file's content. Returns { seconds, pixels(t, rgb) }, as src/sequences/ has them.
