@@ -55,8 +55,23 @@ const rated = computed(() => test.stars.filter(Boolean).length);
 let scene = null,
   gone = false;
 const sequences = new Map();
+// The site's server ignores byte ranges, and then a browser can't jump to a place in the
+// song. Played from memory it can.
+const source = ref();
+async function loadSong() {
+  try {
+    const response = await fetch(song.audio);
+    if (!response.ok) throw new Error(`${response.status}`);
+    const url = URL.createObjectURL(await response.blob());
+    if (gone) URL.revokeObjectURL(url);
+    else source.value = url;
+  } catch {
+    source.value = song.audio;
+  }
+}
 // All of them are made before the test starts, so none of them begins with a hitch.
 async function loadSequences() {
+  const songLoaded = loadSong();
   try {
     const files = await Promise.all(
       ROUND.analyses.map(async id => {
@@ -71,6 +86,7 @@ async function loadSequences() {
       sequences.set(entry.id, entry.make(analyses));
       await new Promise(resolve => setTimeout(resolve));
     }
+    await songLoaded;
     state.loaded = true;
   } catch {
     state.problem = "The song's analysis could not be loaded. Reload the page to try again.";
@@ -263,6 +279,7 @@ onBeforeUnmount(() => {
   gone = true;
   removeEventListener('keydown', onKey);
   audio.value?.pause();
+  if (source.value?.startsWith('blob:')) URL.revokeObjectURL(source.value);
   scene?.dispose();
   scene = null;
   delete window.winterlightBlindTest;
@@ -537,7 +554,7 @@ onBeforeUnmount(() => {
       @restart="setTime(0)"
       @seek="setTime"
     />
-    <audio ref="audio" preload="auto" :src="song.audio" :loop="test.stage === 'pick' || test.stage === 'result'" />
+    <audio ref="audio" preload="auto" :src="source" :loop="test.stage === 'pick' || test.stage === 'result'" />
   </div>
 </template>
 
