@@ -7,7 +7,7 @@ import { buildRig, ownHouse } from '../src/autoseq/rig.js';
 import { castRoles } from '../src/autoseq/cast.js';
 import { looks, swell } from '../src/autoseq/players.js';
 import { THREE, TWO, palettes } from '../src/autoseq/palettes.js';
-import { TOGETHER, movesFor } from '../src/autoseq/moves.js';
+import { TOGETHER, WORDS, mixed, movesFor } from '../src/autoseq/moves.js';
 import { SOFT } from '../src/autoseq/ambient.js';
 import { TUNES } from '../src/autoseq/tune.js';
 import { packPlan, readPlan } from '../src/autoseq/plan.js';
@@ -479,7 +479,7 @@ test('concert: every move stays between dark and full, and moves', () => {
   for (const g of rig.groups.filter(g => !g.whole)) {
     const { own, race } = movesFor(g, plays.get(g)),
       moves = [...own, ...race];
-    assert.ok(own.length >= 9 && race.length >= 2);
+    assert.ok(own.length >= 15 && race.length >= 7);
     assert.equal(new Set(moves.map(m => m.name)).size, moves.length);
     for (const move of moves) {
       seen.add(move.name);
@@ -495,7 +495,7 @@ test('concert: every move stays between dark and full, and moves', () => {
       assert.ok(least >= 0 && most <= 1.001 && most - least > 0.3, `${g.title}, ${move.name}: ${least} to ${most}`);
     }
   }
-  assert.ok(seen.size > 50, `${seen.size} moves`);
+  assert.ok(seen.size > 100, `${seen.size} moves`);
   // The ones for the whole house: never all of it dark, and never still.
   for (const move of TOGETHER) {
     const me = { swell: { on: 1 } },
@@ -571,6 +571,63 @@ test('concert: racing drums make the lights race, without the house flashing', (
     [usual, fast] = [look(66, 77), look(81, 95)];
   assert.ok(fast.units > 1.4 * usual.units, `${fast.units} against ${usual.units}`);
   assert.ok(fast.house <= 3 && usual.house <= 3, `${fast.house} and ${usual.house}`);
+});
+
+test('concert: every way to colour the words uses all colours, and never leaves them still', () => {
+  const g = rig.groups.find(g => g.whole),
+    row = { bar: 4, count: g.count, half: (g.count - 1) / 2 },
+    word = k => (k < 5 ? 0 : 1);
+  assert.ok(WORDS.length >= 10);
+  for (const { name, color } of WORDS) {
+    const shown = Array.from({ length: 64 }, (_, n) =>
+      g.units.map((_, k) => {
+        const c = color(n, k, word(k), row);
+        assert.ok(Number.isInteger(c), `${name}: ${c}`);
+        return ((c % 3) + 3) % 3;
+      }),
+    );
+    assert.equal(new Set(shown.flat()).size, 3, name);
+    for (let n = 0; n + 16 < 64; n++) assert.notDeepEqual(new Set(shown.slice(n, n + 17).map(String)).size, 1, name);
+  }
+});
+
+test('concert: songs differ in their moves, and a song keeps its own', () => {
+  const list = Array.from({ length: 15 }, (_, k) => k),
+    order = mixed(list, 2245, 1);
+  assert.deepEqual(
+    [...order].sort((a, b) => a - b),
+    list,
+  );
+  assert.equal(order[0], 0);
+  assert.deepEqual(mixed(list, 2245, 1), order);
+  assert.notDeepEqual(mixed(list, 2246, 1), order);
+  const names = song =>
+      makeSequence(song, 'concert')
+        .plan()
+        .players.map(p => p.spans.map(s => s.move)),
+    longer = { ...WHOLE, sections: PARTS.map((p, i) => (i === PARTS.length - 1 ? { ...p, to: p.to + 1 } : p)) };
+  assert.deepEqual(names(WHOLE), names(WHOLE));
+  assert.notDeepEqual(names(WHOLE), names(longer));
+});
+
+test('concert: every way to play a tune shows each note, and each in another place', () => {
+  const pixels = rig.pixels.filter(p => !p.group.whole),
+    order = new Map(
+      rig.groups
+        .filter(g => !g.whole)
+        .flatMap(g => g.units)
+        .map((u, k) => [u, k]),
+    );
+  assert.ok(TUNES.length >= 10);
+  for (const { name, light } of TUNES) {
+    const look = (h, i) => pixels.map(p => light(p, { h, i, age: 0.1 }, order)),
+      notes = [0.05, 0.3, 0.5, 0.7, 0.95].map((h, i) => look(h, i));
+    for (const note of notes) {
+      assert.ok(Math.min(...note) >= 0 && Math.max(...note) <= 1, name);
+      assert.ok(note.filter(v => v > 0.4).length > 0.01 * pixels.length, `${name} shows every note`);
+    }
+    assert.ok(mean(notes[0].map((v, k) => Math.abs(v - notes[3][k]))) > 0.05, name);
+  }
 });
 
 test('concert: the lights keep changing their moves', () => {

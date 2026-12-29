@@ -3,8 +3,8 @@ import { castRoles } from './cast.js';
 import { lastAt } from './analysis.js';
 import { fullness } from './stage.js';
 import { DRUMS, colorOf, cross, even, paced, swell, wordsOf } from './players.js';
-import { TOGETHER, WORDS, movesFor } from './moves.js';
-import { palettes } from './palettes.js';
+import { TOGETHER, WORDS, mixed, movesFor } from './moves.js';
+import { palettes, seedOf } from './palettes.js';
 import { ambient } from './ambient.js';
 import { tunes } from './tune.js';
 
@@ -108,11 +108,12 @@ function stepper(analysis, parts, fast) {
 }
 
 // The scenes: each has its own colours, or the same ones the other way round, and its own moves.
-function scenesOf(analysis, parts, fast, colours) {
+function scenesOf(analysis, parts, fast, colours, seed) {
   const { bars } = analysis,
     usual = analysis.seconds / bars.length,
     seen = new Map(),
-    scenes = [];
+    scenes = [],
+    house = mixed(TOGETHER, seed);
   let together = 0;
   for (const p of parts) {
     const { colors, order } = colours.get(p.label),
@@ -140,7 +141,7 @@ function scenesOf(analysis, parts, fast, colours) {
         order,
         nth,
         race,
-        together: p.tier && nth % every === every - 1 ? TOGETHER[together++ % TOGETHER.length] : null,
+        together: p.tier && nth % every === every - 1 ? house[together++ % house.length] : null,
         first: bars[bar].first,
         moves: new Map(), // per group
       });
@@ -242,8 +243,9 @@ export function concert(analysis, rig) {
   const early = 0.7,
     parts = partsOf(analysis, 0.1 * early),
     fast = racingBars(analysis, parts),
+    seed = seedOf(parts),
     colours = palettes(parts, SHOWTIME),
-    scenes = scenesOf(analysis, parts, fast, colours),
+    scenes = scenesOf(analysis, parts, fast, colours, seed),
     stepsAt = stepper(analysis, parts, fast),
     beat = 60 / analysis.tempo,
     // The first bar of a song can be a short one.
@@ -288,7 +290,8 @@ export function concert(analysis, rig) {
             sings: !words && ['voice', 'lead'].includes(role),
             deep: ['pulse', 'bass', 'chords'].includes(role),
             low: role === 'bass' || role === 'pulse',
-            moves,
+            // The plainest move comes first in every song.
+            moves: { own: mixed(moves.own, seed, 1), race: mixed(moves.race, seed) },
             nth,
             drum: DRUMS.includes(role) ? 1 : 0,
             hits: ['snap', 'shimmer'].includes(role) ? 'snap' : 'low',
@@ -315,7 +318,8 @@ export function concert(analysis, rig) {
       made.push(move);
     }
   }
-  const wordsIn = ({ order, nth }) => (order + nth) % WORDS.length,
+  const songWords = mixed(WORDS, seed, 1),
+    wordsIn = ({ order, nth }) => songWords[(order + nth) % WORDS.length],
     // How the colours of a scene lie on the props: see tint().
     laidIn = ({ nth }) => nth % 4;
 
@@ -336,20 +340,9 @@ export function concert(analysis, rig) {
     return v;
   };
 
-  // The letters' colours in a full part, n beats from its start. As in WORDS: two bars of whole words and then two
-  // bars in which colours move along, one letter further on every beat; a new colour that runs through the words, two
-  // letters a beat; whole words that change with every bar; every other letter, trading places with every bar; or a new
-  // colour that opens from the middle of the words.
-  const half = Math.max(0, ...rig.groups.filter(g => g.whole).map(g => (g.count - 1) / 2));
-  const letterColor = (n, k, word, way) => {
-    if (way === 1) return Math.floor((2 * n - k) / 14) + 3;
-    if (way === 2) return Math.floor(n / perBar) + word;
-    if (way === 3) return Math.floor(n / perBar) + (k % 2);
-    if (way === 4) return Math.floor((1.5 * n - Math.abs(k - half)) / 8) + 3;
-    const phrase = 2 * perBar,
-      block = Math.max(0, Math.floor(n / phrase));
-    return block % 2 ? Math.floor((k - (n - block * phrase)) / 3) : block / 2 + word;
-  };
+  // What a move for the words needs to know of them.
+  const letters = Math.max(1, ...rig.groups.filter(g => g.whole).map(g => g.count)),
+    row = { bar: perBar, count: letters, half: (letters - 1) / 2 };
 
   // The level at t: at once into a chorus, slowly otherwise, and growing through a part that leads to one.
   const levelOf = (p, t) => {
@@ -485,7 +478,7 @@ export function concert(analysis, rig) {
             until = Math.min(t, scene.until - 0.1) + 0.06,
             k = Math.max(first, lastAt(analysis.beats, until)),
             { word } = me.words.get(p.unit),
-            color = n => even(colors[((letterColor(n, p.unit.k, word, way) % 3) + 3) % 3]);
+            color = n => even(colors[((way.color(n, p.unit.k, word, row) % 3) + 3) % 3]);
           return cross(
             color(Math.max(0, k - first - 1)),
             color(k - first),
@@ -561,7 +554,7 @@ export function concert(analysis, rig) {
       two = nth % 2 ? [colors[1], colors[0]] : colors,
       own = colors[(info.color + 2 * nth) % 3],
       other = colors[(info.color + 2 * nth + 1) % 3];
-    if (info.words) return { colors, move: WORDS[wordsIn(scene)] };
+    if (info.words) return { colors, move: wordsIn(scene).name };
     const { name: move } = scene.moves.get(g);
     if (tier === 2) return { colors: laidIn(scene) ? [own, other] : [own], move };
     return { colors: info.deep ? [two[0], two[1]] : [two[1], two[0]], move };

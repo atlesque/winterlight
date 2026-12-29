@@ -35,7 +35,16 @@ const TAU = 2 * Math.PI,
     const k = Math.floor(steps);
     return mix(a(k), a(k + 1), smooth((steps - k) / 0.7));
   },
-  odd = n => ((n % 2) + 2) % 2;
+  turn = (n, of) => ((n % of) + of) % of,
+  odd = n => turn(n, 2);
+
+// The same list in an order of the song's own, so that every song shows another part of a long list. The first ones may
+// keep their place.
+export function mixed(list, seed, keep = 0) {
+  const rest = list.slice(keep).map((m, k) => ({ m, at: hash(seed, k, 487) }));
+  return [...list.slice(0, keep), ...rest.sort((a, b) => a.at - b.at).map(r => r.m)];
+}
+
 const play = (id, name) => ({ name, run: (p, t, me, c) => PLAY[id](p, t, me, c) });
 const move = (name, share, shape) => ({
   name,
@@ -73,6 +82,12 @@ const STRIP = [
   move('Marching dots', 0.35, (p, s) => wave(across(p) * 9 - s / 4)),
   move('Tide', 0.2, (p, s) => smooth((0.12 + 0.88 * swing(s / 8) - across(p)) / 0.18)),
   move('Breathing', 0.3, (p, s, c) => 0.5 - 0.5 * Math.cos((TAU * c.flow) / 4)),
+  move('There and back', 0.2, (p, s) => smooth(1.2 - Math.abs(across(p) - 0.12 - 0.76 * swing(s / 8)) / 0.18)),
+  move('Opening and closing', 0.25, (p, s) => smooth((0.1 + 1.05 * swing(s / 8) - Math.abs(2 * across(p) - 1)) / 0.15)),
+  move('Blocks trade places', 0.3, (p, s) => over(s, k => (odd(Math.floor(across(p) * 4) + k) ? 1 : 0.06))),
+  move('Three running lights', 0.25, (p, s) => spot(across(p) * 3, s / 4, 0.34)),
+  move('Stairs', 0.3, (p, s) => over(s, k => (Math.floor(across(p) * 4) <= turn(k, 4) ? 1 : 0.06))),
+  move('Dashes that grow', 0.25, (p, s) => smooth((0.12 + 0.95 * swing(s / 8) - 2 * apart(across(p) * 6, 0)) / 0.2)),
 ];
 // Large outlines and whatever else plays the low notes: always on the note, but not always everywhere at once.
 const bass = (name, share) => ({
@@ -107,6 +122,18 @@ const LOW = [
   }),
   bass('Drawn from both ends', (p, me) => me.hit((1 - Math.abs(2 * place(p) - 1)) * 0.3)),
   bass('Rolling over the front', (p, me) => me.hit(Math.abs(p.u - 0.15) * 0.4)),
+  bass('Rolling back over the front', (p, me) => me.hit(Math.abs(p.u - 0.95) * 0.4)),
+  bass('Climbing with the bass', (p, me) => me.hit(p.up * 0.12 + p.v * 0.25)),
+  bass('Halves with the bass', (p, me) => me.hit(0) * turns(me, i => (odd(i) === (place(p) < 0.5 ? 1 : 0) ? 1 : 0.2))),
+  bass(
+    'Two turning lights with the bass',
+    (p, me, c) => me.hit(0) * mix(0.35, 1, spot(place(p) * 2, -c.steps / 4, 0.36)),
+  ),
+  bass('Sparks with the bass', (p, me) => me.hit(0) * turns(me, i => (hash(p.i, i, 61) > 0.5 ? 1 : 0.2))),
+  bass(
+    'Quarters with the bass',
+    (p, me) => me.hit(0) * turns(me, i => (Math.floor(place(p) * 4) === turn(i, 4) ? 1 : 0.3)),
+  ),
 ];
 const middle = g => g.pixels.reduce((s, p) => s + p.u, 0) / g.pixels.length;
 // A row of small props.
@@ -122,6 +149,16 @@ const row = first => [
   move('From both ends', 0.2, (p, s) => spot(Math.abs(p.unit.at - 0.5) * 1.5, -s / 4, 0.3)),
   move('Comet', 0.2, (p, s) => comet(p.unit.k / p.group.count, s / 4, 0.6)),
   move('Tide', 0.2, (p, s) => smooth((0.1 + 0.9 * swing(s / 8) - p.unit.at) / 0.2)),
+  move('One rests', 0.3, (p, s) => over(s, k => (turn(p.unit.k - k, 4) ? 1 : 0.04))),
+  move('Halves in turn', 0.3, (p, s) => over(s, k => (odd(k) === (p.unit.at > 0.5 ? 1 : 0) ? 1 : 0.05))),
+  move('Climbing light', 0.25, (p, s) => wave(p.up * 0.8 + p.unit.at * 0.5 - s / 4)),
+  move('Filling from below', 0.25, (p, s, c) => filling(p.up, c.flow)),
+  move('Climbing stripes', 0.3, (p, s) => wave(p.s * 3 - s / 4)),
+  move('Two lights that cross', 0.2, (p, s) => {
+    const at = swing(s / 8);
+    return Math.max(smooth(1.1 - Math.abs(p.unit.at - at) / 0.26), smooth(1.1 - Math.abs(p.unit.at - 1 + at) / 0.26));
+  }),
+  move('Leapfrog', 0.2, (p, s) => over(s, k => (turn(p.unit.k - 2 * k, 5) ? 0.06 : 1))),
 ];
 // Strands round one spot, such as a tree.
 const round = p => p.unit.k / p.group.count;
@@ -150,6 +187,15 @@ const ROUND = [
   move('Lighthouse', 0.15, (p, s) => spot(round(p), s / 8, 0.2)),
   { name: 'Twinkling', run: (p, t, me, c) => lit(c.base * 0.6, twinkle(p, t) * lively(me, 0.4)) },
   move('Filling from below', 0.25, (p, s, c) => filling(p.up, c.flow)),
+  move('Candy stripes', 0.3, (p, s) => smooth(0.5 + 0.9 * Math.cos(TAU * (round(p) * 2 + p.up * 1.2 - s / 4)))),
+  move('Half the tree turns', 0.25, (p, s) => smooth((0.29 - apart(round(p), s / 8)) / 0.08)),
+  move('Rings that meet', 0.3, (p, s) => wave(Math.abs(p.up - 0.5) * 2 + s / 4)),
+  move('Zigzag rings', 0.3, (p, s) => wave(p.up * 1.2 + 0.3 * odd(p.unit.k) - s / 4)),
+  move('Every third strand', 0.3, (p, s) => over(s, k => (turn(p.unit.k - k, 3) ? 0.05 : 1))),
+  move('Checkerboard', 0.3, (p, s) =>
+    over(s, k => (odd(Math.floor(p.up * 4) + Math.floor(p.unit.k / 2) + k) ? 1 : 0.05)),
+  ),
+  move('Fountain', 0.1, (p, s) => comet(p.up, s / 6 + hash(p.unit.k, 6, 7), 0.4)),
 ];
 // One or a few shapes of their own.
 const SHAPE = [
@@ -165,6 +211,16 @@ const SHAPE = [
   move('Filling up', 0.35, (p, s, c) => filling(p.group.units[0].tall > 0.1 ? p.up : 0, c.flow)),
   { name: 'Twinkling', run: (p, t, me, c) => lit(c.base * 0.6, twinkle(p, t) * lively(me, 0.5)) },
   move('Three turning lights', 0.3, (p, s) => spot(p.turn * 3, s / 4, 0.42)),
+  move('Sweeping back', 0.35, (p, s) => spot(p.turn, -s / 4, 0.42)),
+  move('Quarter by quarter', 0.35, (p, s) => over(s, k => (Math.floor(p.turn * 4) === turn(k, 4) ? 1 : 0.08))),
+  move('Opposite quarters', 0.35, (p, s) => over(s, k => (odd(Math.floor(p.turn * 4) + k) ? 1 : 0.08))),
+  {
+    name: 'Closing in',
+    run: (p, t, me, c) => lit(c.base, swell(t, me.line, (p.group.pixels.length > 1 ? 1 - p.out : 0) * 0.35).on),
+  },
+  move('Like a fan', 0.3, (p, s) => smooth((0.06 + 0.5 * swing(s / 8) - apart(p.turn, 0.75)) / 0.08)),
+  move('Comet round', 0.3, (p, s) => comet(p.turn, s / 4, 0.75)),
+  move('Dots that turn', 0.35, (p, s) => wave(p.turn * 6 - s / 4)),
 ];
 
 // The whole house as one picture, every prop showing its piece of it.
@@ -196,6 +252,17 @@ export const TOGETHER = [
   whole('House: patchwork', (p, s) => over(s, k => (hash(p.unit.k + 40 * p.group.index, k, 53) > 0.55 ? 1 : 0.04))),
   whole('House: slanting wave', (p, s) => broad((p.u + p.v) * 0.9 - s / 4)),
   whole('House: high answers low', (p, s) => over(s / 2, k => (odd(k) === (p.v > 0.4 ? 1 : 0) ? 1 : 0.12))),
+  whole('House: wave from right to left', (p, s) => broad(p.u * 1.2 + s / 4)),
+  whole('House: rings that close in', (p, s) => broad(Math.hypot(p.u - 0.55, (p.v - 0.45) * 0.7) * 1.7 + s / 4)),
+  whole('House: layers take turns', (p, s) => over(s, k => (turn(Math.floor(p.v * 2.99) - k, 3) ? 0.15 : 1))),
+  whole('House: big spiral', (p, s) =>
+    broad(Math.atan2(p.v - 0.45, p.u - 0.55) / TAU + Math.hypot(p.u - 0.55, (p.v - 0.45) * 0.7) * 1.2 - s / 4),
+  ),
+  whole('House: opposite corners', (p, s) =>
+    over(s / 2, k => (odd((p.u > 0.55 ? 1 : 0) + (p.v > 0.4 ? 1 : 0) + k) ? 1 : 0.12)),
+  ),
+  whole('House: passing shadow', (p, s) => 1 - 0.92 * smooth(1.2 - Math.abs(p.u - swing(s / 8)) / 0.28)),
+  whole('House: columns', (p, s) => over(s, k => (turn(Math.floor(p.u * 8) - k, 4) < 2 ? 1 : 0.08))),
   whole('House: big fan', (p, s) =>
     spot(Math.atan2(p.v * 0.8 + 0.05, p.u - 0.55) / Math.PI, 0.15 + 0.7 * swing(s / 8), 0.42),
   ),
@@ -210,6 +277,18 @@ const hop = (name, on) => ({
     return lit(c.base * 0.7, Math.max(on(p, n) * (0.6 + 0.4 * now), on(p, n - 1) * 0.7 * now));
   },
 });
+// The same with an even light: it only moves from place to place.
+const step = (name, on) => ({
+  name,
+  run(p, t, me, c) {
+    const { n, since } = me.kick;
+    return lit(c.base * 0.7, 0.9 * mix(on(p, n - 1), on(p, n), smooth(since / 0.08)));
+  },
+});
+// Pixels that are on or off for four hits, each lot of them from another hit on.
+const sparks = (p, n, seed) => (hash(p.i, Math.floor((n + (p.i % 4)) / 4), seed) > 0.58 ? 1 : 0);
+// Light on a low player that goes on with the kicks, over what is left of the last bass note.
+const drummed = (name, on) => bass(name, (p, me) => Math.max(0.35 * me.hit(0), on(p, me.kick.n, me.kick.since)));
 const third = (k, n) => ((((k - n) % 3) + 3) % 3 ? 0 : 1),
   RACE = {
     strip: [
@@ -217,6 +296,11 @@ const third = (k, n) => ((((k - n) % 3) + 3) % 3 ? 0 : 1),
       hop('A piece for every kick', (p, n) => (hash(p.unit.k, n, 91 + p.group.index) > 0.62 ? 1 : 0)),
       move('Fast comet', 0.1, (p, s) => comet(across(p), s / 4, 0.5)),
       hop('Kicks from the middle', (p, n) => third(Math.round(Math.abs(p.unit.k - (p.group.count - 1) / 2)), n)),
+      step('Fast stairs', (p, n) => (Math.floor(across(p) * 4) === turn(n, 4) ? 1 : 0)),
+      step('Two by two with the kicks', (p, n) => third(Math.floor(p.unit.k / 2), n)),
+      step('Kicks from the sides', (p, n) => third(-Math.round(Math.abs(p.unit.k - (p.group.count - 1) / 2)), n)),
+      move('Two fast lights', 0.1, (p, s) => spot(across(p) * 2, s / 4, 0.36)),
+      move('Fast and back', 0.1, (p, s) => smooth(1.2 - Math.abs(across(p) - swing(s / 8)) / 0.24)),
     ],
     low: [
       bass('Racing round with the drums', (p, me) => {
@@ -228,32 +312,84 @@ const third = (k, n) => ((((k - n) % 3) + 3) % 3 ? 0 : 1),
         const now = Math.exp(-me.kick.since / 0.2);
         return Math.max(0.4 * me.hit(0), (Math.floor(place(p) * 12) - me.kick.n) % 3 ? 0 : 0.35 + 0.65 * now);
       }),
+      drummed('Racing back with the drums', (p, n, since) =>
+        spot(place(p) * 2, -(n + smooth(since / 0.12)) / 10, 0.34),
+      ),
+      drummed('Quarters with the drums', (p, n) => (Math.floor(place(p) * 4) === turn(n, 4) ? 0.9 : 0)),
+      drummed('Sparks with the drums', (p, n) => 0.8 * sparks(p, n, 67)),
+      drummed(
+        'Filling with the drums',
+        (p, n, since) => smooth(((turn(n, 8) + smooth(since / 0.1)) / 8 - place(p)) / 0.08 + 0.5) * 0.9,
+      ),
+      drummed('Out from the middle with the drums', (p, n, since) =>
+        spot(Math.abs(2 * place(p) - 1), (n + smooth(since / 0.12)) / 8, 0.3),
+      ),
     ],
     row: [
       hop('Racing with the drums', (p, n) => third(p.unit.k, n)),
       hop('One for every kick', (p, n) => (hash(p.unit.k, n, 131 + p.group.index) > 0.65 ? 1 : 0)),
       hop('Kicks from both ends', (p, n) => third(-Math.round(Math.abs(p.unit.k - (p.group.count - 1) / 2)), n)),
       move('Fast wave', 0.1, (p, s) => wave(p.unit.at * 1.5 - s / 4)),
+      step('Two by two with the kicks', (p, n) => third(Math.floor(p.unit.k / 2), n)),
+      step('Leaping with the kicks', (p, n) => (turn(p.unit.k - 2 * n, p.group.count) < p.group.count / 3 ? 1 : 0)),
+      hop('Kicks from the middle', (p, n) => third(Math.round(Math.abs(p.unit.k - (p.group.count - 1) / 2)), n)),
+      move('Fast comet', 0.1, (p, s) => comet(p.unit.k / p.group.count, s / 4, 0.6)),
+      move('Fast and back', 0.1, (p, s) => smooth(1.2 - Math.abs(p.unit.at - swing(s / 8)) / 0.3)),
     ],
     round: [
       move('Spinning', 0.1, (p, s) => spot(round(p) * 2 + p.up * 0.6, s / 4, 0.32)),
       hop('Strands race', (p, n) => third(p.unit.k, n)),
       move('Rings shoot up', 0.1, (p, s) => comet(p.up, s / 4, 0.5)),
+      move('Rings rush down', 0.1, (p, s) => comet(1 - p.up, s / 4, 0.5)),
+      move('Fast spiral', 0.1, (p, s) => smooth(0.4 + 0.9 * Math.cos(TAU * (round(p) + p.up * 1.5 - s / 4)))),
+      step('Strands race back', (p, n) => third(-p.unit.k, n)),
+      move('Two fast beams', 0.1, (p, s) => spot(round(p) * 2, s / 4, 0.32)),
+      step('Sparks with the kicks', (p, n) => sparks(p, n, 71)),
     ],
     shape: [
       move('Spinning', 0.25, (p, s) => spot(p.turn, s / 4, 0.36)),
       move('Two fast hands', 0.25, (p, s) => spot(p.turn * 2, s / 4, 0.4)),
+      move('Three fast hands', 0.25, (p, s) => spot(p.turn * 3, s / 4, 0.42)),
+      move('Spinning back', 0.25, (p, s) => spot(p.turn, -s / 4, 0.36)),
+      move('Fast comet round', 0.2, (p, s) => comet(p.turn, s / 4, 0.7)),
+      step('Quarters with the kicks', (p, n) => (Math.floor(p.turn * 4) === turn(n, 4) ? 1 : 0)),
+      step('Sparks with the kicks', (p, n) => sparks(p, n, 73)),
     ],
   };
 
-// Words. They are played by the mapping itself, as they have to stay readable: while somebody sings in a calm part, and
-// in a full part.
+// The words, in a full part. They have to stay readable, so these only say which of the part's three colours a letter
+// has: n beats into the scene, for letter k in word `word` (from 0), with g = { bar, half, count }: the beats in a bar,
+// the middle letter and how many letters there are. The numbers are counted round.
 export const WORDS = [
-  'Colours move along',
-  'Colours run through',
-  'Whole words change',
-  'Every other letter',
-  'Colours from the middle',
+  {
+    // Two bars of whole words and then two bars in which colours move along, one letter further on every beat.
+    name: 'Colours move along',
+    color(n, k, word, { bar }) {
+      const phrase = 2 * bar,
+        block = Math.max(0, Math.floor(n / phrase));
+      return block % 2 ? Math.floor((k - (n - block * phrase)) / 3) : block / 2 + word;
+    },
+  },
+  // A new colour, two letters a beat, from the left, from the middle, or from the other sides.
+  { name: 'Colours run through', color: (n, k, word, g) => Math.floor((2 * n - k) / (g.count + 1)) },
+  { name: 'Colours from the middle', color: (n, k, word, g) => Math.floor((1.5 * n - Math.abs(k - g.half)) / 8) },
+  { name: 'Colours run back', color: (n, k, word, g) => Math.floor((2 * n - (g.count - 1 - k)) / (g.count + 1)) },
+  { name: 'Colours close in', color: (n, k, word, g) => Math.floor((1.5 * n - g.half + Math.abs(k - g.half)) / 8) },
+  { name: 'Whole words change', color: (n, k, word, { bar }) => Math.floor(n / bar) + word },
+  { name: 'One word at a time', color: (n, k, word, { bar }) => Math.floor((Math.floor(n / bar) + word) / 2) },
+  { name: 'Every other letter', color: (n, k, word, { bar }) => Math.floor(n / bar) + (k % 2) },
+  { name: 'Three colours take turns', color: (n, k, word, { bar }) => Math.floor(n / bar) + k },
+  { name: 'Pairs of letters', color: (n, k, word, { bar }) => Math.floor(n / bar) + Math.floor(k / 2) },
+  // One letter has another colour, and on every beat it is the next one.
+  {
+    name: 'One letter ahead',
+    color: (n, k, word, g) => Math.floor(n / (4 * g.bar)) + (turn(n, g.count) === k ? 1 : 0),
+  },
+  // Letters get the new colour in no order, one or two a beat.
+  {
+    name: 'Letter after letter',
+    color: (n, k, word, g) => Math.floor((1.5 * n - g.count * hash(k, 3, 91)) / (g.count + 2)),
+  },
 ];
 
 // The moves a group of props can make, from its shape and what it plays: { own, race }. The first own one is the plainest.
