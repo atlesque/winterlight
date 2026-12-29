@@ -1,6 +1,6 @@
 # The song page: a guest's song on the house in about a minute
 
-`http://fpp.local/winterlight/`, on the home network only. Drop in a song (MP3, M4A, WAV, MP4) and the browser listens to it, makes the light sequence and plays both on the 3D house. The page then puts the song and its sequence on the Falcon Player. A tap on "Play on the house" adds it to the end of the queue. The queue starts after the sequence that is playing now; after the last song the playlist goes on.
+`http://fpp.local/winterlight/`, on the home network only. Drop in a song (MP3, M4A, WAV, MP4) and the browser listens to it, makes the light sequence and shows both on the 3D house. A song that is playing there goes on meanwhile, and "Watch it here" then switches to the new one. The page puts the song and its sequence on the Falcon Player. A tap on "Play on the house" adds it to the end of the queue. The queue starts after the sequence that is playing now; after the last song the playlist goes on.
 
 - **Play on the house when ready**: switch it on to put new songs in the queue by themselves. It is off each time the page opens.
 - **Queue**: what plays and what waits. It is on the Pi, so the songs also play with the page closed. The cross takes a song that waits out of the queue.

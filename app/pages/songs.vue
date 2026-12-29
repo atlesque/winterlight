@@ -52,7 +52,7 @@ let scene = null,
   modelBuffer = null,
   gone = false,
   asked = 0;
-const made = shallowRef(null), // the last song made here: { name, media, audio, fseq, seconds, stored }
+const made = shallowRef(null), // the last song made here: { name, media, audio, fseq, seconds, house, stored }
   shown = shallowRef(null), // what the 3D house shows: { seconds, pixels }
   plan = shallowRef(null); // its parts and players, for the timeline
 const plain = name => (name.startsWith(PREFIX) ? name.slice(PREFIX.length) : name);
@@ -110,7 +110,6 @@ function show(title, sequence, sound, itsPlan) {
 
 async function add(file) {
   if (!file || state.busy || !modelBuffer) return;
-  music.pause();
   Object.assign(state, { busy: 'read', title: titleOf(file.name), problem: '', share: 0, sent: '' });
   const name = safeName(state.title),
     kept = /\.(mp3|m4a|ogg|flac|wav)$/i.exec(file.name),
@@ -130,9 +129,16 @@ async function add(file) {
       told: ({ step, share }) => Object.assign(state, { busy: step, share }),
     });
     if (gone) return;
-    made.value = { name, media, audio: kept ? file : wav(sound), fseq, seconds: sequence.seconds };
-    asked++;
-    show(state.title, sequence, sound, itsPlan);
+    made.value = {
+      name,
+      media,
+      audio: kept ? file : wav(sound),
+      fseq,
+      seconds: sequence.seconds,
+      house: [state.title, sequence, sound, itsPlan],
+    };
+    // A song that plays goes on; the new one has a button.
+    if (!state.playing && !state.opening) show(...made.value.house);
     if (state.pi) await send(state.autoplay);
   } catch (error) {
     state.problem = `${error.message.replace(/\.$/, '')}.`;
@@ -220,6 +226,15 @@ async function open(name) {
   } finally {
     if (mine === asked) state.opening = '';
   }
+}
+
+// The song that was made last, on the 3D house.
+function watchMade() {
+  asked++;
+  state.opening = '';
+  music.pause();
+  show(...made.value.house);
+  togglePlay();
 }
 
 function choose(e) {
@@ -355,16 +370,25 @@ onBeforeUnmount(() => {
                 ><UIcon name="i-lucide-circle-check" />
                 {{ { queued: 'Ready and in the queue', stored: 'Ready, on the Pi' }[state.sent] ?? 'Ready' }}</small
               >
-              <div v-if="state.sent !== 'queued'" class="buttons">
+              <div class="buttons">
                 <UButton
-                  v-if="state.pi"
+                  v-if="shown !== made.house[1]"
+                  id="watch-made"
+                  color="neutral"
+                  variant="subtle"
+                  icon="i-lucide-eye"
+                  label="Watch it here"
+                  @click="watchMade"
+                />
+                <UButton
+                  v-if="state.pi && state.sent !== 'queued'"
                   id="play-next"
                   icon="i-lucide-house"
                   label="Play on the house"
                   @click="send(true)"
                 />
                 <UButton
-                  v-else
+                  v-if="!state.pi"
                   id="save"
                   color="neutral"
                   variant="subtle"
@@ -540,6 +564,9 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   color: #a8d8b0;
+}
+.buttons:empty {
+  display: none;
 }
 .buttons {
   display: flex;
