@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
+import { AIR_RATE, air } from '../src/listen/air.js';
 import { countBeats } from '../src/listen/beats.js';
 import { eachFrame, hann } from '../src/listen/fft.js';
-import { form } from '../src/listen/form.js';
+import { form, settle, singingCurve } from '../src/listen/form.js';
 import { arrange } from '../src/listen/grid.js';
 import { readModel } from '../src/listen/model.js';
 import { chroma, salience } from '../src/listen/pitch.js';
@@ -148,6 +149,38 @@ test('a verse and a chorus that are equally loud are told apart by how much of t
   );
 });
 
+test('a part whose bars were counted two beats off still starts where the sound changes', () => {
+  // Half of the bands until 21 s, and all of them after it. The beats are half a second apart.
+  const mel = new Float32Array(40 * 100 * 128).fill(1e-4);
+  for (let f = 0; f < 4000; f++) mel.fill(1, f * 128, f * 128 + (f < 2100 ? 64 : 128));
+  const beats = Array.from({ length: 80 }, (_, k) => ({ t: k / 2, n: (k % 4) + 1 })),
+    starts = from =>
+      settle(
+        { mel },
+        [
+          { from: 0, to: from, kind: 0, level: 0.3 },
+          { from, to: 40, kind: 1, level: 1 },
+        ],
+        beats,
+        40,
+      );
+  for (const from of [20, 21, 22, 23.5])
+    assert.deepEqual(starts(from), [
+      { from: 0, to: 21, kind: 0, level: 0.3 },
+      { from: 21, to: 40, kind: 1, level: 1 },
+    ]);
+  // Where nothing changes, a part keeps its place.
+  mel.fill(1);
+  assert.equal(starts(22)[1].from, 22);
+});
+
+test('the loudness of the singing tells soft words from loud ones, and is nothing without a singer', () => {
+  const voice = Float32Array.from({ length: 1000 }, (_, i) => (i < 400 ? 1e-3 : i < 700 ? 1e4 : 1e5)),
+    curve = singingCurve(voice);
+  assert.ok(curve[100] === 0 && curve[500] > 0.1 && curve[500] < 0.6 && curve[900] === 1, `${curve[500]}`);
+  assert.ok(singingCurve(new Float32Array(1000)).every(v => v === 0));
+});
+
 // A track of hits at 100 frames a second, each a few frames long.
 const track = (seconds, times) => {
   const x = new Float64Array(seconds * 100);
@@ -212,8 +245,121 @@ test('a moment in which the whole band holds still is found, a rhythm with gaps 
   );
 });
 
-test('a song without a beat says so', () => {
-  assert.throws(() => arrange({ counted: [[1, 1]] }), /beat/);
+test('a soft passage has as much to tell as a loud one, and silence has nothing', () => {
+  // Half a minute that swells every 10 s, 20 dB under the half minute after it, with three plucked notes.
+  const seconds = 60,
+    frames = seconds * 100,
+    plucks = [7, 14.5, 21],
+    mel = new Float32Array(frames * 128);
+  for (let f = 0; f < frames; f++) {
+    const t = f / 100,
+      base = (t < 30 ? 0.01 : 1) * 10 ** (0.4 * Math.sin((2 * Math.PI * t) / 10));
+    for (let m = 0; m < 128; m++) {
+      const pluck = plucks.find(p => t >= p && t < p + 1 && m >= 40 && m < 80);
+      mel[f * 128 + m] = base * (1 + (pluck ? 8 * Math.exp(-5 * (t - pluck)) : 0));
+    }
+  }
+  const heard = air(mel, frames),
+    part = (name, from, to) => heard[name].slice(from * AIR_RATE, to * AIR_RATE);
+  for (const name of ['low', 'high'])
+    for (const from of [5, 35]) {
+      const x = part(name, from, from + 20);
+      assert.ok(Math.max(...x) > 0.85 && Math.min(...x) < 0.2, `${name} from ${from} s: ${Math.min(...x)}`);
+    }
+  assert.ok(Math.min(...part('soft', 3, 26)) > 0.9 && Math.max(...part('soft', 33, 57)) < 0.5);
+  for (const t of plucks)
+    assert.ok(
+      heard.events.some(e => Math.abs(e.t - t) < 0.15),
+      `the note at ${t} s`,
+    );
+  const none = air(new Float32Array(frames * 128), frames);
+  assert.equal(none.events.length, 0);
+  for (const name of ['low', 'mid', 'high']) assert.ok(none[name].every(v => v === 0));
+});
+
+// Everything the song page does with a sound, except for the networks that count beats and name chords.
+function listenTo(x, counted = [], title = 'Drone') {
+  const total = 1 + Math.floor(x.length / HOP),
+    heard = separate(samplesFor(x, 0, total, total), 0, total, total),
+    ringing = joinSound([{ from: 0, to: total, ...heard }], x.length);
+  return arrange({
+    counted,
+    chords: [],
+    drums: { hits: heard.hits, loudest: heard.loudest },
+    ringing: heard.ringing,
+    mel: heard.mel,
+    bass: salience(x, { low: 41.2, notes: 24, weights: [1, 0.6, 0.3] }),
+    tune: salience(ringing, { low: 196, notes: 29, weights: [1, 0.8, 0.6, 0.4] }),
+    notes: chroma(ringing),
+    voice: singing(x, x),
+    left: x,
+    right: x,
+    title,
+  });
+}
+
+test('a tune without a band is noticed, and heard above the notes under it', () => {
+  // Four seconds of notes, again and again. For 16 s there are only low notes between them, as loud as they are, and
+  // then a louder band joins: a bass on every beat, noise on every other one, and a buzzing synthesizer.
+  const NOTES = [76, 71, 72, 74, 72, 71, 69, 69, 72, 76, 74, 72, 71, 72, 74, 76],
+    LONG = 48,
+    BAND = 24,
+    hertz = m => 440 * 2 ** ((m - 69) / 12),
+    song = Float32Array.from({ length: LONG * RATE }, (_, i) => {
+      const t = i / RATE,
+        k = Math.floor(t * 4),
+        since = t - k / 4,
+        fade = Math.min(1, since / 0.005) * Math.exp(-since / 0.3),
+        tone = f => Math.sin(2 * Math.PI * f * t) + 0.3 * Math.sin(4 * Math.PI * f * t),
+        low = k % 2 ? 0.2 * tone(hertz(57)) : 0;
+      let v = 0.2 * fade * tone(hertz(NOTES[k % 16])) + fade * low;
+      if (t >= BAND) {
+        const beat = t % 0.5,
+          hit = Math.exp(-beat / 0.12);
+        v += 0.5 * hit * Math.sin(2 * Math.PI * 55 * t);
+        for (let h = 1; h < 24; h++) v += (0.4 / h) * fade * Math.sin(2 * Math.PI * h * hertz(NOTES[k % 16]) * t);
+        if (Math.floor(t * 2) % 2) v += 0.25 * Math.exp(-beat / 0.05) * (((i * 7919) % 2003) / 1001 - 1);
+      }
+      return v;
+    }),
+    data = listenTo(
+      song,
+      Array.from({ length: 2 * LONG }, (_, k) => [k / 2, (k % 4) + 1]),
+      'Tune',
+    ),
+    at = t => data.sections.findLast(s => s.from <= t);
+  assert.ok(at(8).alone && !at(36).alone, JSON.stringify(data.sections));
+  // Every note is there, at its time and as high as it is.
+  const events = data.layers.find(l => l.role === 'lead').events,
+    heard = Array.from({ length: 88 }, (_, k) => events.findLast(([t]) => t <= k / 4 + 0.13)),
+    high = heard.map(e => e[3]),
+    notes = heard.map((_, k) => NOTES[k % 16]);
+  let right = 0;
+  for (let k = 1; k < 88; k++) right += Math.sign(notes[k] - notes[k - 1]) === Math.sign(high[k] - high[k - 1]) ? 1 : 0;
+  assert.ok(right > 75, `${right} of 87 steps go the right way`);
+});
+
+test('music without a beat is calm all along, and a file without sound says so', () => {
+  const n = 16 * RATE,
+    song = Float32Array.from({ length: n }, (_, i) =>
+      [110, 165, 220, 331].reduce((v, f, k) => {
+        const t = i / RATE;
+        return v + 0.04 * (0.6 + 0.4 * Math.sin((2 * Math.PI * t) / (5 + 3 * k))) * Math.sin(2 * Math.PI * f * t);
+      }, 0),
+    ),
+    data = listenTo(song);
+  assert.ok(data.beats.length > 20 && data.sections.every(s => s.level === 0));
+  assert.ok(data.layers.every(l => l.role === 'voice' || !l.events.length));
+  const s = makeSequence(data, 'concert'),
+    rgb = new Float32Array(BULBS.length * 3);
+  for (const t of [2, 4]) {
+    s.pixels(t, rgb);
+    assert.ok(
+      rgb.some(v => v > 0.3),
+      `light at ${t} s`,
+    );
+  }
+  assert.throws(() => listenTo(new Float32Array(n)), /nothing to hear/);
 });
 
 test('a model file gives its numbers back, and anything else is refused', () => {

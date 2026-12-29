@@ -248,20 +248,13 @@ const third = (k, n) => ((((k - n) % 3) + 3) % 3 ? 0 : 1),
 
 // Words. They are played by the mapping itself, as they have to stay readable: while somebody sings in a calm part, and
 // in a full part.
-export const CALM_WORDS = [
-    'A word per line',
-    'Both words sing',
-    'Rolling letters',
-    'Letter by letter',
-    'From the middle',
-  ],
-  FULL_WORDS = [
-    'Colours move along',
-    'Colours run through',
-    'Whole words change',
-    'Every other letter',
-    'Colours from the middle',
-  ];
+export const WORDS = [
+  'Colours move along',
+  'Colours run through',
+  'Whole words change',
+  'Every other letter',
+  'Colours from the middle',
+];
 
 // The moves a group of props can make, from its shape and what it plays: { own, race }. The first own one is the plainest.
 export function movesFor(g, role) {

@@ -2,9 +2,11 @@ import { sequence, glow, clamp, smooth, mix, WHITE } from './light.js';
 import { castRoles } from './cast.js';
 import { lastAt } from './analysis.js';
 import { fullness } from './stage.js';
-import { DRUMS, colorOf, cross, even, looks, paced, swell, wordsOf } from './players.js';
-import { CALM_WORDS, FULL_WORDS, TOGETHER, movesFor } from './moves.js';
+import { DRUMS, colorOf, cross, even, paced, swell, wordsOf } from './players.js';
+import { TOGETHER, WORDS, movesFor } from './moves.js';
 import { palettes } from './palettes.js';
+import { ambient } from './ambient.js';
+import { tunes } from './tune.js';
 
 // Mapping "concert": the band members of stage.js for whole songs, with more dark. It follows six things:
 //   - Which part it is (the analysis' label). Parts that sound alike share their colours (palettes.js); a part that
@@ -12,10 +14,12 @@ import { palettes } from './palettes.js';
 //   - How big a moment the part is (the analysis' level). Few props and little light in a verse, one group more at a
 //     time while it builds up, and all of it only in the chorus.
 //   - The low end. The large outlines jump on every bass note, and the house swells along.
-//   - The singing. The words light up while somebody sings and move with every syllable, and so do a few other props.
+//   - The singing. The circles, the peace sign, the tree and the star swell with every word, everything else a little.
+//     The words HAPPY HOLIDAYS are kept for the full parts.
 //   - How fast the drums go. The light moves in steps of about a second in a quiet part and half a second in a full one,
 //     always in time, and with every hit where the drums race.
 //   - Where the whole band holds still. Then the house does too.
+// Where the music is soft and hardly has a player to follow, ambient.js adds light of its own.
 // Every part has several scenes, each with other moves (moves.js); in some of them the whole house moves as one.
 // A player that rests leaves its props dark. For the rest the rules of stage.js hold: soft on the beat, letters
 // readable as whole words and little white.
@@ -25,8 +29,10 @@ import { palettes } from './palettes.js';
 const SHOWTIME = 0.8, // the level from which a part gets everything
   LIFT = 0.25; // how much more level makes an entrance
 // From which level a role plays along, and how much later each next group with the same role does.
-const JOINS = { bass: 0, chords: 0, voice: 0.1, pulse: 0.15, lead: 0.28, snap: 0.5, shimmer: 0.6 },
+const JOINS = { bass: 0, chords: 0, voice: 0, pulse: 0.15, lead: 0.28, snap: 0.5, shimmer: 0.6 },
   LATER = 0.22;
+// Which sounds of soft music a role listens to: the low, the middle or the high ones.
+const BANDS = { bass: 0, pulse: 0, chords: 1, lead: 1, voice: 1, snap: 2, shimmer: 2 };
 const HOLD = { melody: [2, 2, 1], drums: [2, 1, 1] }, // beats
   JUMP = 0.05; // seconds a bass note takes to come up
 // The light of a full part, averaged over every pixel, as light.js counts it.
@@ -46,7 +52,7 @@ function partsOf(analysis, early) {
   const guess = fullness(analysis.sections),
     parts = analysis.sections.map((s, i) => {
       const x = s.level ?? guess[i];
-      return { t: s.t, end: s.to, x, label: s.label, tier: x < 0.2 ? 0 : x < SHOWTIME ? 1 : 2 };
+      return { t: s.t, end: s.to, x, label: s.label, alone: s.alone, tier: x < 0.2 ? 0 : x < SHOWTIME ? 1 : 2 };
     });
   parts.forEach((p, i) => {
     p.before = parts[i - 1];
@@ -102,9 +108,8 @@ function stepper(analysis, parts, fast) {
 }
 
 // The scenes: each has its own colours, or the same ones the other way round, and its own moves.
-function scenesOf(analysis, parts, fast) {
+function scenesOf(analysis, parts, fast, colours) {
   const { bars } = analysis,
-    colours = palettes(parts, SHOWTIME),
     usual = analysis.seconds / bars.length,
     seen = new Map(),
     scenes = [];
@@ -180,54 +185,44 @@ const present = (t, line) => {
   return s ? smooth((t + 0.15 - s.t) / 0.15) * (1 - smooth((t - s.to - 0.2) / 0.9)) : 0;
 };
 
-// How much light the words get from the singing, from 0 to 1: up with the first syllable, down slowly after the last,
-// and whose turn it is. A new line of the song goes to the next word.
-const STEP = 0.04; // seconds
+// The singing: light(t) is from 0 to 1 whether somebody sings, up with the first syllable and down slowly after the
+// last. swell(t) is how loud, with a push on every syllable, and falls off between two words.
+const STEP = 0.02, // seconds
+  AHEAD = 0.06, // it takes a light that long to come up
+  WORDY = 0.15; // seconds between two syllables that both get a push
 function follow(analysis) {
   const voice = analysis.layer('voice'),
+    loud = analysis.singing ?? voice?.level,
     n = Math.ceil(analysis.seconds / STEP) + 1,
     light = new Float32Array(n),
-    turns = [{ t: 0, k: 0 }];
+    swell = new Float32Array(n),
+    syllables = spaced(voice?.events ?? [], WORDY);
   let now = 0,
-    quiet = 0;
-  for (let i = 0; i < n; i++) {
+    size = 0;
+  for (let i = 0; voice && i < n; i++) {
     const t = i * STEP,
       // Averaged over half a second: a chord that changes sounds like a syllable for a moment.
-      sung = voice ? smooth(([-0.1, 0.1, 0.3, 0.5].reduce((v, d) => v + voice.level(t + d) / 4, 0) - 0.3) / 0.3) : 0;
-    if (sung > 0.5 && quiet > 0.35 && t - turns.at(-1).t > 1.2) turns.push({ t: t - 0.1, k: turns.length });
-    quiet = sung < 0.3 ? quiet + STEP : sung > 0.5 ? 0 : quiet;
-    now += (sung - now) * (1 - Math.exp(-STEP / (sung > now ? 0.1 : 0.7)));
+      sung = smooth(([-0.1, 0.1, 0.3, 0.5].reduce((v, d) => v + voice.level(t + d) / 4, 0) - 0.2) / 0.3),
+      last = syllables[lastAt(syllables, t + AHEAD)],
+      said = last ? (0.4 + 0.6 * last.v) * Math.exp(-(t + AHEAD - last.t) / 0.22) : 0,
+      wanted = clamp(0.62 * loud(t + AHEAD) + 0.5 * said);
+    now += (sung - now) * (1 - Math.exp(-STEP / (sung > now ? 0.08 : 0.7)));
+    size += (wanted - size) * (1 - Math.exp(-STEP / (wanted > size ? 0.035 : 0.13)));
     light[i] = now;
+    swell[i] = size;
   }
-  // Somebody who sings on without a breath changes word every two bars.
-  const all = [];
-  turns.forEach((s, k) => {
-    all.push(s);
-    const end = turns[k + 1]?.t ?? analysis.seconds;
-    let last = s.t;
-    for (const b of analysis.bars)
-      if (b.t > last + 1.8 * (b.end - b.t) && b.t < end - 1 && light[Math.floor(b.t / STEP)] > 0.4) {
-        all.push({ t: b.t });
-        last = b.t;
-      }
-  });
-  return {
-    light: t => light[clamp(Math.round(t / STEP), 0, n - 1)],
-    turn: t => {
-      const k = Math.max(0, lastAt(all, t));
-      return { k, since: t - all[k].t };
-    },
-  };
+  const read = values => t => values[clamp(Math.round(t / STEP), 0, n - 1)];
+  return { light: read(light), swell: read(swell) };
 }
 
 // What a light can't show is left out: hits or syllables closer together than this count as one, as strong as the
 // strongest of them.
 const GAP = 0.32; // seconds
-function spaced(events) {
+function spaced(events, gap = GAP) {
   const out = [];
   for (const e of events) {
     const last = out.at(-1);
-    if (!last || e.t - last.t >= GAP) out.push({ ...e });
+    if (!last || e.t - last.t >= gap) out.push({ ...e });
     else if (e.v > last.v) Object.assign(last, { v: e.v, h: e.h });
   }
   return out;
@@ -247,7 +242,8 @@ export function concert(analysis, rig) {
   const early = 0.7,
     parts = partsOf(analysis, 0.1 * early),
     fast = racingBars(analysis, parts),
-    scenes = scenesOf(analysis, parts, fast),
+    colours = palettes(parts, SHOWTIME),
+    scenes = scenesOf(analysis, parts, fast, colours),
     stepsAt = stepper(analysis, parts, fast),
     beat = 60 / analysis.tempo,
     // The first bar of a song can be a short one.
@@ -277,7 +273,7 @@ export function concert(analysis, rig) {
       rig.groups.map(g => {
         const role = roles.get(g),
           words = g.whole ? wordsOf(g) : null,
-          // The words don't take a place in the queue: they come and go with the singing.
+          // The words don't take a place in the queue: they are there in a full part.
           rank = words ? 0 : (count[role] = (count[role] ?? -1) + 1),
           moves = movesFor(g, role),
           nth = lists.get(moves.own) ?? 0;
@@ -288,6 +284,8 @@ export function concert(analysis, rig) {
             role,
             line: lines[role],
             join: words ? 0 : JOINS[role] + LATER * rank,
+            // Whoever plays a tune sings along.
+            sings: !words && ['voice', 'lead'].includes(role),
             deep: ['pulse', 'bass', 'chords'].includes(role),
             low: role === 'bass' || role === 'pulse',
             moves,
@@ -296,6 +294,7 @@ export function concert(analysis, rig) {
             hits: ['snap', 'shimmer'].includes(role) ? 'snap' : 'low',
             color: colorOf(g),
             words,
+            band: BANDS[role],
           },
         ];
       }),
@@ -316,7 +315,7 @@ export function concert(analysis, rig) {
       made.push(move);
     }
   }
-  const wordsIn = ({ tier, order, nth }) => (order + nth) % (tier === 2 ? FULL_WORDS : CALM_WORDS).length,
+  const wordsIn = ({ order, nth }) => (order + nth) % WORDS.length,
     // How the colours of a scene lie on the props: see tint().
     laidIn = ({ nth }) => nth % 4;
 
@@ -337,7 +336,7 @@ export function concert(analysis, rig) {
     return v;
   };
 
-  // The letters' colours in a full part, n beats from its start. As in FULL_WORDS: two bars of whole words and then two
+  // The letters' colours in a full part, n beats from its start. As in WORDS: two bars of whole words and then two
   // bars in which colours move along, one letter further on every beat; a new colour that runs through the words, two
   // letters a beat; whole words that change with every bar; every other letter, trading places with every bar; or a new
   // colour that opens from the middle of the words.
@@ -362,12 +361,55 @@ export function concert(analysis, rig) {
   // A group is in or out; only for a moment, while the level moves past it, it is in between.
   const presence = (info, x, t) => smooth((x - info.join + 0.0101) / 0.01) * present(t, playing[info.role]);
 
+  // The tree and the star are in as soon as somebody sings, also in a calm part.
+  const SOON = 0.12,
+    there = (info, x, t) =>
+      Math.max(
+        presence(info, x, t),
+        info.sings && lines.voice
+          ? smooth(singing.light(t) / 0.5) * (x >= Math.min(info.join, SOON * info.nth) ? 1 : 0)
+          : 0,
+      ),
+    // The words are there with the first beat of a full part and gone with its last.
+    worded = (part, t) =>
+      part.tier === 2
+        ? part.before?.tier === 2
+          ? 1
+          : smooth((t - part.t) / 0.12)
+        : part.before?.tier === 2
+          ? 1 - smooth((t - part.t) / 0.25)
+          : 0;
+
+  // Whether a group has something to play, and the soft light where hardly any of them do.
+  const plays = (info, part, t) => (info.words ? part.tier === 2 : there(info, levelOf(part, t), t) > 0.4),
+    softly = ambient(analysis, rig, parts, colours, t => {
+      const part = parts[Math.max(0, lastAt(parts, t))];
+      return [...infos.values()].filter(info => plays(info, part, t)).length;
+    });
+
+  // Where a tune plays without a band, its notes are all there is to see.
+  const tune = tunes(analysis, rig, parts, scenes);
+
   // How much light is left where the whole band holds still.
-  const { stops } = analysis,
+  const { stops, energy } = analysis,
     held = t => {
       const s = stops[lastAt(stops, t)];
       return s && t < s.end ? 1 - 0.93 * smooth((t - s.t) / 0.12) * (1 - smooth((t - s.end + JUMP) / JUMP)) : 1;
     };
+
+  // The band holds its breath for the last two beats before a chorus. Not where somebody sings on into it or the music
+  // goes on as loud: there it would look as if the chorus came late, and half a beat is enough.
+  const breaths = new Map(
+    parts
+      .filter(p => p.enters)
+      .map(p => {
+        const wait = Math.min(2 * beat, 1.1),
+          mean = (from, to) =>
+            [0, 1, 2, 3, 4, 5, 6, 7].reduce((v, k) => v + energy(mix(from, to, (k + 0.5) / 8)) / 8, 0),
+          led = singing.light(p.t - 0.35) > 0.4 || mean(p.t - wait, p.t) > 0.85 * mean(p.t - 4 * wait, p.t - wait);
+        return [p, led ? Math.min(0.75 * beat, 0.4) : wait];
+      }),
+  );
 
   const loud = parts.filter(p => p.tier === 2);
   const made = sequence(
@@ -377,9 +419,8 @@ export function concert(analysis, rig) {
       const part = parts[Math.max(0, lastAt(parts, t))],
         x = levelOf(part, t),
         full = smooth((x - 0.7) / 0.2),
-        // The band holds its breath for the last beats before a chorus, words and all.
-        wait = Math.min(2 * beat, 1.1),
-        breath = part.next?.enters ? smooth((t - (part.next.t - wait)) / (wait * 0.5)) : 0,
+        wait = breaths.get(part.next),
+        breath = wait ? smooth((t - (part.next.t - wait)) / (wait * 0.5)) : 0,
         // The first beats of a full part are its brightest.
         burst = part.tier === 2 ? (part.enters ? 1 : 0.6) * Math.exp(-Math.max(0, t - part.t) / (2 * bar)) : 0;
       const s = Math.max(0, lastAt(scenes, t)),
@@ -396,10 +437,12 @@ export function concert(analysis, rig) {
         thump = jump(t, hits.low, 0.32 * Math.min(1.2, beat / 0.5)),
         snare = jump(t, hits.snap, 0.3),
         strength = (0.74 + 0.05 * x + 0.13 * full + 0.08 * burst) * (1 - 0.75 * breath) * (part.tier ? held(t) : 1);
-      const ways = { now: since(scene), was: since(old) };
+      const ways = { now: since(scene), was: since(old) },
+        solo = tune(t),
+        air = solo?.share > 0.99 ? null : softly(t);
       const now = new Map();
       for (const [g, info] of infos) {
-        const on = info.words ? 1 : presence(info, x, t),
+        const on = info.words ? worded(part, t) : there(info, x, t),
           first = info.low && on > 0 ? jump(t, info.line, 0.3) : 0,
           base = info.low ? mix(0.2, 0.26, x) : mix(0.3, info.drum ? 0.4 : 0.34, x);
         now.set(g, {
@@ -415,40 +458,28 @@ export function concert(analysis, rig) {
         });
       }
 
-      // The words. In a quiet part they light up with a line of the song, in one of several ways, and go dark when
-      // nobody sings. In a full part they stay, dim while nobody sings, and take turns for two bars out of eight.
+      // The words shine with every syllable, are dim while nobody sings, and take turns for two bars out of eight.
       const sung = singing.light(t),
-        { k: line, since: sungFor } = singing.turn(t),
-        said = lines.voice ? jump(t, lines.voice, 0.24) : 0,
-        inside = b - part.first,
-        way = part.tier === 2 ? 0 : wordsIn(scene);
-      const wordLight = (word, place, count, letter, letters) => {
-        const mine = k => (count < 2 || k % count === word ? 1 : 0),
-          opened = smooth((sungFor - place * 0.05) / 0.25),
-          open = far => smooth((sungFor / 0.09 - far) / 1.5),
-          front = [
-            () => mix(mine(line + count - 1), mine(line), opened),
-            () => 1,
-            () => 0.8 + 0.2 * Math.cos(2 * Math.PI * (letter / 7 - ways.now.steps / 4)),
-            () => open(letter),
-            () => open(Math.abs(letter - (letters - 1) / 2) * 1.6),
-          ][way](),
-          // Every syllable gives a little push.
-          push = 0.62 + 0.38 * said,
-          quiet = sung * mix(0.85, 0.95, x) * mix(0.2, 1, front) * push,
-          both = mix(quiet, Math.max(quiet, 0.3 + 0.6 * sung * push), smooth((x - 0.5) / 0.25)),
-          alternate = part.tier === 2 && inside % 8 >= 4 && inside % 8 < 6 ? 1 - mine(inside) : 0,
-          bold =
-            (1 - 0.8 * alternate * smooth((t - analysis.bars[b].t) / 0.2)) *
-            mix(0.3 + 0.2 * thump, 0.52 + 0.48 * said, sung);
-        return mix(both, bold, full);
+        said = singing.swell(t),
+        inside = b - part.first;
+      const wordLight = (word, count) => {
+        const mine = count < 2 || inside % count === word ? 1 : 0,
+          alternate = part.tier === 2 && inside % 8 >= 4 && inside % 8 < 6 ? 1 - mine : 0;
+        return (
+          (1 - 0.8 * alternate * smooth((t - analysis.bars[b].t) / 0.2)) *
+          mix(0.3 + 0.2 * thump, 0.4 + 0.62 * said, sung)
+        );
       };
+      // Whoever sings is dim between two words and bright on a loud one. The strips swell along a little.
+      const voiced = me =>
+        me.sings ? mix(0.62, 0.2 + 0.98 * said, sung) : me.role === 'chords' ? 1 - 0.35 * sung * (1 - said) : 1;
 
       const tint = (scene, p, me) => {
         const { tier, nth, colors } = scene,
           [low, high] = nth % 2 ? [colors[1], colors[0]] : colors;
-        if (me.words && tier < 2) return lighter(colors);
         if (me.words) {
+          // Before and after a full part they are dark, or fading in its colours.
+          if (tier < 2) return null;
           const { first } = scene,
             way = wordsIn(scene),
             until = Math.min(t, scene.until - 0.1) + 0.06,
@@ -477,27 +508,42 @@ export function concert(analysis, rig) {
       return (p, out) => {
         const g = p.group,
           me = now.get(g);
-        if (me.on <= 0.003) return;
-        // New colours and moves open from the middle of the house to its sides.
-        const ready = smooth((t - scene.t - Math.abs(p.u - 0.5) * (scene.fade > 0.5 ? 0.7 : 0.2)) / scene.fade);
-        let level;
-        if (g.whole) {
-          const { word, place, count } = me.words.get(p.unit);
-          level = wordLight(word, place, count, p.unit.k, g.count);
-        } else {
-          const same = me.move === me.before;
-          level = ready > 0 || same ? me.move.run(p, t, me, me.at) : 0;
-          if (ready < 1 && !same) level = mix(me.before.run(p, t, me, me.was), level, ready);
-          // Everything swells with the low end, more so as the part is bigger.
-          if (!me.low && !scene.race) level *= 1 - mix(0.2, 0.45, x) * (1 - (me.hits === 'low' ? thump : snare));
+        const share = air ? air.of(g) : 0;
+        const own = solo && !g.whole ? solo.share : 0;
+        if (me.on <= 0.003 && share <= 0.003 && own <= 0.003) return;
+        let color = null,
+          light = 0;
+        if (me.on > 0.003) {
+          // New colours and moves open from the middle of the house to its sides.
+          const ready = smooth((t - scene.t - Math.abs(p.u - 0.5) * (scene.fade > 0.5 ? 0.7 : 0.2)) / scene.fade);
+          let level;
+          if (g.whole) {
+            const { word, count } = me.words.get(p.unit);
+            level = wordLight(word, count);
+          } else {
+            const same = me.move === me.before;
+            level = ready > 0 || same ? me.move.run(p, t, me, me.at) : 0;
+            if (ready < 1 && !same) level = mix(me.before.run(p, t, me, me.was), level, ready);
+            // Everything swells with the low end, more so as the part is bigger.
+            if (!me.low && !scene.race) level *= 1 - mix(0.2, 0.45, x) * (1 - (me.hits === 'low' ? thump : snare));
+            level *= voiced(me);
+          }
+          const next = ready > 0 ? tint(scene, p, me) : null,
+            last = ready < 1 ? tint(old, p, me) : null;
+          color = next && last ? cross(last, next, ready) : (next ?? last ?? tint(old, p, me) ?? tint(scene, p, me));
+          light = Math.min(1, me.on * strength * level * (1 - own));
         }
-        const color =
-          ready >= 1
-            ? tint(scene, p, me)
-            : ready <= 0
-              ? tint(old, p, me)
-              : cross(tint(old, p, me), tint(scene, p, me), ready);
-        glow(out, color, Math.min(1, me.on * strength * level));
+        for (const [over, much] of [
+          [air, share * (1 - own)],
+          [solo, own],
+        ]) {
+          if (much <= 0.003) continue;
+          const { level, color: its } = over.light(p, me.band),
+            more = much * strength * level;
+          color = light > 0.01 ? cross(color, its, more / (more + light)) : its;
+          light = Math.max(light, more);
+        }
+        glow(out, color, light);
         // In a full part single pixels glint now and then, each in its own time.
         if (full > 0 && !g.whole && p.r3 < 0.05) {
           const own = (t / (2.4 + 1.6 * p.r1) + p.r2) % 1;
@@ -509,44 +555,45 @@ export function concert(analysis, rig) {
     loud.length ? { even: BRIGHT, during: loud } : {},
   );
 
+  // The colours and the move of a group in a scene.
+  const shown = (scene, g, info) => {
+    const { tier, nth, colors } = scene,
+      two = nth % 2 ? [colors[1], colors[0]] : colors,
+      own = colors[(info.color + 2 * nth) % 3],
+      other = colors[(info.color + 2 * nth + 1) % 3];
+    if (info.words) return { colors, move: WORDS[wordsIn(scene)] };
+    const { name: move } = scene.moves.get(g);
+    if (tier === 2) return { colors: laidIn(scene) ? [own, other] : [own], move };
+    return { colors: info.deep ? [two[0], two[1]] : [two[1], two[0]], move };
+  };
   // What every player does when, in quarters of a second: where it plays along, with which colours and move.
   const spans = (g, info) => {
     const out = [];
     for (let t = 0; t < analysis.seconds; t += LOOK) {
-      const part = parts[Math.max(0, lastAt(parts, t))],
-        k = Math.max(0, lastAt(scenes, t)),
-        scene = scenes[k],
-        there = info.words ? part.tier === 2 || singing.light(t) > 0.3 : presence(info, levelOf(part, t), t) > 0.4;
-      if (!there) continue;
-      const last = out.at(-1);
-      // The words come and go with every line; a moment without them isn't a rest.
-      if (last?.k === k && t - last.to < (info.words ? 2 : 1)) {
+      const scene = Math.max(0, lastAt(scenes, t)),
+        solo = info.words ? null : tune(t),
+        busy = !(solo?.share > 0.5) && plays(info, parts[Math.max(0, lastAt(parts, t))], t),
+        air = busy ? null : solo?.share > 0.5 ? solo : softly(t);
+      if (!busy && air !== solo && !(air?.of(g) > 0.4)) continue;
+      if (!busy && !air) continue;
+      const last = out.at(-1),
+        k = busy ? scene : air.name;
+      // Singers come and go with every line; a moment without them isn't a rest.
+      if (last?.k === k && t - last.to < (info.sings ? 2 : 1)) {
         last.to = t + LOOK;
         continue;
       }
-      const { tier, nth, colors } = scene,
-        two = nth % 2 ? [colors[1], colors[0]] : colors,
-        own = colors[(info.color + 2 * nth) % 3],
-        other = colors[(info.color + 2 * nth + 1) % 3];
       out.push({
         k,
         from: last && t - last.to < 0.5 ? last.to : t,
         to: t + LOOK,
-        colors: info.words
-          ? tier === 2
-            ? colors
-            : [lighter(colors)]
-          : tier === 2
-            ? laidIn(scene)
-              ? [own, other]
-              : [own]
-            : info.deep
-              ? [two[0], two[1]]
-              : [two[1], two[0]],
-        move: info.words ? (tier === 2 ? FULL_WORDS : CALM_WORDS)[wordsIn(scene)] : scene.moves.get(g).name,
+        ...(busy ? shown(scenes[scene], g, info) : { colors: air.colors, move: air.name }),
       });
     }
-    return out.map(({ from, to, colors, move }) => ({ from, to: Math.min(to, analysis.seconds), colors, move }));
+    // What is left of the soft light for a moment when a bigger part starts isn't worth telling.
+    return out
+      .filter(({ k, from, to }) => typeof k === 'number' || to - from > 1)
+      .map(({ from, to, colors, move }) => ({ from, to: Math.min(to, analysis.seconds), colors, move }));
   };
   made.plan = () => ({
     seconds: analysis.seconds,
@@ -568,6 +615,4 @@ export function concert(analysis, rig) {
   });
   return made;
 }
-const LOOK = 0.25, // seconds
-  // The words have to be readable, so in a calm part they have the lighter of its colours.
-  lighter = ([a, b]) => (looks(b) > looks(a) - 0.01 ? b : a);
+const LOOK = 0.25; // seconds
