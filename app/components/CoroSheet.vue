@@ -22,7 +22,7 @@ const state = i => (props.focus === i ? 'focus' : props.cut.includes(i) ? 'cut' 
     :aria-label="`Sheet ${sheet + 1}`"
   >
     <rect class="board" :width="SHEET.w" :height="SHEET.h" rx="6" />
-    <g class="flutes"><line v-for="x in 27" :key="x" :x1="x * 50" :x2="x * 50" y1="0" :y2="SHEET.h" /></g>
+    <g class="flutes"><line v-for="x in SHEET.w / 50 - 1" :key="x" :x1="x * 50" :x2="x * 50" y1="0" :y2="SHEET.h" /></g>
     <g v-for="a in placed" :key="a.i" :class="['piece', state(a.i)]">
       <g class="band" :stroke-width="BAND">
         <polyline v-for="(l, k) in a.lines" :key="k" :points="l.map(q => q.join(',')).join(' ')" />
