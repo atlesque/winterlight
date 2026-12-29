@@ -349,7 +349,7 @@ export const PLATES = [
     when: 'From 28 Dec',
     needs: 'brick',
     status:
-      'Base 1 printed 28 Dec and feels solid, so the original two-brick base stays (a one-brick base was drawn but not chosen); base 2 printed 28 Dec, base 3 printing on 28 Dec.',
+      'Base 1 printed 28 Dec and feels solid, so the original two-brick base stays (a one-brick base was drawn but not chosen); bases 2 and 3 printed 28 Dec, base 4 printing on 29 Dec.',
     why: 'The biggest prints, nearly the whole bed, two bricks each. Run them overnight.',
   },
 ];
@@ -371,6 +371,7 @@ const PRINTED = [
   'foot',
   'cane/p1',
   'cane/p2',
+  'cane/p3',
 ];
 export const PRINT_DONE = PRINT_TICK_IDS.filter(
   id => PRINTED.includes(id.split('/')[1]) || PRINTED.includes(id.slice(6)),
