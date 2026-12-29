@@ -62,6 +62,7 @@ export const SOFT = [
 
 const SCENE = 20, // seconds a scene lasts, about
   MELT = 4, // and it takes to go over into the next
+  TURN = 1.2, // or into the first one of a new part, which has to be seen at once
   LONG = 8, // a softer moment than this is only a rest
   FIRST = 3, // props that begin
   EACH = 5, // seconds until the next one joins
@@ -118,6 +119,7 @@ export function ambient(analysis, rig, parts, colours, players) {
     for (let k = 0; k < count; k++)
       scenes.push({
         t: p.t + ((end - p.t) * k) / count,
+        melt: k ? MELT : TURN,
         // The colours of the part, and in every second scene ones that are close to them.
         colors: (k % 2 && looks[(k + 1) / 2]) || looks[0],
       });
@@ -132,8 +134,13 @@ export function ambient(analysis, rig, parts, colours, players) {
 
   // Who begins differs per calm part; the tallest and the longest props are the first.
   const size = g => Math.max(...g.units.map(u => u.tall)) + 0.2 * g.count * Math.max(...g.units.map(u => u.wide)),
-    order = new Map([...rig.groups].sort((a, b) => size(b) - size(a)).map((g, k) => [g, k])),
-    others = rig.groups.length;
+    order = new Map(
+      rig.groups
+        .filter(g => !g.whole)
+        .sort((a, b) => size(b) - size(a))
+        .map((g, k) => [g, k]),
+    ),
+    others = order.size;
 
   return t => {
     const at = t / STEP,
@@ -145,7 +152,7 @@ export function ambient(analysis, rig, parts, colours, players) {
       s = Math.max(0, lastAt(scenes, t)),
       scene = scenes[s],
       old = scenes[s - 1] ?? scene,
-      ready = smooth((t - scene.t) / MELT),
+      ready = smooth((t - scene.t) / scene.melt),
       bands = [air.low(t), air.mid(t), air.high(t)],
       rings = [];
     for (let i = lastAt(air.events, t); i >= 0 && t - air.events[i].t < 3 * RING.long; i--) {
@@ -168,7 +175,8 @@ export function ambient(analysis, rig, parts, colours, players) {
     return {
       name: scene.move.name,
       colors: scene.colors,
-      of: g => much * smooth(joined - ((order.get(g) + 4 * c) % others)),
+      // The words are for the full parts.
+      of: g => (g.whole ? 0 : much * smooth(joined - ((order.get(g) + 4 * c) % others))),
       // band says which of the three sounds a prop follows.
       light(p, band) {
         const { shape } = scene.move,

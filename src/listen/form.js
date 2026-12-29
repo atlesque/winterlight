@@ -23,7 +23,8 @@ const db = power => 10 * Math.log10(power + SILENCE),
 function describe({ mel, notes }, edges) {
   const frames = mel.length / WIDE,
     rows = edges.slice(1).map((to, k) => {
-      const a = Math.min(frames - 1, Math.floor(edges[k] * RATE)),
+      // The first beat can be just before the first sample.
+      const a = clamp(Math.floor(edges[k] * RATE), 0, frames - 1),
         b = clamp(Math.floor(to * RATE), a + 1, frames),
         power = new Array(BANDS).fill(0);
       for (let f = a; f < b; f++)
@@ -61,6 +62,13 @@ export function sungCurve(voice) {
   const level = Float64Array.from(voice, db),
     top = percentile(level, 95);
   return level.map(v => clamp((v - top + 11) / 6));
+}
+// How loud the singing is, from 0 to 1: soft words count too, and loud ones stand out.
+export function singingCurve(voice) {
+  const level = Float64Array.from(voice, db),
+    top = percentile(level, 95);
+  // In music that nobody sings in, the last bits of other sounds aren't singing.
+  return level.map(v => (top > -20 ? clamp((v - top + 14) / 14) : 0));
 }
 
 // Cuts the bars where the parts on both sides are most alike within themselves. A part costs something, so small
@@ -101,13 +109,11 @@ function cuts(rows, bar) {
   return out;
 }
 
-// A part starts on the very beat on which the music changes, also when that is in the middle of a bar: where a few
-// seconds before and after a beat differ most, and a sudden change most of all. starts and edges are bars, and beats are
-// [{ t, n }]. Gives the moments.
+// How much the sound changes at a moment, between low and high: how much a few seconds before and after it differ, and
+// how sudden that is. reaches says how many seconds are compared, and how much that counts.
 const REACH = 3, // seconds before and after that are compared
-  FINE = 20, // times a second
-  DOWNBEAT = 1.7; // how much more likely a change is at the start of a bar
-function onTheBeat({ mel }, starts, edges, beats) {
+  FINE = 20; // times a second
+function changes({ mel }) {
   const step = RATE / FINE,
     n = Math.floor(mel.length / WIDE / step),
     rows = Array.from({ length: n }, (_, f) => {
@@ -130,13 +136,19 @@ function onTheBeat({ mel }, starts, edges, beats) {
         b = clamp(Math.round(to * FINE), a + 1, n);
       return Array.from(total[b], (v, g) => (v - total[a][g]) / (b - a));
     },
-    full = row => sum(row) / BANDS,
-    // How much changes at a moment, between low and high.
-    change = (t, low, high) => {
-      const sudden = full(between(t, t + 0.5)) - full(between(t - 0.5, t));
-      return apart(between(Math.max(low, t - REACH), t), between(t, Math.min(high, t + REACH))) + 6 * sudden ** 2;
-    },
-    strongest = (from, to, low, high) =>
+    full = row => sum(row) / BANDS;
+  return (t, low, high, reaches = { [REACH]: 1 }) => {
+    const sudden = full(between(t, t + 0.5)) - full(between(t - 0.5, t)),
+      near = reach => apart(between(Math.max(low, t - reach), t), between(t, Math.min(high, t + reach)));
+    return Object.entries(reaches).reduce((v, [reach, share]) => v + share * near(Number(reach)), 6 * sudden ** 2);
+  };
+}
+
+// A part starts on the very beat on which the music changes, also when that is in the middle of a bar. starts and edges
+// are bars, and beats are [{ t, n }]. Gives the moments.
+const DOWNBEAT = 1.7; // how much more likely a change is at the start of a bar
+function onTheBeat(change, starts, edges, beats) {
+  const strongest = (from, to, low, high) =>
       beats
         .filter(b => b.t >= from && b.t <= to)
         .map(b => ({ t: b.t, by: change(b.t, low, high) * (b.n === 1 ? DOWNBEAT : 1) }))
@@ -281,7 +293,7 @@ export function form(heard, beats, seconds) {
       const near = vectors.slice(k - (k % 2), k - (k % 2) + 2);
       return near[0].map((_, c) => average(near.map(r => r[c])));
     }),
-    moments = onTheBeat(heard, cuts(pairs, seconds / rows.length), edges, beats),
+    moments = onTheBeat(changes(heard), cuts(pairs, seconds / rows.length), edges, beats),
     parts = moments.map((from, i) => {
       const to = moments[i + 1] ?? seconds,
         bars = rows.map((_, k) => k).filter(k => edges[k] > from - 0.3 && edges[k + 1] < to + 0.3),
@@ -305,4 +317,28 @@ export function form(heard, beats, seconds) {
     });
   weigh(parts, sort(parts));
   return parts.map(({ from, to, kind, full, sung, level }) => ({ from, to, kind: kind.id, full, sung, level }));
+}
+
+// The count of the bars can be off by a beat or two, and then the look above picks the start of a bar over the beat on
+// which the music really changes, up to two bars late. This last look doesn't care about bars. It leaves the parts as
+// they are and only moves where they start, if another beat is clearly better. Lights that come late are worse than lights
+// that come early, so it takes more to move a start back.
+const BETTER = [1.15, 1.8];
+export function settle(heard, parts, beats, seconds) {
+  const change = changes(heard),
+    out = parts.map(p => ({ ...p }));
+  for (let i = 1; i < out.length; i++) {
+    const { from } = out[i],
+      low = out[i - 1].from,
+      high = parts[i + 1]?.from ?? seconds,
+      by = t => change(t, low, high, { 1: 0.4, 3: 1, 5: 0.8 }),
+      reach = Math.min(4.5, (from - low) / 2, (high - from) / 2),
+      best = beats
+        .filter(b => Math.abs(b.t - from) <= reach)
+        // Far away it is more likely to be something else.
+        .map(b => ({ t: b.t, by: by(b.t) * (1 - 0.06 * Math.abs(b.t - from)) }))
+        .reduce((a, b) => (b.by > a.by ? b : a), { by: 0 });
+    if (best.by > 0.4 && best.by > BETTER[best.t < from ? 0 : 1] * by(from)) out[i].from = out[i - 1].to = best.t;
+  }
+  return out;
 }

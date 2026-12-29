@@ -35,16 +35,17 @@ All three write the same file, so any mapping takes any of them.
 { format: "winterlight-analysis", version: 1, method, about, source: { title, start, sha256 },
   seconds, rate: 50, tempo,
   beats:    [[time, number in the bar, strength, 3 or 4 moments in it], …],
-  sections: [{ from, to, label, energy, level, sung }, …],      the same letter means the same kind of part
+  sections: [{ from, to, label, energy, level, sung, alone }, …],      the same letter means the same kind of part
   energy:   [0 to 100, …],                         loudness between the song's own quiet and loud
   race:     [0 to 100, …],                         how much the drums race
+  singing:  [0 to 100, …],                         how loud the singing is
   stops:    [[from, to], …],                       where the whole band holds still for a moment
   air:      { low, mid, high, soft: [0 to 100, …], events: [[time, strength, height], …] },
                                                    how the sound itself swells, and what stands out in it
   layers:   [{ role, name, weight, events: [[time, length, strength, height], …], curve: [0 to 100, …] }, …] }
 ```
 
-Roles: `pulse` (kick), `snap` (snare), `shimmer` (cymbals), `bass`, `chords`, `lead` (the tune) and `voice` (the singing). An analysis leaves out what it can't hear. Height is low to high pitch within the layer. Curves have `rate` points a second. Only `grid` gives a section its `level` (how big a moment it is, 1 for the chorus) and `sung` (how much of it has singing), and only `grid` has `race`, `stops` and `air`; a mapping does without them.
+Roles: `pulse` (kick), `snap` (snare), `shimmer` (cymbals), `bass`, `chords`, `lead` (the tune) and `voice` (the singing). An analysis leaves out what it can't hear. Height is low to high pitch within the layer. Curves have `rate` points a second. Only `grid` gives a section its `level` (how big a moment it is, 1 for the chorus) `sung` (how much of it has singing) and `alone` (a tune plays without a band), and only `grid` has `race`, `singing`, `stops` and `air`; a mapping does without them.
 
 ### The beat
 
@@ -64,7 +65,7 @@ If the network finds no beat at all, as in a drone, the bars are counted evenly,
 
 ### The singing
 
-`src/listen/singing.js` needs no separated instruments. A singer stands in the middle of a recording, so whatever is at its sides goes first. An instrument is a steady line in the spectrum and a drum fills all of it at once, and those go next. A syllable is where the rest gets louder all at once. Compared with the separated vocals of seven songs it says rightly whether somebody sings 83% of the time, and its loudness matches theirs with a correlation of 0.76.
+`src/listen/singing.js` needs no separated instruments. A singer stands in the middle of a recording, so whatever is at its sides goes first. An instrument is a steady line in the spectrum and a drum fills all of it at once, and those go next. A syllable is where the rest gets louder all at once. Compared with the separated vocals of seven songs it says rightly whether somebody sings 83% of the time, and its loudness matches theirs with a correlation of 0.76. `singing` in the file is that loudness over the last 14 dB below the loudest singing of the song.
 
 ### The parts of a song
 
@@ -72,7 +73,7 @@ Loudness can't tell a verse from a chorus: a record may be mastered so that both
 
 1. **Describe every bar**: how full each of 11 frequency bands is next to that band's own loud moments, how much singing there is, and which notes.
 2. **Cut** where the bars on both sides are most alike among themselves. A cut has a price, and parts of 4, 8 or 16 bars are cheaper than others.
-3. **Find the beat** on which the music really changes, up to two bars from the cut: where the seconds before and after differ most, and a sudden change counts most. Bars alone put a change up to 4 s off.
+3. **Find the beat** on which the music really changes, up to two bars from the cut: where the seconds before and after differ most, and a sudden change counts most. Bars alone put a change up to 4 s off. The first beat of a bar is preferred here, and the network sometimes counts bars a beat or two off. So at the end every part is looked at once more without the bars (`settle`), and moves by up to 4.5 s to the beat where clearly more changes. The first chorus of "Get Lucky" was 3 s late before that.
 4. **Group** parts that sound alike: the two kinds that are most alike join, again and again, until the rest differs too much. A second verse with one more guitar is still the verse. A song has seven letters at most, and a part under 10 seconds takes the letter that is nearest.
 5. **Find the chorus**: the fullest kind of part that comes back. The part before the chorus can be fuller still; then it always leads to the same other part, which hardly ever leads back and has more of the song.
 6. **Give every part a level** from 0 to 1 by how full it is between the song's calm parts and its chorus. What leads to a chorus gets 0.7 at most. If more than 60% of the song would be a chorus, its least full parts step back.
@@ -103,16 +104,17 @@ Loudness can't tell a verse from a chorus: a record may be mastered so that both
 
 `concert` (`src/autoseq/concert.js`) is what the song page uses. It came from watching whole songs with `blocks-clear`: the letters were always lit, the bass hardly showed, and a verse looked like the chorus. The props and the pace of the band members stay. What is new:
 
-- **The level of the part decides.** Below 0.3 only the outlines for the bass, the strips for the chords, the ground strip and the circles that sing play. More groups join one by one on the way up, and three colours at once are kept for a level of 0.8 and more. A part that leads to a chorus grows, everything goes dark for the last two beats, and the chorus starts at once.
+- **The level of the part decides.** Below 0.3 only the outlines for the bass, the strips for the chords, the ground strip and the circles that sing play. More groups join one by one on the way up, and three colours at once are kept for a level of 0.8 and more. A part that leads to a chorus grows, everything goes dark for the last two beats, and the chorus starts at once. Where somebody sings on into the chorus, or the music stays as loud, it is dark for less than a beat: two dark beats there look like a late change.
 - **The bass has its own light.** The outlines and the ground strip move with every low note and die away, and everything else swells with it once a beat.
-- **The words follow the singing.** They light up when somebody starts a line, get a push with every syllable, and go dark when nobody sings. In a chorus they stay on at a third of their light when nobody sings, and take turns for two bars in eight. The circles and the peace sign follow the syllables too, and the tune when nobody sings.
+- **Whoever sings follows the voice.** The circles and the peace sign, and the tree and the star too while somebody sings, go up and down with the loudness of the voice, get a push with every syllable and are dim between two words. They join already in a calm part as soon as somebody sings. The strips swell along a little. When nobody sings, these props follow the tune.
+- **The words are for the big parts.** HAPPY HOLIDAYS is dark until a part has a level of 0.8, such as a chorus, is there with its first beat and gone with its last. It shines with the voice, stays on at a third of its light when nobody sings, and its two words take turns for two bars in eight.
 - **A player that rests is dark**, and so is the whole house while the band holds still. Soft music has [light of its own](#soft-light).
 - **A new part is there at once**: within 0.12 s for a chorus and 0.4 s for any other.
 - **Every kind of part has its own colours** (`src/autoseq/palettes.js`). The biggest part has one of six sets of three: sunset (amber, pink, red), candy (magenta, sky blue, violet), aurora (mint, violet, aqua), frost (blue, violet, aqua), ruby (red, pink, purple) or ocean (aqua, blue, mint). The length of the song picks it, so songs differ and a song always gets the same one. The calm part that lasts longest is blue and aqua, unless the big part beside it already is. Each other letter gets the pair that differs most from the parts beside it: purple and pink, red and amber, green and teal, pink and red, teal and blue, amber and gold. Red never comes with green or yellow: that was the first set, and it wasn't liked. A part that comes back has its colours back. Every scene lays them on the props in another way: plain, prop by prop, in blocks that move along, or flowing over from one to the other.
 
 **Speed.** Light moves in steps, always in time with the beat. A step takes about 1.2 s in a calm part, 1 s in one that builds up and half a second in a full one: a beat, or half, two or four of them, so it doesn't matter how fast the song was counted. Where the drums race every step is a hit, two to four a beat, and many props go one place on with every hit of the bass drum. What makes it quick is light that travels; no prop flashes more than about four times a second, and the whole house never more than three.
 
-**Scenes.** A part has scenes of about 16 s when it is calm, 12 s when it builds up, 8 s when it is full and 6 s where the drums race, in whole bars. Every scene has other moves (`src/autoseq/moves.js`), and no prop makes one again within four scenes. In every second scene of a full part, and every fourth of another, the whole house moves as one picture. There are about 90 moves, and a song uses 50 to 80 of them:
+**Scenes.** A part has scenes of about 16 s when it is calm, 12 s when it builds up, 8 s when it is full and 6 s where the drums race, in whole bars. Every scene has other moves (`src/autoseq/moves.js`), and no prop makes one again within four scenes. In every second scene of a full part, and every fourth of another, the whole house moves as one picture. There are about 85 moves, and a song uses 50 to 80 of them:
 
 | Props                              | Moves                                                                                                                                                                                                      |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -123,19 +125,24 @@ Loudness can't tell a verse from a chorus: a record may be mastered so that both
 | Circles, peace sign, star          | With the tune, Sweeping round, Opening up, Two hands, Half and half, Drawn round, Filling up, Twinkling, Three turning lights                                                                               |
 | The whole house                    | Wave from left to right, Rings from the middle, Left answers right, Falling light, Curtain, Fireworks, Rising light, Searchlights, Patchwork, Slanting wave, High answers low, Big fan                       |
 | Where the drums race               | Racing with the drums, A piece or One for every kick, Kicks from the middle or both ends, Fast comet, Fast wave, Racing round, Dashes, Spinning, Strands race, Rings shoot up, Two fast hands                |
-| The words, in a calm part          | A word per line, Both words sing, Rolling letters, Letter by letter, From the middle                                                                                                                       |
-| The words, in a full part          | Colours move along, Colours run through, Whole words change, Every other letter, Colours from the middle                                                                                                   |
+| The words                          | Colours move along, Colours run through, Whole words change, Every other letter, Colours from the middle                                                                                                   |
 
-#### Soft light
+### A tune on its own
+
+Some songs open with nothing but a tune, such as a synthesizer that plays a game's theme before the drums come in. A calm part counts as that when it has fewer than 1.2 bass notes a second, little singing, and a tune more than 70% of the time (`alone`). There the whole house plays the tune (`src/autoseq/tune.js`), and the other players and the soft light step back. Every note lights one place as it starts and fades a little while it is held, and how high it is says where. The scenes take turns with four ways: low notes left and high notes right, high notes at the top, high notes at the sides, and every note its own props.
+
+A tune is mostly the highest voice, so of two pitches that are equally strong the higher one is taken, more so in such a part. In a chiptune with a jumping bass line under it, that brought the notes that are right from 60% to 90%; for the sung tunes of six other songs it made no difference.
+
+### Soft light
 
 A soft passage has no player to follow, so all props would be dark: in one ambient song the first 50 seconds. `src/autoseq/ambient.js` lights them from `air`. It takes over in calm parts of more than 8 s where the music is soft, where at most one prop has something to play, or when the calm lasts long.
 
 - **It builds up.** Three props begin, and every 5 seconds the next one joins.
 - **It follows the sound, not the beat.** Low sounds make the props of the bass and the low drum swell, high ones those of the snare and the cymbals, and the rest is for the others. A sound that stands out sends a ring of light over the house, at the height of its pitch.
-- **It keeps moving.** Every 20 seconds or so the next of nine moves melts in over 4 seconds: Northern lights, Candlelight, Slow tide, Stars, Drifting clouds, Breathing in turn, Snow, Moonlight and Slow waves. Every second scene has colours close to those of the part.
+- **It keeps moving.** Every 20 seconds or so the next of nine moves melts in over 4 seconds, or in about one at the start of a new part: Northern lights, Candlelight, Slow tide, Stars, Drifting clouds, Breathing in turn, Snow, Moonlight and Slow waves. Every second scene has colours close to those of the part.
 - **It makes room.** When players start one by one it fades in 14 seconds; when a full part starts it is gone at once. At the end of the song it fades out.
 
-A word is always lit as one.
+The words stay dark in it.
 
 `sequence.plan()` says which part, colours and moves every player has when. `src/autoseq/plan.js` packs it into 4 to 10 kB of text for the `.fseq`, and the song page shows it as a timeline.
 

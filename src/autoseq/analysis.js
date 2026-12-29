@@ -77,6 +77,8 @@ export function readAnalysis(data) {
     // How much the drums race, from 0 to 1, and where the whole band holds still for a moment.
     race: data.race ? curve(data.race) : () => 0,
     stops: (data.stops ?? []).map(([t, end]) => ({ t, end })),
+    // How loud the singing is, from 0 to 1.
+    singing: data.singing ? curve(data.singing) : null,
     // How the sound itself swells, for music without players.
     air: data.air && {
       ...Object.fromEntries(['low', 'mid', 'high', 'soft'].map(name => [name, curve(data.air[name])])),

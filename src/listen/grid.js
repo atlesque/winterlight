@@ -2,7 +2,7 @@ import { CURVE_RATE, clamp, level, mean, median, percentile, robust, toCurve } f
 import { AIR_RATE, air } from './air.js';
 import { SINGING_RATE } from './singing.js';
 import { RATE } from './spectra.js';
-import { form, sungCurve } from './form.js';
+import { form, settle, singingCurve, sungCurve } from './form.js';
 import { RACE_RATE, at, countOut, racing, restart, rises, slotsOf, stopsIn } from './rhythm.js';
 
 // Method "grid", the arranger: how the song is counted, which chords it has and what repeats.
@@ -32,14 +32,18 @@ function heights(pitches) {
 }
 
 // One pitch per half beat, the smoothest strong path through how strongly every pitch sounds; equal neighbours make
-// one note.
-function line({ data, count }, cells, long) {
+// one note. A tune is mostly the highest voice, and low notes borrow strength from what sounds above them, so higher
+// pitches can count for more: higher(t) is how much per octave.
+function line({ data, count }, cells, long, higher = () => 0) {
   const score = cells.map(t =>
       averages(data, count, t > 0 ? Math.floor(t * RATE) : 0, Math.floor(Math.max(0, t + long) * RATE) + 1),
     ),
     top = Math.max(...score.map(r => Math.max(...r))) + 1e-9,
     from = [];
-  for (const row of score) for (let p = 0; p < count; p++) row[p] /= top;
+  score.forEach((row, k) => {
+    const more = higher(cells[k]) / 12;
+    for (let p = 0; p < count; p++) row[p] *= (1 + more * p) / top;
+  });
   let best = [...score[0]];
   for (const row of score.slice(1)) {
     const back = row.map((_, p) => most(count, q => best[q] - 0.012 * Math.min(12, Math.abs(q - p))));
@@ -185,7 +189,7 @@ export function arrange({ counted, chords, drums, ringing, mel, bass, tune, note
     // The first look finds where bars really start: every part starts with a new one. The second look uses those.
     draft = form({ mel, voice, notes }, beats, seconds);
   restart(beats, draft, perBar);
-  const parts = form({ mel, voice, notes }, beats, seconds),
+  const parts = settle({ mel }, form({ mel, voice, notes }, beats, seconds), beats, seconds),
     partAt = t => parts.findLast(p => p.from <= t + 0.05) ?? parts[0];
   restart(beats, parts, perBar);
   const slots = slotsOf(beats, period, seconds),
@@ -260,7 +264,16 @@ export function arrange({ counted, chords, drums, ringing, mel, bass, tune, note
     weight: 0.8,
     ...lowEnd(mel, line(bass, halves, 2 * step), slots, seconds),
   });
-  const melody = line(tune, halves, 2 * step);
+  // A tune without a band: a calm part with hardly any low notes and nobody singing. Whatever plays there
+  // is the tune.
+  const count = (l, p) => l.events.filter(e => e.t >= p.from && e.t < p.to).length,
+    bare = new Set(
+      parts.filter(p => !still && p.level < 0.2 && p.sung < 0.5 && count(layers.at(-1), p) < 1.2 * (p.to - p.from)),
+    ),
+    melody = line(tune, halves, 2 * step, t => (bare.has(partAt(t)) ? 0.3 : 0.15)),
+    filled = p =>
+      sum(melody.filter(e => e.t >= p.from - 0.05 && e.t < p.to).map(e => Math.min(e.d, p.to - e.t))) / (p.to - p.from);
+  for (const p of parts) p.alone = bare.has(p) && filled(p) > 0.7;
   layers.push({ role: 'lead', name: 'Tune', weight: 0.8, events: melody, curve: envelope(melody, seconds, 0.5) });
   const sung = sungCurve(voice);
   layers.push({
@@ -299,9 +312,11 @@ export function arrange({ counted, chords, drums, ringing, mel, bass, tune, note
       energy: round(mean(energy, Math.floor(p.from * CURVE_RATE), Math.floor(p.to * CURVE_RATE)), 3),
       level: still ? 0 : round(p.level, 2),
       sung: round(p.sung, 2),
+      alone: p.alone,
     })),
     energy: curve(energy),
     stops: stopsIn(mel, frames).map(s => [round(s.from, 2), round(s.to, 2)]),
+    singing: curve(toCurve(singingCurve(voice), SINGING_RATE, seconds)),
     race: curve(toCurve(racing(rise, layers[0].events, frames), RACE_RATE, seconds)),
     air: {
       ...Object.fromEntries(

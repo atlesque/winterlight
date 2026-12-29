@@ -9,6 +9,7 @@ import { looks, swell } from '../src/autoseq/players.js';
 import { THREE, TWO, palettes } from '../src/autoseq/palettes.js';
 import { TOGETHER, movesFor } from '../src/autoseq/moves.js';
 import { SOFT } from '../src/autoseq/ambient.js';
+import { TUNES } from '../src/autoseq/tune.js';
 import { packPlan, readPlan } from '../src/autoseq/plan.js';
 import { fullness } from '../src/autoseq/stage.js';
 import { ROUND, SONG } from '../src/autoseq/round.js';
@@ -350,7 +351,7 @@ const PARTS = [
     ),
   };
 
-test('concert: a verse looks like its intro with the words on top, and the chorus is far fuller than both', () => {
+test('concert: a verse looks like its intro with singers on top, words are for the chorus, and the chorus is far fuller than both', () => {
   const s = makeSequence(WHOLE, 'concert'),
     rgb = new Float32Array(channels),
     words = [letters.slice(0, 5), letters.slice(5)],
@@ -388,14 +389,8 @@ test('concert: a verse looks like its intro with the words on top, and the choru
     `chorus ${chorus.light}, verse ${verse.light}, intro ${intro.light}`,
   );
   assert.ok(late.light > 1.2 * early.light && late.light < chorus.light, `${early.light}, ${late.light}`);
-  // Nobody sings: no words. In the verse a line has one of them or both, and in the chorus both are there most of the
-  // time.
-  for (const part of [intro, after]) assert.ok(part.shown.every(w => Math.max(...w) < 0.05));
-  assert.ok(verse.shown.filter(w => Math.max(...w) > 0.4).length > 0.3 * verse.shown.length);
-  assert.ok(
-    verse.shown.some(w => Math.max(...w) < 0.12),
-    'dark between two lines',
-  );
+  // The words are for the chorus only, however much somebody sings before it. There both are lit most of the time.
+  for (const part of [intro, verse, early, late, after]) assert.ok(part.shown.every(w => Math.max(...w) < 0.01));
   const both = chorus.shown.filter(w => Math.min(...w) > 0.3).length / chorus.shown.length;
   assert.ok(both > 0.6 && both < 0.95, `both words ${both} of the chorus`);
 });
@@ -525,7 +520,7 @@ test('concert: a new part is there within a third of a second, and a moment of s
     },
     at = (...times) => mean(times.map(house));
   // From the breath before the chorus to all of it, and out of it into the verse.
-  assert.ok(at(64.05, 64.1, 64.2) > 0.7 * at(65, 66, 67) && at(63.6, 63.8) < 0.3 * at(65, 66, 67));
+  assert.ok(at(64.05, 64.1, 64.2) > 0.7 * at(65, 66, 67) && at(63.85, 63.9) < 0.3 * at(65, 66, 67));
   assert.ok(at(96.4, 96.5) < 0.5 * at(93, 94, 95), `${at(96.4, 96.5)} after ${at(93, 94, 95)}`);
   assert.ok(at(78.3, 78.6, 78.9) < 0.1 * at(77, 77.5) && at(79.05, 79.1) > 0.5 * at(77, 77.5));
 });
@@ -590,6 +585,116 @@ test('concert: the lights keep changing their moves', () => {
     });
 });
 
+test('concert: whoever sings is bright on every syllable and dim between them, in a verse and in a chorus', () => {
+  // One syllable a second, half a second long.
+  const loud = t => (t >= 16 && t < 96 && t % 1 < 0.5 ? 1 : 0),
+    song = {
+      ...WHOLE,
+      singing: CURVE(loud),
+      layers: WHOLE.layers.map(l =>
+        l.role === 'voice'
+          ? {
+              ...l,
+              events: every(1)
+                .filter(loud)
+                .map(t => [t, 0.5, 0.8, 0.5]),
+              curve: CURVE(t => (t >= 16 && t < 96 ? 1 : 0)),
+            }
+          : l,
+      ),
+    },
+    s = makeSequence(song, 'concert'),
+    rgb = new Float32Array(channels),
+    roles = castRoles(readAnalysis(song), rig),
+    bright = (g, t) => {
+      s.pixels(t, rgb);
+      return mean(g.pixels.map(p => Math.max(...rgb.subarray(p.i * 3, p.i * 3 + 3))));
+    },
+    at = (g, from, offset) => mean(Array.from({ length: 12 }, (_, k) => bright(g, from + k + offset))),
+    singers = rig.groups.filter(g => !g.whole && ['voice', 'lead'].includes(roles.get(g)));
+  assert.ok(singers.length > 1);
+  for (const g of singers)
+    assert.ok(at(g, 70, 0.12) > 1.6 * at(g, 70, 0.9), `${g.title}: ${at(g, 70, 0.12)}, ${at(g, 70, 0.9)}`);
+  const first = singers.find(g => at(g, 20, 0.12) > 0.1);
+  assert.ok(first && at(first, 20, 0.12) > 1.6 * at(first, 20, 0.9), 'also in the verse');
+});
+
+test('concert: the house goes dark for two beats before a chorus, but not where the song goes straight on into it', () => {
+  const ends = { ...WHOLE.layers.find(l => l.role === 'voice') },
+    // Nobody sings in the last bar before the chorus, and the band gets quieter.
+    pause = {
+      ...WHOLE,
+      energy: CURVE(t => (t >= 62.8 && t < 64 ? 0.3 : 0.8)),
+      layers: WHOLE.layers.map(l =>
+        l.role === 'voice'
+          ? {
+              ...ends,
+              events: ends.events.filter(([t]) => t < 61 || t >= 64),
+              curve: CURVE(t => (t >= 61 && t < 64 ? 0 : sings(t))),
+            }
+          : l,
+      ),
+    },
+    rgb = new Float32Array(channels),
+    house = (data, ...times) => {
+      const s = makeSequence(data, 'concert');
+      return mean(
+        times.map(t => {
+          s.pixels(t, rgb);
+          return mean([...rgb].map(v => v ** 2.2));
+        }),
+      );
+    };
+  assert.ok(house(pause, 63.5, 63.6) < 0.2 * house(pause, 62.5, 62.6), 'dark in a pause');
+  assert.ok(house(WHOLE, 63.5, 63.6) > 0.7 * house(WHOLE, 62.5, 62.6), 'the singing leads into the chorus');
+});
+
+test('concert: a tune without a band is played by the whole house, note by note', () => {
+  // For 24 seconds only a tune, two notes a second up and down, and then the song as it was.
+  const UNTIL = 24,
+    tune = every(0.5).map((t, k) => [t, 0.5, 0.9, [0, 2, 4, 6, 5, 3, 1][k % 7] / 6]),
+    song = {
+      ...WHOLE,
+      sections: [{ from: 0, to: UNTIL, label: 'A', energy: 0.4, level: 0, alone: true }, ...PARTS.slice(1)].map(
+        (p, i) => (i === 1 ? { ...p, from: UNTIL, label: 'D' } : p),
+      ),
+      layers: [
+        ...WHOLE.layers.map(l => ({ ...l, events: l.events.filter(([t]) => t >= UNTIL) })),
+        { role: 'lead', name: 'Tune', weight: 1, events: tune, curve: CURVE(() => 0.6) },
+      ],
+    },
+    s = makeSequence(song, 'concert'),
+    rgb = new Float32Array(channels),
+    pixels = rig.pixels.filter(p => !p.group.whole),
+    look = t => {
+      s.pixels(t, rgb);
+      return pixels.map(p => Math.max(...rgb.subarray(p.i * 3, p.i * 3 + 3)) ** 2.2);
+    },
+    differ = (a, b) => mean(a.map((v, i) => Math.abs(v - b[i])));
+  // The light changes with every note, and hardly in the middle of one.
+  for (let t = 2; t < UNTIL - 1; t += 0.5) {
+    const note = differ(look(t - 0.06), look(t + 0.06)),
+      held = differ(look(t + 0.3), look(t + 0.42));
+    assert.ok(note > 2.5 * held && note > 0.02, `note at ${t} s: ${note}, ${held}`);
+  }
+  // In the first scene a higher note is further to the right.
+  const middle = t => {
+      const light = look(t);
+      return light.reduce((v, x, i) => v + x * pixels[i].u, 0) / light.reduce((v, x) => v + x, 0);
+    },
+    places = tune.slice(1, 15).map(([t, , , h]) => ({ h, u: middle(t + 0.15) }));
+  for (const a of places) for (const b of places) if (a.h > b.h + 0.3) assert.ok(a.u > b.u, JSON.stringify([a, b]));
+  // The words stay dark, and the timeline names the moves.
+  assert.ok(letters.every(u => u.pixels.every(p => Math.max(...rgb.subarray(p.i * 3, p.i * 3 + 3)) < 0.01)));
+  const names = new Set(TUNES.map(m => m.name)),
+    { players } = s.plan();
+  players.forEach(({ name, spans }, k) => {
+    const early = spans.filter(p => p.from < UNTIL - 1);
+    assert.ok(rig.groups[k].whole ? !early.length : early.length && early.every(p => names.has(p.move)), name);
+  });
+  assert.ok(!players.some(p => p.spans.some(q => q.from > UNTIL && names.has(q.move))));
+});
+
 test('concert: soft music without players gets slow light of its own', () => {
   // 40 seconds in which nobody plays, then the part that leads to the chorus, and the chorus.
   const FROM = 40,
@@ -638,18 +743,17 @@ test('concert: soft music without players gets slow light of its own', () => {
   assert.ok(opening.least > 0.004 && chorus.mean > 2.5 * opening.mean, `${JSON.stringify(opening)}, ${chorus.mean}`);
   // One prop after the other joins.
   assert.ok(lit(3) >= 2 && lit(3) < 0.5 * rig.groups.length && lit(37) > 1.5 * lit(3), `${lit(3)} to ${lit(37)}`);
-  // Nothing in it is quick, and a word is lit as one.
-  const words = [letters.slice(0, 5), letters.slice(5)];
+  // Nothing in it is quick, and the words stay dark.
   let last = null;
   for (let t = 1; t < 38; t += 0.1) {
     s.pixels(t, rgb);
     const now = rig.groups.map(g => mean(g.pixels.map(level)));
     if (last) now.forEach((v, k) => assert.ok(Math.abs(v - last[k]) < 0.14, `${rig.groups[k].title} at ${t} s`));
     last = now;
-    for (const w of words) {
-      const all = w.map(u => mean(u.pixels.map(level)));
-      assert.ok(Math.max(...all) - Math.min(...all) < 0.02, `a word at ${t} s`);
-    }
+    assert.ok(
+      letters.every(u => u.pixels.every(p => level(p) < 0.01)),
+      `the words at ${t} s`,
+    );
   }
   // Where everybody plays nothing changes.
   for (let t = 66; t < 94; t += 1.7) {
@@ -702,9 +806,9 @@ test('concert: the plan says what the lights do, also after a trip through a fil
       );
     });
   });
-  // Nobody sings in the intro, so the words have nothing there.
+  // The words only have something to do in the chorus.
   const words = plan.players[rig.groups.findIndex(g => g.whole)];
-  assert.ok(words.spans.every(p => p.from >= 15.5 && p.to <= 97) && words.spans.length > 4);
+  assert.ok(words.spans.every(p => p.from >= 63.5 && p.to <= 96.5) && words.spans.length > 1);
 
   const back = readPlan(packPlan(plan)),
     near = (a, b) => a.length === b.length && a.every((v, k) => v.every((x, c) => Math.abs(x - b[k][c]) < 0.003));
