@@ -28,7 +28,7 @@ const state = reactive({
   title: '', // of the song that is being made or was made last
   share: 0,
   sent: '', // '', stored, queued
-  autoplay: true,
+  autoplay: false,
   over: false,
   problem: '',
   sceneError: '',

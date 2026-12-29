@@ -1,8 +1,8 @@
 # The song page: a guest's song on the house in about a minute
 
-`http://fpp.local/winterlight/`, on the home network only. Drop in a song (MP3, M4A, WAV, MP4) and the browser listens to it, makes the light sequence and plays both on the 3D house. The page then puts the song and its sequence on the Falcon Player, at the end of the queue. The queue starts after the sequence that is playing now; after the last song the playlist goes on.
+`http://fpp.local/winterlight/`, on the home network only. Drop in a song (MP3, M4A, WAV, MP4) and the browser listens to it, makes the light sequence and plays both on the 3D house. The page then puts the song and its sequence on the Falcon Player. A tap on "Play on the house" adds it to the end of the queue. The queue starts after the sequence that is playing now; after the last song the playlist goes on.
 
-- **Play on the house when ready** off: the song goes to the Pi, but only plays after a tap on "Play on the house".
+- **Play on the house when ready**: switch it on to put new songs in the queue by themselves. It is off each time the page opens.
 - **Queue**: what plays and what waits. It is on the Pi, so the songs also play with the page closed. The cross takes a song that waits out of the queue.
 - **Songs**: every song made before. Tap it to watch it on the 3D house; the house button puts it in the queue again. The bin deletes it from the Pi: the sequence, the music and the playlist, after a yes. It says so when the song is playing or one of your own playlists uses it.
 - **Timeline**: what the lights do in the song on the 3D house. The first row has the parts: the same letter sounds alike and has the same colours and moves, and a higher part has more props. Then a row per player, with the instrument it follows, its colours and the name of its move. Click to go there. A song made before the timeline existed has none; drop it in again to get one.
