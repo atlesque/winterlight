@@ -438,6 +438,45 @@ test('concert: a part that comes back has its colours back, and parts beside eac
   );
 });
 
+test('concert: red never comes with green or yellow, and songs get different colours', () => {
+  const hue = ([r, g, b]) => {
+    const most = Math.max(r, g, b),
+      size = most - Math.min(r, g, b),
+      h = most === r ? (g - b) / size : most === g ? 2 + (b - r) / size : 4 + (r - g) / size;
+    return (60 * h + 360) % 360;
+  };
+  for (const { name, colors } of [...TWO, ...THREE]) {
+    const hues = colors.map(hue),
+      some = (from, to) => hues.some(h => h >= from && h < to);
+    // Between 35 and 95 degrees it is yellow, from there to 165 green.
+    if (some(0, 20) || some(345, 360)) assert.ok(!some(35, 165), `${name}: ${hues.map(Math.round)}`);
+    if (some(95, 165)) assert.ok(!some(20, 95), `${name}: ${hues.map(Math.round)}`);
+    // Two of them side by side don't add up to white.
+    for (const a of colors)
+      for (const b of colors) {
+        const sum = a.map((v, k) => v ** 2.2 + b[k] ** 2.2);
+        assert.ok(Math.min(...sum) < 0.3 * Math.max(...sum), `${name}: ${sum}`);
+      }
+  }
+  const song = seconds =>
+      palettes(
+        [
+          { label: 'A', x: 0, t: 0, end: 60 },
+          { label: 'B', x: 1, t: 60, end: seconds },
+        ],
+        0.8,
+      ),
+    songs = Array.from({ length: 60 }, (_, k) => song(180 + 3.7 * k)),
+    big = songs.map(s => s.get('B').name);
+  assert.equal(new Set(big).size, THREE.length);
+  for (const { name } of THREE) assert.ok(big.filter(n => n === name).length < 0.35 * big.length, name);
+  assert.deepEqual(song(200).get('B'), song(200).get('B'));
+  // The calm part is blue, and something else beside a blue chorus.
+  songs.forEach((s, k) =>
+    assert.equal(s.get('A').name === 'Ice', !['Aurora', 'Frost', 'Ocean'].includes(big[k]), big[k]),
+  );
+});
+
 test('concert: every move stays between dark and full, and moves', () => {
   const plays = castRoles(readAnalysis(WHOLE), rig),
     line = Array.from({ length: 9 }, (_, i) => ({ t: i, tier: 1, v: 1, h: (i % 3) / 2, i })),
@@ -496,7 +535,8 @@ test('concert: the words follow every syllable of a chorus, and step back when n
     rgb = new Float32Array(channels),
     words = t => {
       s.pixels(t, rgb);
-      return mean(letters.flatMap(u => u.pixels.map(p => Math.max(...rgb.subarray(p.i * 3, p.i * 3 + 3)))));
+      // As bright as it looks, whatever its colour is.
+      return mean(letters.flatMap(u => u.pixels.map(p => looks([...rgb.subarray(p.i * 3, p.i * 3 + 3)]) ** (1 / 2.2))));
     },
     from = (a, b, offset) => mean(every(0.5).flatMap(t => (t >= a && t < b ? [words(t + offset)] : [])));
   assert.ok(from(72.5, 76, 0.02) > 1.15 * from(72.5, 76, -0.1), `${from(72.5, 76, 0.02)}, ${from(72.5, 76, -0.1)}`);
