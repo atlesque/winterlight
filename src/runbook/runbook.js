@@ -1730,23 +1730,29 @@ export const CHAPTERS = [
         tip: 'One print of each is enough: the first circle and the first cane are the masters for the rest. Print them on A4 at home (the cutting guide has tiled versions) or as one sheet at a copy shop (the circle needs A0). Lay them with the flutes running vertically, so rain drains out and the props stay stiff.',
       },
       {
-        id: 'build-wreaths',
-        text: 'Cut and drill the two Christmas circles',
-        link: CUT_LINK('wreath'),
-        tip: `On a scrap board: drill the ${coro('wreath').holes} holes with the 12 mm step drill through the template marks while the piece is still in the sheet, cut the ${coro('wreath').openings} openings inside, then the outer edge. Straight edges with the FatMax and a fresh trapezoid blade along a steel ruler, in two or three light passes across the flutes; curves in short cuts. Use the first circle as the tracing master and drill guide for the second.`,
+        id: 'build-cut',
+        text: `Cut out the coro props: the two Christmas circles, the peace sign, the ${g.canes.props.length} candy canes and the tree star`,
+        link: CUT_LINK(),
+        tip: 'All cut on 29 Dec. Straight edges with the FatMax and a fresh trapezoid blade along a steel ruler, curves in short cuts. Left: drilling the pixel holes, then pushing in the pixels.',
       },
-      { id: 'build-peace', text: 'Cut and drill the peace sign', link: CUT_LINK('peace') },
+      {
+        id: 'build-wreaths',
+        text: 'Drill the pixel holes in the two Christmas circles',
+        link: CUT_LINK('wreath'),
+        tip: `On a scrap board: drill the ${coro('wreath').holes} holes with the 12 mm step drill through the template marks. Use the first circle as the drill guide for the second.`,
+      },
+      { id: 'build-peace', text: 'Drill the pixel holes in the peace sign', link: CUT_LINK('peace') },
       {
         id: 'build-canes',
-        text: `Cut and drill the ${g.canes.props.length} candy canes`,
+        text: `Drill the pixel holes in the ${g.canes.props.length} candy canes`,
         link: CUT_LINK('cane'),
-        tip: 'Cut the first from the template and trace the rest from it, drilling through its holes: face down for canes 3, 5 and 7, face up for canes 2, 4, 6 and 8, whose hooks point the other way. The marker lines then end up on the back.',
+        tip: 'Drill the first through its template marks, then use it as the drill guide for the rest: face down on canes 3, 5 and 7, face up on canes 2, 4, 6 and 8, whose hooks point the other way.',
       },
       {
         id: 'build-star',
-        text: 'Cut and drill the tree star',
+        text: 'Drill the tree star',
         links: [CUT_LINK('star'), PRINT_LINK('tree')],
-        tip: "One star from the template: cut the outer and inner edges of the grey band, drill the 30 pixel holes with the 12 mm step drill, then two 5 mm holes just above the bottom notch to tie it into the star holder's slot.",
+        tip: "Drill the 30 pixel holes with the 12 mm step drill, then two 5 mm holes just above the bottom notch to tie it into the star holder's slot.",
       },
       {
         id: 'build-letters',
@@ -1909,7 +1915,8 @@ export const CHAPTERS = [
 ];
 // Work already done, outside the orders: these start ticked too. The strings were
 // counted and tape-labelled out of their bags on 18 and 19 Dec (bench test page).
-const DONE = ['count-pixels'];
+// The coro props were cut out from their templates on 29 Dec; drilling is still to do.
+const DONE = ['count-pixels', 'build-templates', 'build-cut'];
 // Every to-do id, in order.
 export const STEP_IDS = CHAPTERS.flatMap(c => c.steps.map(s => s.id));
 // To-dos that start ticked: every order already placed, every delivery
