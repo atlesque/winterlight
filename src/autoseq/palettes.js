@@ -50,6 +50,9 @@ export const related = colors =>
     .slice(0, 2)
     .map(p => p.colors);
 
+// A number of the song's own, from its length: whatever is picked with it differs per song and stays the same for one.
+export const seedOf = parts => Math.round(10 * (parts.at(-1)?.end ?? 0));
+
 // Gives every label its colours. parts: [{ label, x, t, end }], with x from 0 to 1 how big a moment it is. The length of
 // the song picks the three colours of its biggest part, so every song has its own and keeps them. The calm part that
 // lasts longest is blue, unless the big one beside it already is. Then each next one gets the colours that differ most
@@ -78,7 +81,7 @@ export function palettes(parts, showtime) {
       });
     },
     all = [...kinds.values()],
-    mine = Math.floor(hash(Math.round(10 * (parts.at(-1)?.end ?? 0)), 1, 482) * THREE.length);
+    mine = Math.floor(hash(seedOf(parts), 1, 482) * THREE.length);
   give(
     all.filter(k => k.top >= showtime).sort((a, b) => b.time * b.top - a.time * a.top),
     [...THREE.slice(mine), ...THREE.slice(0, mine)],

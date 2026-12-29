@@ -2,7 +2,8 @@ import { hash, noise } from '../sequences/field.js';
 import { clamp, smooth, mix } from './light.js';
 import { lastAt } from './analysis.js';
 import { cross } from './players.js';
-import { related } from './palettes.js';
+import { related, seedOf } from './palettes.js';
+import { mixed } from './moves.js';
 
 // Soft light for music that has no player to follow: no beat, no bass, no tune, as in the opening of an ambient piece.
 // Instead of a dark house, the light drifts slowly through a few props, a new prop every few seconds, and it swells
@@ -58,6 +59,43 @@ export const SOFT = [
     return smooth(1.15 - Math.hypot(p.u - u, (p.v - v) * 0.8) / 0.4);
   }),
   soft('Slow waves', 0.8, (p, t) => wave(p.u * 1.2 + p.v * 0.4 - t / 9) ** 1.5),
+  soft('Embers', 0.97, (p, t) => {
+    const column = Math.floor(p.u * 30),
+      at = part(p.v * 1.2 - t * (0.08 + 0.05 * hash(column, 1, 541)) + hash(column, 2, 541));
+    return (
+      smooth(1.1 - Math.abs(at - 0.5) / 0.32) * (0.6 + 0.4 * noise(p.k * 0.7, p.unit.k * 3.1, t * 0.7, FAR, FAR, 542))
+    );
+  }),
+  soft('Two moons', 0.97, (p, t) => {
+    const moon = (side, k) =>
+      smooth(
+        1.15 -
+          Math.hypot(p.u - 0.5 - side * 0.42 * Math.cos(t * 0.17), (p.v - 0.5 - 0.35 * Math.sin(t * 0.11 + k)) * 0.8) /
+            0.32,
+      );
+    return Math.max(moon(1, 0), moon(-1, 2));
+  }),
+  soft('Mist over the ground', 0.71, (p, t) => {
+    const top = 0.25 + 0.5 * noise(p.u * 2 - t * 0.07, 0, t * 0.08, FAR, FAR, 551);
+    return (
+      smooth((top - p.v) / 0.35 + 0.5) * (0.55 + 0.45 * noise(p.u * 5 - t * 0.12, p.v * 3, t * 0.1, FAR, FAR, 552))
+    );
+  }),
+  soft('Sunrise', 0.69, (p, t) =>
+    smooth((0.15 + 1.05 * wave(t / 26) - Math.hypot((p.u - 0.6) * 0.8, p.v + 0.1)) / 0.4 + 0.5),
+  ),
+  soft('Fireflies', 1.2, (p, t) => {
+    const near = smooth(noise(p.u * 3 + t * 0.06, p.v * 2, t * 0.09, FAR, FAR, 561) * 3 - 0.9);
+    return p.r3 < 0.4 ? near * wave(t / (3 + 3 * p.r1) + p.r2) ** 2 : 0.1;
+  }),
+  soft('Lanterns', 0.85, (p, t) => wave(t / 11 + hash(p.group.index, p.unit.k, 571)) ** 2),
+  soft('Ripples on water', 0.8, (p, t) => wave(Math.hypot(p.u - 0.5, (p.v - 0.15) * 0.8) * 2.2 - t / 8) ** 1.5),
+  soft(
+    'Slow spiral',
+    0.8,
+    (p, t) =>
+      wave(Math.atan2(p.v - 0.45, p.u - 0.55) / TAU + Math.hypot(p.u - 0.55, (p.v - 0.45) * 0.8) * 0.8 - t / 14) ** 1.5,
+  ),
 ];
 
 const SCENE = 20, // seconds a scene lasts, about
@@ -125,11 +163,12 @@ export function ambient(analysis, rig, parts, colours, players) {
       });
   }
   // A new part of a few seconds doesn't change the scene.
+  const moves = mixed(SOFT, seedOf(parts));
   let move = -1;
   scenes.forEach((s, k) => {
     const until = scenes[k + 1]?.t ?? analysis.seconds;
     if (k === 0 || until - s.t > LONG) move++;
-    s.move = SOFT[Math.max(0, move) % SOFT.length];
+    s.move = moves[Math.max(0, move) % moves.length];
   });
 
   // Who begins differs per calm part; the tallest and the longest props are the first.

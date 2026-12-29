@@ -319,13 +319,47 @@ export function form(heard, beats, seconds) {
   return parts.map(({ from, to, kind, full, sung, level }) => ({ from, to, kind: kind.id, full, sung, level }));
 }
 
+// How much louder than anything in the seconds before it the sound gets at a moment: { low, all } in dB, for the bass and
+// the bass drum, and for everything.
+const DROP = { low: 6, all: 4 }, // dB from which it is the moment everybody waits for
+  CLEARER = 4, // dB, both together, by which it has to beat the part's own start
+  AWAIT = 3, // seconds before it
+  BIG = 0.6; // the level from which a part can start with one
+function arrivals({ mel }) {
+  const frames = mel.length / WIDE,
+    loudness = to => {
+      const total = new Float64Array(frames + 1);
+      for (let f = 0; f < frames; f++) {
+        let v = 0;
+        for (let m = 0; m < to; m++) v += mel[f * WIDE + m];
+        total[f + 1] = total[f] + v;
+      }
+      return t => {
+        const a = clamp(Math.round(t * RATE), 0, frames - 1),
+          b = clamp(Math.round((t + 0.4) * RATE), a + 1, frames);
+        return db((total[b] - total[a]) / (b - a));
+      };
+    },
+    louder = heard => t => {
+      let before = db(0);
+      for (let q = Math.max(0, t - AWAIT); q < t - 0.44; q += 0.05) before = Math.max(before, heard(q));
+      return heard(t - 0.03) - before;
+    },
+    low = louder(loudness(EDGES[2])),
+    all = louder(loudness(WIDE));
+  return t => ({ low: low(t), all: all(t) });
+}
+
 // The count of the bars can be off by a beat or two, and then the look above picks the start of a bar over the beat on
 // which the music really changes, up to two bars late. This last look doesn't care about bars. It leaves the parts as
 // they are and only moves where they start, if another beat is clearly better. Lights that come late are worse than lights
 // that come early, so it takes more to move a start back.
+// When a bigger part begins with the bass and the bass drum coming back after a breath, that beat is its start. The seconds
+// before and after such a moment hardly differ from those of the next beats, so it is looked for on its own.
 const BETTER = [1.15, 1.8];
 export function settle(heard, parts, beats, seconds) {
   const change = changes(heard),
+    arrival = arrivals(heard),
     out = parts.map(p => ({ ...p }));
   for (let i = 1; i < out.length; i++) {
     const { from } = out[i],
@@ -333,12 +367,19 @@ export function settle(heard, parts, beats, seconds) {
       high = parts[i + 1]?.from ?? seconds,
       by = t => change(t, low, high, { 1: 0.4, 3: 1, 5: 0.8 }),
       reach = Math.min(4.5, (from - low) / 2, (high - from) / 2),
-      best = beats
-        .filter(b => Math.abs(b.t - from) <= reach)
+      near = beats.filter(b => Math.abs(b.t - from) <= reach),
+      best = near
         // Far away it is more likely to be something else.
         .map(b => ({ t: b.t, by: by(b.t) * (1 - 0.06 * Math.abs(b.t - from)) }))
-        .reduce((a, b) => (b.by > a.by ? b : a), { by: 0 });
-    if (best.by > 0.4 && best.by > BETTER[best.t < from ? 0 : 1] * by(from)) out[i].from = out[i - 1].to = best.t;
+        .reduce((a, b) => (b.by > a.by ? b : a), { by: 0 }),
+      isDrop = d => d.low >= DROP.low && d.all >= DROP.all,
+      own = { t: from, ...arrival(from) },
+      drop = near
+        .map(b => ({ t: b.t, ...arrival(b.t) }))
+        .filter(d => isDrop(d) && d.low + d.all > own.low + own.all + CLEARER)
+        .reduce((a, b) => (b.low + b.all > a.low + a.all ? b : a), own);
+    if (out[i].level >= BIG && out[i].level > out[i - 1].level && isDrop(drop)) out[i].from = out[i - 1].to = drop.t;
+    else if (best.by > 0.4 && best.by > BETTER[best.t < from ? 0 : 1] * by(from)) out[i].from = out[i - 1].to = best.t;
   }
   return out;
 }

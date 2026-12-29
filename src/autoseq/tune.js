@@ -1,17 +1,48 @@
 import { clamp, smooth } from './light.js';
 import { lastAt } from './analysis.js';
 import { cross, even } from './players.js';
+import { mixed } from './moves.js';
+import { seedOf } from './palettes.js';
 
 // A tune without a band around it, such as a synthesizer that opens a song (docs/auto-sequences.md, "A tune on its own").
 // The whole house plays it: every note lights one place, and how high the note is says where.
 
-// where(p, order) is how high a note a pixel stands for, from 0 to 1, and wide how much of the scale it takes part in.
+// How much of a note a pixel gets, from 0 to 1. The note is { h, i, age }: how high it is, from 0 to 1, its number, and
+// the seconds since it began. order numbers the units of all props.
+const near = (at, h, wide) => {
+    const off = Math.abs(at - h) / wide;
+    return off < 1 ? 1 - off * off : 0;
+  },
+  upTo = (at, h) => smooth((h - at) / 0.08 + 0.5),
+  // A place along every prop: from piece to piece, or up a single one.
+  along = p => (p.group.count > 2 ? p.unit.at : p.unit.tall > 0.1 ? p.up : p.s);
 export const TUNES = [
-  { name: 'Low notes left, high notes right', wide: 0.17, where: p => p.u },
-  { name: 'High notes at the top', wide: 0.2, where: p => p.v },
-  { name: 'High notes at the sides', wide: 0.2, where: p => Math.abs(p.u - 0.5) * 2 },
+  { name: 'Low notes left, high notes right', light: (p, { h }) => near(p.u, h, 0.17) },
+  { name: 'High notes at the top', light: (p, { h }) => near(p.v, h, 0.2) },
+  { name: 'High notes at the sides', light: (p, { h }) => near(Math.abs(p.u - 0.5) * 2, h, 0.2) },
   // Whole props, seven notes to a scale and then the first ones again.
-  { name: 'Every note its own props', wide: 0.25, where: (p, order) => ((order.get(p.unit) * 3) % 7) / 6 },
+  { name: 'Every note its own props', light: (p, { h }, order) => near(((order.get(p.unit) * 3) % 7) / 6, h, 0.25) },
+  { name: 'Low notes right, high notes left', light: (p, { h }) => near(1 - p.u, h, 0.17) },
+  { name: 'High notes in the middle', light: (p, { h }) => near(1 - Math.abs(p.u - 0.5) * 2, h, 0.2) },
+  { name: 'From corner to corner', light: (p, { h }) => near((0.6 * p.u + 0.4 * p.v - 0.24) * 1.6, h, 0.2) },
+  { name: 'Filled as high as the note', light: (p, { h }) => 0.65 * upTo(p.v, h) },
+  { name: 'Filled from the left', light: (p, { h }) => 0.75 * upTo(p.u, h) },
+  {
+    name: 'Rings from every note',
+    light(p, { h, age }) {
+      const far = Math.hypot(p.u - h, (p.v - 0.45) * 0.7);
+      return Math.max(near(far, 0, 0.14), 0.6 * near(far, 0.1 + age * 0.9, 0.14) * smooth(1.3 - age));
+    },
+  },
+  { name: 'The scale on every prop', light: (p, { h }) => near(along(p), h, 0.24) },
+  {
+    name: 'Prop after prop',
+    light: (p, { i }) => (p.group.index % 4 === i % 4 ? 0.9 : 0),
+  },
+  {
+    name: 'Left and right in turn',
+    light: (p, { h, i }) => ((p.u > 0.55 ? 1 : 0) === i % 2 ? near(p.v, h, 0.45) : 0),
+  },
 ];
 const EARLY = 0.03, // it takes a light that long to come up
   FALL = 0.45, // seconds in which a note that is held gets softer
@@ -32,6 +63,7 @@ export function tunes(analysis, rig, parts, scenes) {
     if (runs.at(-1)?.end === p.t) runs.at(-1).end = end;
     else runs.push({ t: p.t, end });
   }
+  const moves = mixed(TUNES, seedOf(parts), 1);
   let nth = 0;
   for (const r of runs) {
     const events = lead.events.filter(e => e.t >= r.t - 0.05 && e.t < r.end - 0.1),
@@ -39,6 +71,7 @@ export function tunes(analysis, rig, parts, scenes) {
       low = heights[Math.floor(0.08 * heights.length)] ?? 0,
       high = heights.at(-1) ?? 1;
     r.notes = events.map((e, k) => ({
+      i: k,
       t: e.t - EARLY,
       until: Math.min(e.t + e.d, events[k + 1]?.t ?? r.end) - EARLY,
       v: 0.75 + 0.25 * e.v,
@@ -69,19 +102,24 @@ export function tunes(analysis, rig, parts, scenes) {
       if (left < 0.01) continue;
       // A note stays where it began, also when the next scene starts.
       const { move, colors } = sceneAt(n.t);
-      lit.push({ ...TUNES[move % TUNES.length], h: n.h, left, color: even(cross(colors[0], colors[1], n.h)) });
+      lit.push({
+        ...n,
+        age: t - n.t,
+        move: moves[move % moves.length],
+        left,
+        color: even(cross(colors[0], colors[1], n.h)),
+      });
     }
     return {
       share,
-      name: TUNES[now.move % TUNES.length].name,
+      name: moves[now.move % moves.length].name,
       colors: now.colors.slice(0, 2),
       light(p) {
         let level = REST,
           color = null,
           most = 0;
         for (const n of lit) {
-          const off = Math.abs(n.where(p, order) - n.h) / n.wide,
-            v = off < 1 ? n.left * (1 - off * off) : 0;
+          const v = n.left * n.move.light(p, n, order);
           level = Math.max(level, REST + (1 - REST) * v);
           if (v > most) [most, color] = [v, n.color];
         }
