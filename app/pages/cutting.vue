@@ -221,20 +221,19 @@ usePageMeta({ path: '/cutting.html', title: TITLE, description: DESCRIPTION, bod
       <section class="block">
         <h2>Layout on the sheets</h2>
         <p class="lead">
-          Lay every template so the prop's up-down runs along the flutes: rain drains out of the channels, and the canes
-          and the star are stiff where it counts. With the flutes along the {{ cm(SHEET.h) }} cm side, everything fits
-          on {{ sheetsUsed }} sheets: the circles sit diagonally, and pieces stand upside down or mirrored where that
-          lets them nest into each other's gaps. That keeps the flutes right, and leaves one clean
-          {{ cm(CORO_SHEETS.at(-1).offcut) }} × {{ cm(SHEET.h) }} cm offcut on the last sheet. If your flutes run along
-          the {{ cm(SHEET.w) }} cm side instead, this plan doesn't fit as drawn: stand each prop along the flutes, nest
-          the canes in the gaps, and use a third sheet rather than squeeze.
+          Stand each sheet upright with the flutes running top to bottom along the {{ cm(SHEET.h) }} cm side, and lay
+          every template so the prop's up-down runs along them: the canes run along the flutes, rain drains out of the
+          channels, and the canes and the star are stiff where it counts. That way everything fits on
+          {{ sheetsUsed }} sheets: the circles sit diagonally, and pieces stand upside down or mirrored where that lets
+          them nest into each other's gaps. That keeps the flutes right, and leaves one clean {{ cm(SHEET.w) }} ×
+          {{ cm(CORO_SHEETS.at(-1).offcut) }} cm offcut at the bottom of the last sheet.
         </p>
         <div class="sheets">
           <figure v-for="(s, i) in CORO_SHEETS" :key="i" class="sheet glass">
             <CoroSheet :sheet="i" />
             <figcaption>
               <b>Sheet {{ i + 1 }}</b> · {{ captions[i] }} ·
-              {{ s.offcut > 100 ? `${cm(s.offcut)} cm spare at the right` : 'full' }}
+              {{ s.offcut > 100 ? `${cm(s.offcut)} cm spare at the bottom` : 'full' }}
             </figcaption>
           </figure>
         </div>
@@ -533,7 +532,7 @@ usePageMeta({ path: '/cutting.html', title: TITLE, description: DESCRIPTION, bod
 }
 .guide-sheet {
   margin: 0;
-  max-width: 640px;
+  max-width: 440px;
 }
 .guide-sheet figcaption {
   display: flex;

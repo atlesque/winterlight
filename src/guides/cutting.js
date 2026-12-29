@@ -145,7 +145,7 @@ const prep = [
   {
     id: 'cut-flutes',
     title: `Find the flute direction on ${CORO_SHEETS.length === 2 ? 'two' : CORO_SHEETS.length} sheets`,
-    text: 'Look at the edge of each sheet: the channels run one way. Mark it with an arrow in a corner. Every prop is laid with its up-down along the flutes.',
+    text: 'Look at the edge of each sheet: the channels run one way, along the 140 cm side. Stand the sheet so they run top to bottom, as in the drawings, and mark an arrow in a corner. Every prop is laid with its up-down along the flutes.',
   },
   {
     id: 'cut-test',

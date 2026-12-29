@@ -13,7 +13,9 @@ export const BAND = 50,
 const SAME_SPOT = 0.02;
 // The pixel strings are 10 cm between pixels.
 export const PITCH = 0.1;
-export const SHEET = { w: 1400, h: 1000, t: 3, bought: 5 };
+// Sheets stand upright: 100 cm wide, 140 cm tall, with the flutes running along
+// the 140 cm side (top to bottom in the drawings).
+export const SHEET = { w: 1000, h: 1400, t: 3, bought: 5 };
 
 // Which channel stands for each template, how many to cut, and which frames are coro
 // (the star's second frame is its stem down to the tree, not part of the board).
@@ -140,31 +142,32 @@ export const CORO_PIECES = CORO_PROPS.reduce((s, p) => s + p.cut, 0);
 export const CORO_HOLES = CORO_PROPS.reduce((s, p) => s + p.cut * p.holes, 0);
 
 // How the pieces sit on the sheets, in the order they are cut. x and y (mm) are
-// the top left of the piece's box on the sheet. The flutes run along the 100 cm
-// side, so every prop keeps its up-down along them; turn stands it upside down
-// and flip mirrors it, which keeps the flutes right and lets the circles, the
-// star and the canes' hooks nest into each other's gaps. The circles, the star
-// and the peace sign are symmetric, so flip only matters for the canes: cane 1
-// is the paper template (face up), the even canes are traced with it face up
-// (drawn as cane 1) and the odd ones face down (drawn flipped), which gives
+// the top left of the piece's box on the sheet. The sheet stands upright with
+// the flutes running top to bottom along the 140 cm side, so every prop keeps
+// its up-down along them (the canes run along the flutes); turn stands it upside
+// down and flip mirrors it, which keeps the flutes right and lets the circles,
+// the star and the canes' hooks nest into each other's gaps. The circles, the
+// star and the peace sign are symmetric, so flip only matters for the canes:
+// cane 1 is the paper template (face up), the even canes are traced with it face
+// up (drawn as cane 1) and the odd ones face down (drawn flipped), which gives
 // four canes hooking each way.
 export const SHEET_GAP = 20;
 export const CORO_LAYOUT = [
   [
-    { kind: 'wreath', x: 10, y: 10 },
-    { kind: 'wreath', x: 475, y: 375, turn: true },
-    { kind: 'star', x: 728, y: 10, turn: true },
-    { kind: 'cane', x: 1020, y: 430, turn: true },
-    { kind: 'cane', x: 1210, y: 160, turn: true },
-    { kind: 'cane', x: 1090, y: 10, flip: true },
+    { kind: 'wreath', x: 400, y: 10 },
+    { kind: 'wreath', x: 10, y: 460, turn: true },
+    { kind: 'star', x: 555, y: 740, turn: true },
+    { kind: 'cane', x: 30, y: 10 },
   ],
   [
-    { kind: 'cane', x: 95, y: 145, turn: true },
-    { kind: 'cane', x: 20, y: 10, flip: true },
-    { kind: 'cane', x: 170, y: 290, turn: true },
-    { kind: 'cane', x: 10, y: 390, turn: true, flip: true },
-    { kind: 'cane', x: 245, y: 430, turn: true },
-    { kind: 'peace', x: 389, y: 10, flip: true },
+    { kind: 'peace', x: 10, y: 10 },
+    { kind: 'cane', x: 525, y: 10, turn: true },
+    { kind: 'cane', x: 720, y: 10, flip: true },
+    { kind: 'cane', x: 795, y: 140, turn: true },
+    { kind: 'cane', x: 720, y: 285, turn: true, flip: true },
+    { kind: 'cane', x: 345, y: 515, turn: true },
+    { kind: 'cane', x: 10, y: 470, turn: true, flip: true },
+    { kind: 'cane', x: 260, y: 580 },
   ],
 ];
 
@@ -178,9 +181,9 @@ export function coroPlaced(at) {
 
 export const CORO_SHEETS = CORO_LAYOUT.map(list => {
   const pieces = list.map(at => ({ ...byKind[at.kind], at: { turn: false, flip: false, ...at } }));
-  // The offcut: what is left right of the last piece, across the full height.
-  const right = Math.max(...pieces.map(p => p.at.x + p.w));
-  return { pieces, right, offcut: SHEET.w - right - SHEET_GAP };
+  // The offcut: what is left below the lowest piece, across the full width.
+  const bottom = Math.max(...pieces.map(p => p.at.y + p.h));
+  return { pieces, bottom, offcut: SHEET.h - bottom - SHEET_GAP };
 });
 
 // The piece in millimetres, with (0,0) at the top left of its cut edge: the
