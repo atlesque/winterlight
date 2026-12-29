@@ -174,6 +174,31 @@ test('a part whose bars were counted two beats off still starts where the sound 
   assert.equal(starts(22)[1].from, 22);
 });
 
+test('a chorus starts on the beat on which the bass comes back', () => {
+  // A steady bass and band, a breath without bass from 20.5 s, and a bass drum on every beat from 21 s. The guitars
+  // only join at 22 s, the start of a bar as they were counted.
+  const mel = new Float32Array(40 * 100 * 128).fill(1);
+  for (let f = 0; f < 4000; f++) {
+    const t = f / 100;
+    if (t < 22) mel.fill(1e-2, f * 128 + 46, f * 128 + 94);
+    mel.fill(t < 20.5 ? 1 : t < 21 ? 1e-4 : t % 0.5 < 0.2 ? 200 : 1, f * 128, f * 128 + 6);
+  }
+  const beats = Array.from({ length: 80 }, (_, k) => ({ t: k / 2, n: (k % 4) + 1 })),
+    start = (from, level) =>
+      settle(
+        { mel },
+        [
+          { from: 0, to: from, kind: 0, level: 0.3 },
+          { from, to: 40, kind: 1, level },
+        ],
+        beats,
+        40,
+      )[1].from;
+  assert.equal(start(22, 1), 21);
+  assert.equal(start(20, 1), 21);
+  assert.equal(start(21, 1), 21);
+});
+
 test('the loudness of the singing tells soft words from loud ones, and is nothing without a singer', () => {
   const voice = Float32Array.from({ length: 1000 }, (_, i) => (i < 400 ? 1e-3 : i < 700 ? 1e4 : 1e5)),
     curve = singingCurve(voice);
