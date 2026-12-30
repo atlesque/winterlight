@@ -123,7 +123,7 @@ export const BOXES = [
   {
     id: 'garden',
     name: 'Garden box',
-    alt: 'Garden box drawn to scale with its door open: two LRS-350-12 supplies lying flat across the top, an SD-6 fuse holder upright under each, the Baldrick 8 at the bottom with its ports facing the cable glands, and a WAGO gel box for the mains joint in the bottom-left corner. Below it, the box bottom seen from underneath, to scale, with the 11 M20 glands as drilled in three rows and the blank holes at the row ends.',
+    alt: 'Garden box drawn to scale with its door open: two LRS-350-12 supplies lying flat across the top, an SD-6 fuse holder upright under each, the Baldrick 8 at the bottom with its ports facing the cable glands, and a WAGO gel box for the mains joint in the bottom-left corner. Below it, the box bottom as on the as-drilled template (box upside down, door towards you), to scale, with the 11 M20 glands named LAN, D1 to D5, I1 to I5 and M, and the sealed holes at the row ends.',
     lead: 'A Boxexpert Fleet, 300 × 400 × 170 mm outside, behind the front-left bush, with the garden controller (192.168.1.202). The supplies lie flat across the top, a fuse holder upright under each, and the Baldrick sits at the bottom facing the glands so the 50 cm pigtail tails reach it. The plate is drawn as 250 × 350 mm: measure the real one and lay the parts out before drilling.',
     parts: [
       { part: 'PSU A (LRS-350-12)', size: '215 × 115 × 30', where: 'Top left, terminals pointing down' },
@@ -150,7 +150,7 @@ export const BOXES = [
     regroup:
       'PSU A: port 5 mini trees (600 pixels, 12 trees), with their injections. PSU B: ports 1 canes, 3 ground strip and 4 tree. Port 2 stays free.',
     glands:
-      '11 × M20 as drilled, at a 32 mm pitch. Back row, left to right: data ports 1, 3, 4 and 5, then network. Middle row: injections mini trees 4, 7 and 10, then tree strip 7. Third row: mains (left) and injection tree strip 13. The row ends sat too close to the inner wall for a locknut: three are closed with printed push-in plugs and one pilot hole with silicone.',
+      '11 × M20 as drilled, at a 32 mm pitch, named as on the A4 template and drawn the same way: box upside down, door towards you, so the mains side is on the right. Back row, left to right: LAN (network), D5, D4, D3, D1 (data ports 5, 4, 3, 1). Middle row: I4 (tree strip 7), I3, I2, I1 (mini trees 10, 7, 4). Front row: I5 (tree strip 13), then M (mains) on the right. The row ends sat too close to the inner wall for a locknut: three are closed with printed push-in plugs and one pilot hole with silicone.',
     glandsPdf: '/outputs/templates/garden-box-glands-a4.pdf',
     copper:
       '2.1 m of red and 1.6 m of black 4 mm² and 60 cm of 3G1.5, measured along the drawn routes plus 8 cm of slack each. Cut, offer each wire up, then trim and fit the ferrule or spade.',
