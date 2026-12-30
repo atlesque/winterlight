@@ -349,7 +349,7 @@ export const PLATES = [
     when: 'From 28 Dec',
     needs: 'brick',
     status:
-      'Base 1 printed 28 Dec and feels solid, so the original two-brick base stays (a one-brick base was drawn but not chosen); bases 2 and 3 printed 28 Dec, bases 4 and 5 on 29 Dec, bases 6 and 7 on 30 Dec; base 8, the last, printing on 30 Dec.',
+      'All 8 printed 28 to 30 Dec. Base 1 felt solid, so the original two-brick base stayed (a one-brick base was drawn but not chosen).',
     why: 'The biggest prints, nearly the whole bed, two bricks each. Run them overnight.',
   },
 ];
@@ -360,23 +360,7 @@ export const PRINT_TICK_IDS = PLATES.flatMap(s => s.plates.map((_, i) => `print/
 // Plates already printed (see each step's status): they start ticked on the print
 // page, like the runbook's orders, and an untick on the page still wins.
 // A step id ticks all its plates; 'step/pN' ticks one plate of a step still printing.
-const PRINTED = [
-  'test-mini',
-  'minitree',
-  'post',
-  'ring',
-  'hub',
-  'test-foot',
-  'ring-weight',
-  'foot',
-  'cane/p1',
-  'cane/p2',
-  'cane/p3',
-  'cane/p4',
-  'cane/p5',
-  'cane/p6',
-  'cane/p7',
-];
+const PRINTED = ['test-mini', 'minitree', 'post', 'ring', 'hub', 'test-foot', 'ring-weight', 'foot', 'cane'];
 export const PRINT_DONE = PRINT_TICK_IDS.filter(
   id => PRINTED.includes(id.split('/')[1]) || PRINTED.includes(id.slice(6)),
 );

@@ -1718,7 +1718,7 @@ export const CHAPTERS = [
         id: 'build-print',
         text: `Print the ${PRINT_COUNT} PETG parts on the A1: mini-tree frames, the tree's hub, ring and star holder, cane bases and ground strip posts`,
         link: { href: '/print.html', label: '3D prints' },
-        tip: 'Where it stands on 30 Dec: the 12 mini trees (bases and top caps), the 11 ground strip posts, the 13 plain tree ring segments, the crown hub and star holder (24 Dec, with the 34.2 mm hole the pole-gauge test picked), two test feet that are kept as feet, and the 4 ring segments with a brick tray (26 Dec) are printed. The test feet and a pocket gauge settled the foot: 0.5 mm play round the brick, a rib grid in the floor, and a 15.8 mm socket with a 1.2 mm rim. All 10 post feet are printed (the last on 27 Dec). Left: the last cane base, printing on 30 Dec. The first seven printed from 28 to 30 Dec and feel solid, so the original two-brick base stays (a one-brick base was drawn to compare, but not chosen); one per plate, about 3 h 15 min each. The room upstairs is 12 to 15 °C, so every plate prints with a hotter bed (85 °C), a 10 mm brim and less part cooling: the first ring plate lifted without them. Black PETG is no worry: about 1.6 to 2 kg still to print, with the extra roll from 23 Dec in hand.',
+        tip: 'All printed by 30 Dec: the 12 mini trees (bases and top caps), the 11 ground strip posts, the 13 plain tree ring segments and the 4 with a brick tray, the crown hub and star holder (24 Dec, with the 34.2 mm hole the pole-gauge test picked), the 10 post feet (two of them the test feet) and the 8 cane bases. The test feet and a pocket gauge settled the foot: 0.5 mm play round the brick, a rib grid in the floor, and a 15.8 mm socket with a 1.2 mm rim. The cane bases kept the original two-brick design (a one-brick base was drawn to compare, but the first two-brick one felt solid). The room upstairs is 12 to 15 °C, so every plate printed with a hotter bed (85 °C), a 10 mm brim and less part cooling: the first ring plate lifted without them.',
       },
       {
         id: 'build-templates',
@@ -1916,7 +1916,8 @@ export const CHAPTERS = [
 // Work already done, outside the orders: these start ticked too. The strings were
 // counted and tape-labelled out of their bags on 18 and 19 Dec (bench test page).
 // The coro props were cut out from their templates on 29 Dec; drilling is still to do.
-const DONE = ['count-pixels', 'build-templates', 'build-cut'];
+// All the 3D prints were done by 30 Dec.
+const DONE = ['count-pixels', 'build-templates', 'build-cut', 'build-print'];
 // Every to-do id, in order.
 export const STEP_IDS = CHAPTERS.flatMap(c => c.steps.map(s => s.id));
 // To-dos that start ticked: every order already placed, every delivery
