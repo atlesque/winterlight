@@ -6,28 +6,26 @@
 import { drawing, PORT_COLOURS as PC } from './kit.js';
 
 // Glands in the box bottom, box coordinates seen from the front: x from the
-// left outside edge, row 0 nearest the wall. The hole pattern of the garden
-// box as drilled (its A4 template, 26 Dec): 32 mm pitch, rows 34, 62 and
-// 90 mm from the wall-side edge, six holes in the back and middle rows and two
-// in the front row. On the garden box the three outer holes hit the inner wall
-// and were plugged; here all 14 take a gland, so check their locknuts fit. All
-// M20, so the network cable goes in bare and gets its plug inside.
+// left outside edge, row 0 nearest the wall. Three rows at a 32 mm pitch, the
+// middle row staggered, the row ends left out (too close to the inner wall for
+// a locknut, as found on the garden box). LAN is an M25, so a patch cable's
+// plug goes through; the rest are M20.
 export const FACADE_ROWS = [34, 62, 90];
 export const FACADE_GLANDS = [
-  ['IU', 86, 0],
+  ['M', 86, 0],
   ['D-1', 118, 0],
   ['D-3', 150, 0],
-  ['D-4', 182, 0],
-  ['D-6', 214, 0],
-  ['LAN', 246, 0],
-  ['M', 70, 1],
-  ['IW', 102, 1],
-  ['FM', 134, 1],
-  ['IP', 166, 1],
-  ['IL', 198, 1],
-  ['IS', 230, 1],
-  ['D-2', 118, 2],
-  ['D-5', 182, 2],
+  ['D-5', 182, 0],
+  ['LAN', 214, 0],
+  ['FM', 102, 1],
+  ['D-2', 134, 1],
+  ['D-4', 166, 1],
+  ['D-6', 198, 1],
+  ['IU', 86, 2],
+  ['IW', 118, 2],
+  ['IP', 150, 2],
+  ['IL', 182, 2],
+  ['IS', 214, 2],
 ];
 
 export function facadeDrawing() {
@@ -594,9 +592,8 @@ export function facadeDrawing() {
     'Wago W−B2: the 0 V wires of letters L and S, and the link from W−B',
   );
   // Glands, front view: where each lead meets the box bottom (GY). Rows 0 and
-  // 2 share x positions, so a data lead to the back row runs 4 mm left of the
-  // gland centre (D-1 and D-6 8 mm, clear of port 2's tail and holder B's
-  // lanes) and an injection pair straddles its gland.
+  // 2 share x positions, so a lead to the back row runs 4 mm left of the gland
+  // centre and an injection pair straddles it.
   const BK = Object.fromEntries(FACADE_GLANDS.map(([g, x, r]) => [g, { x: x - 25, r }]));
   const GY = 372;
   // Data tails: down from the port, across, down into the gland. Each port's
@@ -604,7 +601,7 @@ export function facadeDrawing() {
   // none crosses another.
   [1, 2, 3, 4, 5, 6].forEach((p, i) => {
     const g = BK[`D-${p}`],
-      x = g.x - (p === 1 || p === 6 ? 8 : g.r === 0 ? 4 : 0),
+      x = g.x - (g.r === 0 ? 4 : 0),
       lane = 345 - i * 2.2;
     W(
       `P${p}`,
@@ -653,8 +650,8 @@ export function facadeDrawing() {
     );
   };
   // Left: lanes down the gap between the Wagos and the Baldrick.
-  pair('fm', 'F3', HA, 64, 350, [WMA2[0] - 4, WMA2[1] + 9], BK.FM.x);
-  pair('iw', 'F2', HA, 60, 356, [WMA2[0] + 4, WMA2[1] + 9], BK.IW.x);
+  pair('iw', 'F2', HA, 64, 350, [WMA2[0] + 4, WMA2[1] + 9], BK.IW.x);
+  pair('fm', 'F3', HA, 60, 356, [WMA2[0] - 4, WMA2[1] + 9], BK.FM.x);
   pair('iu', 'F4', HA, 56, 362, [WMA[0] + 3.5, WMA[1] + 9], BK.IU.x);
   // Right: lanes down the gap between the Baldrick and holder B; the 0 V
   // wires come from the Wagos under the holder.
@@ -662,7 +659,7 @@ export function facadeDrawing() {
   pair('iL', 'F7', HB, 192, 356, [WMB2[0] - 4, WMB2[1] + 9], BK.IL.x);
   pair('iS', 'F8', HB, 197, 362, [WMB2[0] + 4, WMB2[1] + 9], BK.IS.x);
   // Network: out of the LAN socket and straight down to its gland.
-  const lx = BK.LAN.x;
+  const lx = BK.LAN.x - 4;
   W(
     'LAN',
     [
@@ -673,15 +670,19 @@ export function facadeDrawing() {
     'w-net',
     5,
     ['lan'],
-    'Patch cable from the switch in the Pi box, threaded through its gland without a plug; field plug fitted inside',
+    'Patch cable from the switch in the Pi box, through the M25 gland with its plug on',
   );
-  // Mains lead: up from gland M, at its left edge, into the gel box from below.
+  // Mains lead: up from gland M into the gel box's side.
+  // It rises at the gland's left edge, under the injection wires, and
+  // enters the gel box from below.
   const GLM = BK.M.x - 10;
   W(
     'M1',
     [
       [GLM, GY],
-      [GLM, gy + 30],
+      [GLM, 368],
+      [31.5, 368],
+      [31.5, gy + 30],
     ],
     'w-mains',
     10,
@@ -698,7 +699,7 @@ export function facadeDrawing() {
   const INJC = '#ff6b5e';
   const G = {
     M: ['mains lead, 3G1.5', '#ff9a2e', ['mains']],
-    LAN: ['network, patch cable (field plug fitted inside)', '#4a9dff', ['lan']],
+    LAN: ['network, patch cable (M25)', '#4a9dff', ['lan']],
     FM: ['FM transmitter lead', '#c9a0ff', ['fm']],
     IU: ['injection upper strip, H07RN-F 2 × 4 mm²', INJC, ['iu']],
     IW: ['injection windows, red and black 4 mm²', INJC, ['iw']],
@@ -717,7 +718,7 @@ export function facadeDrawing() {
         hl: nets[0].startsWith('p') ? [nets[0], PORT[nets[0].slice(1)][1]] : nets,
         label: `Gland ${g}: ${lab}`,
       };
-    k.circle(X(cx), Y(yy), 11 * S, { cls: 'gland', stroke: c, sw: 4, ...o });
+    k.circle(X(cx), Y(yy), (g === 'LAN' ? 13.5 : 11) * S, { cls: 'gland', stroke: c, sw: 4, ...o });
     k.text(X(cx), Y(yy) + 5, g, { anchor: 'middle', size: 13, weight: 700, cls: 'tx on-board', ...o });
   }
   // Which rows of the wire table light which traces.
@@ -738,7 +739,7 @@ export function facadeDrawing() {
   );
   k.note(
     'Pi and switch',
-    'They sit in their own box beside this one. One patch cable comes in through gland LAN; it is an M20 like the rest, so thread the cable bare and fit a field plug inside.',
+    'They sit in their own box beside this one. One patch cable comes in through the M25 gland, with its plug on.',
     'muted',
   );
   k.note(

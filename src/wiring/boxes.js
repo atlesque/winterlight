@@ -83,7 +83,7 @@ export const BOXES = [
       'F1 20 A to the Baldrick input for ports 1–4, F2 5 A injection windows, F3 5 A FM transmitter lead, F4 5 A injection upper strip. F5 10 A to the Baldrick input for ports 5–8, F6 7.5 A injection letter P, F7 7.5 A injection letter L, F8 5 A injection letter S. Nine Wago 221-413: three in the gel box (L, N, ⏚), plus W+A, W−A, W−A2, W+B, W−B and W−B2.',
     regroup:
       'PSU A: port 1 upper strip, 2 lower strip, 3 windows, 4 peace sign, with the upper strip and windows injections and the FM lead. PSU B: port 5 letters, 6 circles, with the injections at letters P, L and S.',
-    glands: `14 M20s in the bottom, drilled from the garden box's as-drilled template: the same 32 mm pitch and rows, six holes in the back row, six in the middle row and two in the front row. The garden box's three plugged outer holes take a gland here, so check their locknuts clear the inner wall first. Back row, left to right: injection upper strip, data ports 1, 3, 4 and 6, then LAN. Middle row: mains M, injection windows, the FM lead, injections letters P, L and S. Front row: data ports 2 and 5. That order keeps the data tails from crossing. Each injection is a red and a black wire through one gland (the upper strip and the S on H07RN-F 2 × 4 mm²). LAN is an M20 too, so cut the patch cable's facade-end plug off, thread it through and fit a field plug inside.`,
+    glands: `14 in the bottom, at a 32 mm pitch in three rows, the middle row staggered and the row ends left out, as on the garden box. Back row, left to right: mains M, data ports 1, 3 and 5, then LAN (an M25, so the patch cable goes through with its plug on). Middle row: FM lead, data ports 2, 4 and 6. Front row: injections upper strip, windows, letters P, L and S, each a red and a black wire (the upper strip and the S on H07RN-F 2 × 4 mm²). 13 × M20 and 1 × M25.`,
     glandsPdf: '/outputs/templates/facade-box-glands-a4.pdf',
     copper: '',
     wires: [],
@@ -123,7 +123,7 @@ export const BOXES = [
   {
     id: 'garden',
     name: 'Garden box',
-    alt: 'Garden box drawn to scale with its door open: two LRS-350-12 supplies lying flat across the top, an SD-6 fuse holder upright under each, the Baldrick 8 at the bottom with its ports facing the cable glands, and a WAGO gel box for the mains joint in the bottom-left corner. Below it, the box bottom seen from underneath, to scale, with the 11 M20 glands as drilled in three rows and the blank holes at the row ends.',
+    alt: 'Garden box drawn to scale with its door open: two LRS-350-12 supplies lying flat across the top, an SD-6 fuse holder upright under each, the Baldrick 8 at the bottom with its ports facing the cable glands, and a WAGO gel box for the mains joint in the bottom-left corner. Below it, the box bottom as on the as-drilled template (box upside down, door towards you), to scale, with the 11 M20 glands named LAN, D1 to D5, I1 to I5 and M, and the sealed holes at the row ends.',
     lead: 'A Boxexpert Fleet, 300 × 400 × 170 mm outside, behind the front-left bush, with the garden controller (192.168.1.202). The supplies lie flat across the top, a fuse holder upright under each, and the Baldrick sits at the bottom facing the glands so the 50 cm pigtail tails reach it. The plate is drawn as 250 × 350 mm: measure the real one and lay the parts out before drilling.',
     parts: [
       { part: 'PSU A (LRS-350-12)', size: '215 × 115 × 30', where: 'Top left, terminals pointing down' },
@@ -150,7 +150,7 @@ export const BOXES = [
     regroup:
       'PSU A: port 5 mini trees (600 pixels, 12 trees), with their injections. PSU B: ports 1 canes, 3 ground strip and 4 tree. Port 2 stays free.',
     glands:
-      '11 × M20 as drilled, at a 32 mm pitch. Back row, left to right: data ports 1, 3, 4 and 5, then network. Middle row: injections mini trees 4, 7 and 10, then tree strip 7. Third row: mains (left) and injection tree strip 13. The row ends sat too close to the inner wall for a locknut: three are closed with printed push-in plugs and one pilot hole with silicone.',
+      '11 × M20 as drilled, at a 32 mm pitch, named as on the A4 template and drawn the same way: box upside down, door towards you, so the mains side is on the right. Back row, left to right: LAN (network), D5, D4, D3, D1 (data ports 5, 4, 3, 1). Middle row: I4 (tree strip 7), I3, I2, I1 (mini trees 10, 7, 4). Front row: I5 (tree strip 13), then M (mains) on the right. The row ends sat too close to the inner wall for a locknut: three are closed with printed push-in plugs and one pilot hole with silicone.',
     glandsPdf: '/outputs/templates/garden-box-glands-a4.pdf',
     copper:
       '2.1 m of red and 1.6 m of black 4 mm² and 60 cm of 3G1.5, measured along the drawn routes plus 8 cm of slack each. Cut, offer each wire up, then trim and fit the ferrule or spade.',
@@ -277,7 +277,7 @@ const cm = mm => Math.ceil((mm + 80) / 50) * 5,
     w(
       'LAN',
       'Switch port 5 in the Pi box → gland LAN → Baldrick LAN',
-      'patch cable, threaded bare through the M20, field plug fitted inside',
+      'patch cable, plug on, through the M25',
       'network',
       '1 m patch cable',
     ),
@@ -321,7 +321,7 @@ const cm = mm => Math.ceil((mm + 80) / 50) * 5,
     w(
       'FAC',
       'Switch port 5 → gland FAC → facade box gland LAN → Baldrick LAN',
-      'patch cable, plug on through the M25 here; bare through the facade M20, field plug fitted there',
+      'patch cable, plug on, through an M25 at each end',
       'network',
       '1 m patch cable',
     ),

@@ -521,10 +521,10 @@ export function gardenDrawing() {
   const GL = [
     ['blank', 246, 0],
     ['LAN', 214, 0],
-    ['D-5', 182, 0],
-    ['D-4', 150, 0],
-    ['D-3', 118, 0],
-    ['D-1', 86, 0],
+    ['D5', 182, 0],
+    ['D4', 150, 0],
+    ['D3', 118, 0],
+    ['D1', 86, 0],
     ['pilot', 54, 0],
     ['blank', 230, 1],
     ['I4', 198, 1],
@@ -539,13 +539,13 @@ export function gardenDrawing() {
   const GY = 372;
   // Data tails: up from the gland, one step across to the port, up into it.
   [
-    ['D-1', 0],
-    ['D-3', 2],
-    ['D-4', 3],
-    ['D-5', 4],
+    ['D1', 0],
+    ['D3', 2],
+    ['D4', 3],
+    ['D5', 4],
   ].forEach(([g, i]) => {
     const p = i + 1,
-      x = gxm(BK[g]) + (g === 'D-3' || g === 'D-5' ? 3 : 0);
+      x = gxm(BK[g]) + (g === 'D3' || g === 'D5' ? 3 : 0);
     k.path(
       pts([
         [x, GY],
@@ -662,49 +662,56 @@ export function gardenDrawing() {
   // Box bottom from below, to scale
   const gyb = 418,
     DEPTH = 170;
-  k.text(X(0), Y(gyb) - 10, 'Box bottom from below: 11 M20 glands as drilled (back row nearest the wall)', {
+  // Drawn like the as-drilled A4 template: box upside down on its top, door
+  // towards you, so the box's left (mains side) is on the right.
+  const MX = x => X(300 - x);
+  k.text(X(0), Y(gyb) - 10, 'Box bottom as drilled, box upside down, door towards you: 11 M20 glands', {
     size: 16,
     weight: 700,
   });
   k.rect(X(0), Y(gyb), 300 * S, DEPTH * S, { rx: 10, cls: 'shell' });
-  k.text(X(150), Y(gyb + DEPTH) - 10, 'door side', { anchor: 'middle', size: 13, cls: 'tx muted' });
-  k.text(X(4), Y(gyb) + 18, 'wall side', { size: 13, cls: 'tx muted' });
+  k.text(X(150), Y(gyb + DEPTH) - 10, 'door side, towards you', { anchor: 'middle', size: 13, cls: 'tx muted' });
+  k.text(X(4), Y(gyb) + 18, 'back, wall side', { size: 13, cls: 'tx muted' });
+  k.text(X(4), Y(gyb + DEPTH) - 10, 'box right', { size: 13, cls: 'tx muted' });
+  k.text(X(296), Y(gyb + DEPTH) - 10, 'box left (mains side)', { anchor: 'end', size: 13, cls: 'tx muted' });
+  // Name, what it carries (hover), short line in the circle, colour, traces
   const G = {
-    M: ['mains 3G2.5', '#ff9a2e', ['mains']],
-    I1: ['injection mini tree 4', '#e6e96b', ['i1']],
-    I2: ['injection mini tree 7', '#e6e96b', ['i2']],
-    I3: ['injection mini tree 10', '#e6e96b', ['i3']],
-    I4: ['injection tree strip 7', '#f07167', ['i4']],
-    I5: ['injection tree strip 13', '#f07167', ['i5']],
-    'D-1': ['data port 1, canes', PORT_COLOURS[1], ['p1']],
-    'D-3': ['data port 3, ground strip', PORT_COLOURS[5], ['p3']],
-    'D-4': ['data port 4, tree', '#f07167', ['p4']],
-    'D-5': ['data port 5, mini trees', '#e6e96b', ['p5']],
-    LAN: ['network, Cat6', '#4a9dff', ['lan']],
+    M: ['mains 3G2.5', 'mains', '#ff9a2e', ['mains']],
+    I1: ['injection mini tree 4', 'mini 4', '#e6e96b', ['i1']],
+    I2: ['injection mini tree 7', 'mini 7', '#e6e96b', ['i2']],
+    I3: ['injection mini tree 10', 'mini 10', '#e6e96b', ['i3']],
+    I4: ['injection tree strip 7', 'strip 7', '#f07167', ['i4']],
+    I5: ['injection tree strip 13', 'strip 13', '#f07167', ['i5']],
+    D1: ['data port 1, canes', 'port 1', PORT_COLOURS[1], ['p1']],
+    D3: ['data port 3, ground strip', 'port 3', PORT_COLOURS[5], ['p3']],
+    D4: ['data port 4, tree', 'port 4', '#f07167', ['p4']],
+    D5: ['data port 5, mini trees', 'port 5', '#e6e96b', ['p5']],
+    LAN: ['network, Cat6', 'network', '#4a9dff', ['lan']],
   };
   for (const [g, cx, r] of GL) {
     const yy = gyb + ROWS[r];
     if (g === 'pilot') {
-      k.circle(X(cx), Y(yy), 1.75 * S, { cls: 'gland-pilot', label: 'Pilot hole only, sealed with silicone' });
+      k.circle(MX(cx), Y(yy), 1.75 * S, { cls: 'gland-pilot', label: 'Pilot hole only, sealed with silicone' });
       continue;
     }
     if (g === 'blank') {
-      k.circle(X(cx), Y(yy), 10 * S, {
+      k.circle(MX(cx), Y(yy), 10 * S, {
         cls: 'gland-blank',
         label: 'Blank hole: too close to the inner wall for a locknut, closed with a printed push-in plug',
       });
-      k.line(X(cx - 6), Y(yy - 6), X(cx + 6), Y(yy + 6), { cls: 'gland-blank' });
-      k.line(X(cx - 6), Y(yy + 6), X(cx + 6), Y(yy - 6), { cls: 'gland-blank' });
+      k.line(MX(cx - 6), Y(yy - 6), MX(cx + 6), Y(yy + 6), { cls: 'gland-blank' });
+      k.line(MX(cx - 6), Y(yy + 6), MX(cx + 6), Y(yy - 6), { cls: 'gland-blank' });
       continue;
     }
-    const [lab, c, nets] = G[g],
+    const [lab, sub, c, nets] = G[g],
       o = {
         nets,
         hl: nets[0].startsWith('p') ? [nets[0], PORT[nets[0].slice(1)][1]] : nets,
         label: `Gland ${g}: ${lab}`,
       };
-    k.circle(X(cx), Y(yy), 11 * S, { cls: 'gland', stroke: c, sw: 4, ...o });
-    k.text(X(cx), Y(yy) + 5, g, { anchor: 'middle', size: 13, weight: 700, cls: 'tx on-board', ...o });
+    k.circle(MX(cx), Y(yy), 11 * S, { cls: 'gland', stroke: c, sw: 4, ...o });
+    k.text(MX(cx), Y(yy) - 2, g, { anchor: 'middle', size: 13, weight: 700, cls: 'tx on-board', ...o });
+    k.text(MX(cx), Y(yy) + 13, sub, { anchor: 'middle', size: 9, cls: 'tx on-board', ...o });
   }
   k.line(X(150), Y(gyb + ROWS[0] - 17), X(150), Y(gyb + ROWS[2] + 17), { cls: 'dim' });
   // Legend and notes, shown beside the drawing in HTML
