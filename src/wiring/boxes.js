@@ -150,7 +150,7 @@ export const BOXES = [
     regroup:
       'PSU A: port 5 mini trees (600 pixels, 12 trees), with their injections. PSU B: ports 1 canes, 3 ground strip and 4 tree. Port 2 stays free.',
     glands:
-      '11 × M20 as drilled, at a 32 mm pitch, named as on the A4 template and drawn the same way: box upside down, door towards you, so the mains side is on the right. Back row, left to right: LAN (network), D5, D4, D3, D1 (data ports 5, 4, 3, 1). Middle row: I4 (tree strip 7), I3, I2, I1 (mini trees 10, 7, 4). Front row: I5 (tree strip 13), then M (mains) on the right. The row ends sat too close to the inner wall for a locknut: three are closed with printed push-in plugs and one pilot hole with silicone.',
+      '11 × M20 as drilled, at a 32 mm pitch, named as on the A4 template and drawn the same way: box upside down, door towards you, so the mains side is on the right. Back row, left to right: LAN (network), D5, D4, D3, D1 (data ports 5, 4, 3, 1). Middle row: I4 (tree strip 7), I3, I2, I1 (mini trees 10, 7, 4). Front row: M (mains, in the hole drilled larger on 30 Dec), then I5 (tree strip 13). The row ends sat too close to the inner wall for a locknut: three are closed with printed push-in plugs and one pilot hole with silicone.',
     glandsPdf: '/outputs/templates/garden-box-glands-a4.pdf',
     copper:
       '2.1 m of red and 1.6 m of black 4 mm² and 60 cm of 3G1.5, measured along the drawn routes plus 8 cm of slack each. Cut, offer each wire up, then trim and fit the ferrule or spade.',

@@ -3,6 +3,44 @@
 // src/wiring/boxes.js.
 import { drawing, PORT_COLOURS } from './kit.js';
 
+// Glands as drilled (box coordinates, seen from the front): the first drilling
+// template's 7 + 6 slots at a 32 mm pitch with the row ends blank, plus a third
+// row of two. Rows 34, 62 and 90 mm from the outside back edge. On 30 Dec the
+// front row's right hole (seen from the front) was drilled larger, so mains M
+// moved there and tree strip 13's injection I5 took M's old hole.
+export const GARDEN_ROWS = [34, 62, 90];
+export const GARDEN_GLANDS = [
+  ['blank', 246, 0],
+  ['LAN', 214, 0],
+  ['D5', 182, 0],
+  ['D4', 150, 0],
+  ['D3', 118, 0],
+  ['D1', 86, 0],
+  ['pilot', 54, 0],
+  ['blank', 230, 1],
+  ['I4', 198, 1],
+  ['I3', 166, 1],
+  ['I2', 134, 1],
+  ['I1', 102, 1],
+  ['blank', 70, 1],
+  ['I5', 118, 2],
+  ['M', 182, 2],
+];
+// What each gland carries, as printed on the A4 template.
+export const GARDEN_USES = {
+  LAN: 'network',
+  D5: 'data port 5',
+  D4: 'data port 4',
+  D3: 'data port 3',
+  D1: 'data port 1',
+  I4: 'inj. tree strip 7',
+  I3: 'inj. mini tree 10',
+  I2: 'inj. mini tree 7',
+  I1: 'inj. mini tree 4',
+  I5: 'inj. tree strip 13',
+  M: 'mains, larger hole',
+};
+
 export function gardenDrawing() {
   const S = 2.4,
     OX = 80,
@@ -187,7 +225,7 @@ export function gardenDrawing() {
   // Mains: the feed comes up from gland M into the gel box's side; the two
   // supply tails climb the box's left edge and cross the 12 V side only in the
   // band under the supplies.
-  const GLM = gxm(118) - 3;
+  const GLM = gxm(182) - 3;
   // Each mains cable is drawn as its sheath, splitting into its three cores
   // (brown L, blue N, green/yellow ⏚) where they land: on the supply's
   // terminals, and in the gel box on the three Wagos, drawn as bars so every
@@ -514,27 +552,8 @@ export function gardenDrawing() {
     nets: ['i4', 'i5'],
     label: 'Wago W−B: injection returns for tree strips 7 and 13',
   });
-  // Glands as drilled (box coordinates, seen from the front): the first drilling
-  // template's 7 + 6 slots at a 32 mm pitch with the row ends blank, plus a third
-  // row of two. Rows 34, 62 and 90 mm from the outside back edge.
-  const ROWS = [34, 62, 90];
-  const GL = [
-    ['blank', 246, 0],
-    ['LAN', 214, 0],
-    ['D5', 182, 0],
-    ['D4', 150, 0],
-    ['D3', 118, 0],
-    ['D1', 86, 0],
-    ['pilot', 54, 0],
-    ['blank', 230, 1],
-    ['I4', 198, 1],
-    ['I3', 166, 1],
-    ['I2', 134, 1],
-    ['I1', 102, 1],
-    ['blank', 70, 1],
-    ['I5', 182, 2],
-    ['M', 118, 2],
-  ];
+  const ROWS = GARDEN_ROWS,
+    GL = GARDEN_GLANDS;
   const BK = Object.fromEntries(GL.map(([g, x]) => [g, x]));
   const GY = 372;
   // Data tails: up from the gland, one step across to the port, up into it.
@@ -579,10 +598,10 @@ export function gardenDrawing() {
     });
   };
   inj('i1', 'I1', 'F2', HA, 65, 356);
-  inj('i2', 'I2', 'F3', HA, 62, 359);
-  inj('i3', 'I3', 'F4', HA, 59, 362);
-  inj('i4', 'I4', 'F6', HB, 193, 356);
-  inj('i5', 'I5', 'F7', HB, 196, 359);
+  inj('i2', 'I2', 'F3', HA, 62, 357.5);
+  inj('i3', 'I3', 'F4', HA, 59, 363.5);
+  inj('i4', 'I4', 'F6', HB, 193, 359);
+  inj('i5', 'I5', 'F7', HB, 196, 355);
   // Each tail is a two-core pigtail: the + core (red dashed) runs to its
   // fuse, the ground core (black dashed) beside it from the same gland to its
   // Wago. Routed so no ground core crosses another.
@@ -625,8 +644,8 @@ export function gardenDrawing() {
   ]);
   gnd('i5', 'W−B', [
     [gx2('I5') + 1.5, GY],
-    [gx2('I5') + 1.5, 366],
-    [WMB[0] - 2, 366],
+    [gx2('I5') + 1.5, 353.5],
+    [WMB[0] - 2, 353.5],
     [WMB[0] - 2, wbb],
   ]);
   // Network: straight up from its gland and across into the LAN socket.
@@ -648,8 +667,8 @@ export function gardenDrawing() {
   k.path(
     pts([
       [GLM, GY],
-      [GLM, 360],
-      [gx + 56, 360],
+      [GLM, 360.5],
+      [gx + 56, 360.5],
     ]),
     {
       cls: 'w-mains',
@@ -676,7 +695,7 @@ export function gardenDrawing() {
   k.text(X(296), Y(gyb + DEPTH) - 10, 'box left (mains side)', { anchor: 'end', size: 13, cls: 'tx muted' });
   // Name, what it carries (hover), short line in the circle, colour, traces
   const G = {
-    M: ['mains 3G2.5', 'mains', '#ff9a2e', ['mains']],
+    M: ['mains 3G2.5, larger hole', 'mains', '#ff9a2e', ['mains']],
     I1: ['injection mini tree 4', 'mini 4', '#e6e96b', ['i1']],
     I2: ['injection mini tree 7', 'mini 7', '#e6e96b', ['i2']],
     I3: ['injection mini tree 10', 'mini 10', '#e6e96b', ['i3']],
