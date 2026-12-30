@@ -631,6 +631,10 @@ text.on {
   stroke: #444;
   stroke-width: 2;
 }
+.gelbox-top {
+  fill: #a9b0b5;
+  stroke-dasharray: 5 3;
+}
 .wago {
   fill: #f4f4f4;
   stroke-width: 3;
