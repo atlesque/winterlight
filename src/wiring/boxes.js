@@ -46,7 +46,7 @@ export const BOXES = [
   {
     id: 'facade',
     name: 'Facade box in the garage',
-    alt: 'Facade box drawn to scale with its door open, laid out like the garden box: two LRS-350-12 supplies lying flat across the top, an SD-6 fuse holder upright under each, the Baldrick 8 at the bottom with its ports facing the cable glands, and a WAGO gel box for the mains joint in the bottom-left corner. Each injection leaves as a red and a black wire through its own gland. Below it, the box bottom seen from underneath, to scale, with 14 glands in three rows.',
+    alt: 'Facade box drawn to scale with its door open, laid out like the garden box: two LRS-350-12 supplies lying flat across the top, an SD-6 fuse holder upright under each, the Baldrick 8 at the bottom with its ports facing the cable glands, and two stacked WAGO gel boxes for the mains joint in the bottom-left corner. Each injection leaves as a red and a black wire through its own gland. Below it, the box bottom seen from underneath, to scale, with 14 glands in three rows.',
     lead: "A second 400 × 300 × 170 mm box, the same size as the garden box, low on the garage's right-hand wall beside the garage door, with the facade controller (192.168.1.201), its two supplies and their fuses. Every cable comes out of the bottom through a gland, drops to the floor and runs the half metre to the door, where it goes out under the door's rubber flap. The Pi and the switch sit in their own small box beside it. Ordered 26 Dec, due 29 Dec. The plate is drawn as 250 × 350 mm, as in the garden box, so measure the real one and lay the parts out before drilling.",
     parts: [
       {
@@ -68,9 +68,9 @@ export const BOXES = [
       },
       { part: 'Baldrick 8', size: '117 × 74', where: 'Bottom centre, pixel ports facing the glands' },
       {
-        part: 'WAGO gel box with 3 Wagos (L, N, ⏚)',
+        part: '2 WAGO gel boxes, stacked: L and N Wagos in one, the ⏚ Wago in the other',
         size: 'about 60 × 30',
-        where: 'Bottom-left corner, under fuse holder A; the mains lead comes up into it from gland M',
+        where: 'Bottom-left corner, under fuse holder A; the mains lead comes up into them from gland M',
       },
       {
         part: 'Wagos W+A, W−A, W−A2, W+B, W−B, W−B2',
@@ -80,7 +80,7 @@ export const BOXES = [
       },
     ],
     fuses:
-      'F1 20 A to the Baldrick input for ports 1–4, F2 5 A injection windows, F3 5 A FM transmitter lead, F4 5 A injection upper strip. F5 10 A to the Baldrick input for ports 5–8, F6 7.5 A injection letter P, F7 7.5 A injection letter L, F8 5 A injection letter S. Nine Wago 221-413: three in the gel box (L, N, ⏚), plus W+A, W−A, W−A2, W+B, W−B and W−B2.',
+      'F1 20 A to the Baldrick input for ports 1–4, F2 5 A injection windows, F3 5 A FM transmitter lead, F4 5 A injection upper strip. F5 10 A to the Baldrick input for ports 5–8, F6 7.5 A injection letter P, F7 7.5 A injection letter L, F8 5 A injection letter S. Nine Wago 221-413: L and N in one gel box, ⏚ in a second gel box on top (three do not fit in one), plus W+A, W−A, W−A2, W+B, W−B and W−B2.',
     regroup:
       'PSU A: port 1 upper strip, 2 lower strip, 3 windows, 4 peace sign, with the upper strip and windows injections and the FM lead. PSU B: port 5 letters, 6 circles, with the injections at letters P, L and S.',
     glands: `14 in the bottom, at a 32 mm pitch in three rows, the middle row staggered and the row ends left out, as on the garden box. Back row, left to right: mains M, data ports 1, 3 and 5, then LAN (an M25, so the patch cable goes through with its plug on). Middle row: FM lead, data ports 2, 4 and 6. Front row: injections upper strip, windows, letters P, L and S, each a red and a black wire (the upper strip and the S on H07RN-F 2 × 4 mm²). 13 × M20 and 1 × M25.`,
@@ -123,7 +123,7 @@ export const BOXES = [
   {
     id: 'garden',
     name: 'Garden box',
-    alt: 'Garden box drawn to scale with its door open: two LRS-350-12 supplies lying flat across the top, an SD-6 fuse holder upright under each, the Baldrick 8 at the bottom with its ports facing the cable glands, and a WAGO gel box for the mains joint in the bottom-left corner. Below it, the box bottom as on the as-drilled template (box upside down, door towards you), to scale, with the 11 M20 glands named LAN, D1 to D5, I1 to I5 and M, and the sealed holes at the row ends.',
+    alt: 'Garden box drawn to scale with its door open: two LRS-350-12 supplies lying flat across the top, an SD-6 fuse holder upright under each, the Baldrick 8 at the bottom with its ports facing the cable glands, and two stacked WAGO gel boxes for the mains joint in the bottom-left corner. Below it, the box bottom as on the as-drilled template (box upside down, door towards you), to scale, with the 11 M20 glands named LAN, D1 to D5, I1 to I5 and M, and the sealed holes at the row ends.',
     lead: 'A Boxexpert Fleet, 300 × 400 × 170 mm outside, behind the front-left bush, with the garden controller (192.168.1.202). The supplies lie flat across the top, a fuse holder upright under each, and the Baldrick sits at the bottom facing the glands so the 50 cm pigtail tails reach it. The plate is drawn as 250 × 350 mm: measure the real one and lay the parts out before drilling.',
     parts: [
       { part: 'PSU A (LRS-350-12)', size: '215 × 115 × 30', where: 'Top left, terminals pointing down' },
@@ -140,13 +140,13 @@ export const BOXES = [
       },
       { part: 'Baldrick 8', size: '117 × 74', where: 'Bottom centre, pixel ports facing the glands' },
       {
-        part: 'WAGO gel box with 3 Wagos (L, N, ⏚)',
+        part: '2 WAGO gel boxes, stacked: L and N Wagos in one, the ⏚ Wago in the other',
         size: 'about 60 × 30',
-        where: 'Bottom-left corner, under fuse holder A; the mains feed comes in from its side',
+        where: 'Bottom-left corner, under fuse holder A; the mains feed comes in from their side',
       },
     ],
     fuses:
-      'F1 10 A, F2–F4 7.5 A, F5 20 A, F6 7.5 A, F7 5 A (tree strip 13 feeds only 130 pixels). Seven Wago 221-413: three in the gel box (L, N, ⏚), plus W+A, W−A, W−A2 and W−B.',
+      'F1 10 A, F2–F4 7.5 A, F5 20 A, F6 7.5 A, F7 5 A (tree strip 13 feeds only 130 pixels). Seven Wago 221-413: L and N in one gel box, ⏚ in a second gel box on top (three do not fit in one), plus W+A, W−A, W−A2 and W−B.',
     regroup:
       'PSU A: port 5 mini trees (600 pixels, 12 trees), with their injections. PSU B: ports 1 canes, 3 ground strip and 4 tree. Port 2 stays free.',
     glands:

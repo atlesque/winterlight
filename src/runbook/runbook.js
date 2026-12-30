@@ -730,7 +730,7 @@ const ROWS = [
     orderBy: '2026-11-10',
     ordered: '2026-11-10',
     delivery: 'reorder',
-    tip: "Replaces the bol.com pack that came one short and went back on 10 Nov. Same shop and article as the other six. Ordered 10 Nov as a business purchase: €23.90 for all four. With the garden box outdoors only the facade's five injection joints need a gel box. Arrived 13 Nov, so there are ten in all: one per joint and five spare.",
+    tip: "Replaces the bol.com pack that came one short and went back on 10 Nov. Same shop and article as the other six. Ordered 10 Nov as a business purchase: €23.90 for all four. With the garden box outdoors only the facade's five injection joints need a gel box. Arrived 13 Nov, so there are ten in all. Changed 30 Dec: three Wagos don't fit in one gel box, so the mains joint in the garden box and in the facade box each takes two (L and N in one, the earth Wago in a second stacked on top). That uses nine: five facade injection joints and four for the two mains joints, leaving one spare.",
   },
   {
     id: 'cutting',
@@ -790,7 +790,7 @@ const ROWS = [
     wave: 2,
     orderBy: '2026-11-21',
     ordered: '2026-11-21',
-    tip: 'The LRS-350-12 has screw terminals (L, N and earth) and no lead of its own, so each supply needs a 230 V lead. Make them from 4 m of H07RN-F 3G1.5 rubber cable (Elektramat, €1.51 a metre excluding VAT): two leads of about 1.5 m with a Keraf 16 A rubber pin-earth plug (ordered from Zelektro, see the plug row) for the facade board, plugged into the power strip behind the RCD, and two 0.5 m tails in the garden box, where the 3G2.5 feed ends on three Wago 221s (L, N, earth). Crimp a ferrule on every stranded end (ferrules and crimper are already in the toolbox), always connect the earth (the case is metal), and keep the mains terminals covered before the plug goes in. Changed 26 Dec: the facade box takes one 1.5 m lead into its own gel box, with 30 and 40 cm tails to the supplies, as in the garden box, so one Keraf plug is spare and the power strip takes four plugs: the facade box, the garden feed, the Pi and the switch. That uses about 2.2 m of the 3.4 m left after the garden box. Ordered 21 Nov as a business purchase: €193.81 for the whole Elektramat order, free shipping. Arrived complete on 23 Nov.',
+    tip: 'The LRS-350-12 has screw terminals (L, N and earth) and no lead of its own, so each supply needs a 230 V lead. Make them from 4 m of H07RN-F 3G1.5 rubber cable (Elektramat, €1.51 a metre excluding VAT): two leads of about 1.5 m with a Keraf 16 A rubber pin-earth plug (ordered from Zelektro, see the plug row) for the facade board, plugged into the power strip behind the RCD, and two 0.5 m tails in the garden box, where the 3G2.5 feed ends on three Wago 221s (L, N, earth). Crimp a ferrule on every stranded end (ferrules and crimper are already in the toolbox), always connect the earth (the case is metal), and keep the mains terminals covered before the plug goes in. Changed 26 Dec: the facade box takes one 1.5 m lead into its own pair of gel boxes, with 30 and 40 cm tails to the supplies, as in the garden box, so one Keraf plug is spare and the power strip takes four plugs: the facade box, the garden feed, the Pi and the switch. That uses about 2.2 m of the 3.4 m left after the garden box. Ordered 21 Nov as a business purchase: €193.81 for the whole Elektramat order, free shipping. Arrived complete on 23 Nov.',
   },
   {
     id: 'minitreeFrame',
@@ -1252,7 +1252,7 @@ const ROWS = [
     wave: 2,
     orderBy: '2026-12-26',
     ordered: '2026-12-26',
-    tip: "The same size as the garden box, so the facade controller, its two supplies, both fuse holders and the gel box go in with the garden box's layout. Indoors it only keeps fingers off the 230 V side; the supplies run at half load, so no vent holes are needed. Ordered 26 Dec on Amazon.com.be: €54.80, delivery Tue 29 Dec. (The Boxexpert Fleet from Conrad, the garden box's model, was €53.99 with VAT that day, with no delivery time shown.)",
+    tip: "The same size as the garden box, so the facade controller, its two supplies, both fuse holders and the two gel boxes go in with the garden box's layout. Indoors it only keeps fingers off the 230 V side; the supplies run at half load, so no vent holes are needed. Ordered 26 Dec on Amazon.com.be: €54.80, delivery Tue 29 Dec. (The Boxexpert Fleet from Conrad, the garden box's model, was €53.99 with VAT that day, with no delivery time shown.)",
   },
   {
     id: 'piBox',

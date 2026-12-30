@@ -54,7 +54,7 @@ export function gardenDrawing() {
   const pts = a => a.map(([x, y]) => [px(x), py(y)]);
   // Traces
   const T = (id, n) => k.trace(id, n);
-  T('mains', '230 V: the feed from the garage, the gel box and both supply tails');
+  T('mains', '230 V: the feed from the garage, the two gel boxes and both supply tails');
   T('a58', "PSU A → F1 (10 A) → the Baldrick's right input, ports 5–8");
   T('b14', "PSU B → F5 (20 A) → the Baldrick's left input, ports 1–4");
   T('tie', '0 V tie between the two supplies');
@@ -257,6 +257,16 @@ export function gardenDrawing() {
   const BARS = [342, 348, 354],
     BX0 = 0,
     BX1 = 36;
+  // Two gel boxes: three 221-413s don't fit in one 207-1332, so L and N go in
+  // gel box 1 and the earth Wago in gel box 2, stacked on top of it (there is
+  // no room for it beside box 1 on the plate). Box 2 is drawn peeking out
+  // behind box 1; in plan its ⏚ Wago lies over box 1's.
+  k.rect(px(gx + 2.5), py(gy - 3), 56 * S, 30 * S, {
+    rx: 7,
+    cls: 'gelbox gelbox-top',
+    nets: ['mains'],
+    label: 'WAGO gel box 2, on top of gel box 1: the earth Wago (⏚)',
+  });
   tail(
     'M2',
     TA,
@@ -289,14 +299,14 @@ export function gardenDrawing() {
     rx: 7,
     cls: 'gelbox',
     nets: ['mains'],
-    label: 'WAGO gel box: the mains joint, one Wago each for L, N and ⏚',
+    label: 'WAGO gel box 1: the mains joint for L and N, one Wago each; the earth Wago is in gel box 2 on top',
   });
   CORES.forEach(([c, n], i) => {
     k.rect(px(BX0), py(BARS[i] - 1.75), (BX1 - BX0) * S, 3.5 * S, {
       rx: 3,
       cls: `wago ${c}`,
       nets: ['mains'],
-      label: `Wago ${n}: ${n} of the feed M1 and of both supply tails`,
+      label: `Wago ${n}${n === '⏚' ? ' (in gel box 2, on top)' : ' (in gel box 1)'}: ${n} of the feed M1 and of both supply tails`,
     });
     k.text(px(BX0 - 2), py(BARS[i] + 1.4), n, { anchor: 'end', size: 11, weight: 700, cls: 'tx on-gel' });
   });
@@ -332,7 +342,7 @@ export function gardenDrawing() {
     );
     dot(x, BARS[i]);
   });
-  k.text(px(gx + 2), py(gy + 28), 'gel box · 3 Wagos', { size: 10, cls: 'tx on-gel' });
+  k.text(px(gx + 2), py(gy + 28), '2 gel boxes · ⏚ on top', { size: 10, cls: 'tx on-gel' });
   // PSU A: each +V goes left under the terminals and down the holder's left
   // side, nested so none crosses another: F1 and F2 straight, the third +V to
   // W+A beside the holder, which feeds F3 and F4.
@@ -746,7 +756,7 @@ export function gardenDrawing() {
   k.about = 'Supplies at the top, a fuse holder under each, the Baldrick at the bottom facing the glands.';
   k.note(
     'Layout',
-    'Supplies flat at the top, terminals down, 14 mm apart. Fuse holders upright below each supply: feeds in on the outer side, outputs on the side facing the Baldrick. Baldrick at the bottom, ports facing the glands, so the 50 cm pigtail tails reach with slack. Mains joint in a spare WAGO gel box under fuse holder A; the feed comes in from gland M. Mains crosses the 12 V wires only in the band under the supplies; keep the rubber sheath on up to 3 cm from the terminals.',
+    'Supplies flat at the top, terminals down, 14 mm apart. Fuse holders upright below each supply: feeds in on the outer side, outputs on the side facing the Baldrick. Baldrick at the bottom, ports facing the glands, so the 50 cm pigtail tails reach with slack. Mains joint in two spare WAGO gel boxes under fuse holder A, as three Wagos do not fit in one: L and N in the bottom one, the earth Wago in a second one cable-tied on top; the feed comes in from gland M. Mains crosses the 12 V wires only in the band under the supplies; keep the rubber sheath on up to 3 cm from the terminals.',
   );
   k.note(
     'One chain, one supply',
