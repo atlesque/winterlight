@@ -1280,7 +1280,7 @@ const ROWS = [
     wave: 2,
     orderBy: '2026-12-26',
     ordered: '2026-12-26',
-    tip: "The facade box takes 13 × M20 and 1 × M25, the Pi box 3 × M20 and 2 × M25: the set's 12 M20s, the 2 OBO M20s left from the garden box and the glands that come with the Pi box cover them. The M25s take a patch cable with its plug on. Drill M25 holes with a 25 mm step. Ordered 26 Dec on Amazon.com.be: €10.99, delivery Tue 29 Dec.",
+    tip: "The facade box takes 14 × M20, the Pi box 3 × M20 and 2 × M25: the set's 12 M20s, the 2 OBO M20s left from the garden box and the glands that come with the Pi box cover them. The M25s take a patch cable with its plug on; at the facade box the patch cable goes through an M20 bare and gets a field plug. Drill M25 holes with a 25 mm step. Ordered 26 Dec on Amazon.com.be: €10.99, delivery Tue 29 Dec.",
   },
   {
     id: 'soundCard',
