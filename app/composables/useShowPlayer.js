@@ -67,6 +67,14 @@ export function useShowPlayer({ houses, modes, debugName = 'winterlight' }) {
     // houses while every other channel keeps the show but drops to FOCUS_DIM.
     focus: [],
   });
+  // The settings panel, the overlay's mix and the volume are remembered in this browser.
+  // The house shown stays in the URL instead, so links keep opening the house they name.
+  const settings = useSavedSettings(
+    'show',
+    state,
+    ['brightness', 'allOn', 'wiring', 'hooks', 'volume', 'overlayMix', 'overlayDiff'],
+    { brightness: [5, 100], volume: [0, 100], overlayMix: [0, 100] },
+  );
   const page = computed(() => modes[state.mode]);
   const shows = id => state.mode === 'split' || state.mode === id;
   const scenes = {};
@@ -265,12 +273,12 @@ export function useShowPlayer({ houses, modes, debugName = 'winterlight' }) {
       for (const s of Object.values(scenes)) s.setBrightness();
     },
   );
-  // Our house's wiring layer, off by default; ?wiring=1 (the wiring page's link) opens with it on.
+  // Our house's wiring layer, off by default (or as last left); ?wiring=1 (the wiring page's link) opens with it on.
   watch(
     () => state.wiring,
     on => scenes.ours?.setWiring?.(on),
   );
-  // Where the screw eyes go on our facade, off by default; ?hooks=1 opens with them on.
+  // Where the screw eyes go on our facade, off by default (or as last left); ?hooks=1 opens with them on.
   watch(
     () => state.hooks,
     on => scenes.ours?.setHooks?.(on),
@@ -338,6 +346,7 @@ export function useShowPlayer({ houses, modes, debugName = 'winterlight' }) {
     const audio = el.audio.value,
       video = el.video.value;
     clock = createShowClock(audio, video);
+    settings.restore();
     const query = new URLSearchParams(location.search);
     setMode(query.get('house'));
     if (query.get('wiring') === '1') state.wiring = true;
