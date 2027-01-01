@@ -29,6 +29,11 @@ const state = reactive({
   sceneError: '',
   showNote: '',
 });
+// Brightness, volume and repeat are remembered in this browser.
+const settings = useSavedSettings('sequences', state, ['brightness', 'volume', 'repeat'], {
+  brightness: [5, 100],
+  volume: [0, 100],
+});
 const current = computed(() => SEQUENCES.find(s => s.id === state.current));
 let scene = null,
   cues = null;
@@ -150,6 +155,7 @@ watch(
 const view = name => scene?.view(name);
 
 onMounted(() => {
+  settings.restore();
   scene = createHouseScene(createScene, viewport.value, message => {
     state.sceneError = message;
   });
@@ -260,7 +266,7 @@ onBeforeUnmount(() => {
             ><span class="label-with-tip"
               >Light intensity
               <InfoTip
-                :text="`Starts at ${SHOW_BRIGHTNESS}%, the intensity the Falcon Player files are exported at. Moving it only changes this page.`"
+                :text="`Starts at ${SHOW_BRIGHTNESS}%, the intensity the Falcon Player files are exported at. Moving it only changes this page, and this browser remembers where you left it.`"
                 label="About light intensity" /></span
             >{{ ' ' }} <span>{{ state.brightness }}%</span></label
           >
